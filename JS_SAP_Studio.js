@@ -333,11 +333,15 @@
 
     window.batTatJouleCopilot = function(forceState) {
       const drawer = document.getElementById('sapJouleDrawer');
+      const btnToggle = document.getElementById('btnJouleShellToggle');
       if (!drawer) return;
       if (typeof forceState === 'boolean') {
         drawer.classList.toggle('open', forceState);
       } else {
         drawer.classList.toggle('open');
+      }
+      if (btnToggle) {
+        btnToggle.classList.toggle('active', drawer.classList.contains('open'));
       }
       setTimeout(() => {
         if (typeof window.tuDongZoomA4TrenMobile === 'function') window.tuDongZoomA4TrenMobile();
@@ -388,15 +392,17 @@
     }
 
     function capNhatTrangThaiNutAutoCloud(text, isSaving = false) {
-      // Sửa lại: Chỉ cập nhật đúng nút Tự động lưu Cloud, tuyệt đối không đè lên nút Font Chữ
-      const btnAuto = document.querySelector('.sap-pill-bar button[onclick*="luuDon"]') || document.querySelectorAll('.sap-pill-bar button')[1];
+      const btnAuto = document.getElementById('btnAutoCloudStatus') || document.querySelector('.sap-pill-bar button[onclick*="luuDon"]');
       if (btnAuto) {
-        btnAuto.innerHTML = isSaving ? `⏳ ${text}` : `☁️ ${text}`;
+        const ico = isSaving
+          ? taoSapSvgIcon(SAP_PATHS.refresh, 'currentColor', '13.5px')
+          : taoSapSvgIcon(SAP_PATHS.cloudCheck, 'currentColor', '14px');
+        btnAuto.innerHTML = `${ico} <span>${escapeHtml(text)}</span>`;
       }
       const bc = document.getElementById('sapShellBreadcrumb');
       const maVal = document.getElementById('inMa')?.value || 'QUO-2026-001';
       if (bc) {
-        bc.innerText = `🟢 Đa người dùng (Realtime) — Chứng từ: ${maVal} (${text})`;
+        bc.innerHTML = `<span class="sap-online-dot"></span><span>Đa người dùng (Realtime) — Chứng từ: <b style="color:var(--sap-brand);">${escapeHtml(maVal)}</b> • ${escapeHtml(text)}</span>`;
       }
     }
 
@@ -682,12 +688,42 @@
     };
 
     window.caiDatGeminiKeyJoule = function() {
-      const cur = localStorage.getItem('argon_gemini_api_key') || '';
-      const key = prompt("Nhập Google Gemini API Key (tùy chọn) để Joule trả lời mọi câu hỏi Xuất nhập khẩu, HS Code & Dịch thuật tự do:", cur);
-      if (key !== null) {
-        localStorage.setItem('argon_gemini_api_key', key.trim());
-        hienToast("✅ Đã lưu khóa Gemini AI cho trợ lý Joule!");
+      let modal = document.getElementById('sapGeminiKeyModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'sapGeminiKeyModal';
+        modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);backdrop-filter:blur(2px);z-index:999997;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML = `
+          <div style="background:#ffffff;width:100%;max-width:400px;border-radius:14px;border:1px solid var(--sap-border);box-shadow:var(--sap-shadow-modal);overflow:hidden;">
+            <div style="padding:14px 18px;background:var(--sap-joule-bg);border-bottom:1px solid var(--sap-joule-border);font-weight:800;font-size:14px;color:var(--sap-joule);display:flex;justify-content:space-between;align-items:center;">
+              <span>Cấu hình Gemini AI Key cho Joule</span>
+              <button type="button" id="btnCloseGeminiKeyModal" style="border:none;background:transparent;font-size:18px;cursor:pointer;color:var(--sap-text-secondary);">✕</button>
+            </div>
+            <div style="padding:16px 18px;">
+              <label style="font-size:12px;font-weight:700;color:var(--sap-text-secondary);display:block;margin-bottom:6px;">Nhập Google Gemini API Key (tùy chọn) để Joule hỗ trợ dịch thuật, HS Code &amp; hỏi đáp XNK tự do:</label>
+              <input type="password" id="inpSapGeminiKey" placeholder="AIzaSy..." style="width:100%;padding:8px 11px;border:1px solid var(--sap-border-strong);border-radius:8px;font-size:13px;">
+              <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+                <button type="button" id="btnCancelGeminiKeyModal" class="sap-btn">Hủy</button>
+                <button type="button" id="btnSaveGeminiKeyModal" class="sap-btn sap-btn-emphasized">Lưu khóa AI</button>
+              </div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+        document.getElementById('btnCloseGeminiKeyModal').onclick = () => { modal.style.display = 'none'; };
+        document.getElementById('btnCancelGeminiKeyModal').onclick = () => { modal.style.display = 'none'; };
+        document.getElementById('btnSaveGeminiKeyModal').onclick = () => {
+          const val = document.getElementById('inpSapGeminiKey')?.value.trim() || '';
+          localStorage.setItem('argon_gemini_api_key', val);
+          modal.style.display = 'none';
+          hienToast(val ? "Đã lưu khóa Gemini AI cho trợ lý Joule!" : "Đã xóa khóa Gemini AI!");
+        };
       }
+      const inp = document.getElementById('inpSapGeminiKey');
+      if (inp) inp.value = localStorage.getItem('argon_gemini_api_key') || '';
+      modal.style.display = 'flex';
+      setTimeout(() => inp?.focus(), 60);
     };
 
     window.copyTextToClipboard = async function(text) {
@@ -810,8 +846,43 @@
       });
     }
 
+    window.locDanhMucMaster = function(tab = 'ALL') {
+      const coreSec = document.getElementById('masterCoreSection');
+      const brandSec = document.getElementById('masterBrandImagesSection');
+      ['btnMasterTabAll', 'btnMasterTabCore', 'btnMasterTabBrand'].forEach(id => {
+        document.getElementById(id)?.classList.remove('active');
+      });
+      if (tab === 'CORE') {
+        if (coreSec) coreSec.style.display = 'block';
+        if (brandSec) brandSec.style.display = 'none';
+        document.getElementById('btnMasterTabCore')?.classList.add('active');
+      } else if (tab === 'BRAND') {
+        if (coreSec) coreSec.style.display = 'none';
+        if (brandSec) { brandSec.style.display = 'block'; brandSec.style.borderTop = 'none'; brandSec.style.paddingTop = '4px'; }
+        document.getElementById('btnMasterTabBrand')?.classList.add('active');
+      } else {
+        if (coreSec) coreSec.style.display = 'block';
+        if (brandSec) { brandSec.style.display = 'block'; brandSec.style.borderTop = '1px solid var(--sap-border)'; brandSec.style.paddingTop = '22px'; }
+        document.getElementById('btnMasterTabAll')?.classList.add('active');
+      }
+    };
+
+    window.locBangMasterNoiBo = function(tableId, keyword = '') {
+      const rows = document.querySelectorAll(`#${tableId} tbody tr`);
+      const kw = String(keyword || '').trim().toLowerCase();
+      rows.forEach(tr => {
+        if (!kw || tr.querySelector('td[colspan]')) {
+          tr.style.display = '';
+          return;
+        }
+        const txt = (tr.innerText || '').toLowerCase();
+        tr.style.display = txt.includes(kw) ? '' : 'none';
+      });
+    };
+
     window.moQuanLyAnhMaster = function() {
       window.chuyenManHinhKapella('MASTER');
+      window.locDanhMucMaster('ALL');
       setTimeout(() => {
         document.getElementById('masterBrandImagesSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }, 120);
@@ -1075,6 +1146,26 @@
     // =====================================================
     // 2. ĐIỀU HƯỚNG MÀN HÌNH
     // =====================================================
+    window.doiGiaoDienPDF = function(themeClass) {
+      const paper = document.getElementById('a4Paper');
+      if (paper && themeClass) {
+        paper.className = 'a4-paper ' + themeClass;
+        try { localStorage.setItem('argon_pdf_theme', themeClass); } catch (e) {}
+      }
+    };
+
+    window.doiTyLeZoom = function(scaleVal) {
+      const wrapper = document.getElementById('a4Wrapper');
+      if (!wrapper) return;
+      if (window.innerWidth <= 768) {
+        window.tuDongZoomA4TrenMobile();
+        return;
+      }
+      const num = parseFloat(scaleVal) || 1;
+      wrapper.style.transform = `scale(${num.toFixed(4)})`;
+      wrapper.style.transformOrigin = 'top center';
+    };
+
     window.tuDongZoomA4TrenMobile = function() {
       const wrapper = document.getElementById('a4Wrapper');
       const paper = document.getElementById('a4Paper');
@@ -1409,22 +1500,30 @@
       const isXK = (mode === 'XK');
       const isPI = isEN && (document.getElementById('chkIsPI')?.checked ?? false);
 
+      const cartBadge = document.getElementById('cartCountBadge');
+      if (cartBadge) {
+        cartBadge.innerText = window.gioHang.length > 0 ? `(${window.gioHang.length})` : '';
+      }
+
       if (window.gioHang.length === 0) {
-        miniBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--sap-muted);">Chưa có sản phẩm</td></tr>';
+        miniBody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--sap-muted);padding:14px;">Chưa có sản phẩm trong đơn</td></tr>';
       } else {
         const miniRows = [];
         window.gioHang.forEach((item, idx) => {
           const tenNgan = (item.tenSP || '').split('\n')[0];
           miniRows.push(`
             <tr>
-              <td><b>${escapeHtml(item.maSP)}</b><br><span style="font-size:11px; color:#475569;">${escapeHtml(tenNgan)}</span></td>
-              <td>${item.sl} ${escapeHtml(item.dvt)}</td>
-              <td>${item.anh ? `<img src="${item.anh}" style="height:40px;width:44px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;background:#fff;">` : '<span style="color:#cbd5e1;font-size:10px;">Trống</span>'}</td>
+              <td>
+                <div style="font-weight:700;color:var(--sap-text);">${escapeHtml(item.maSP)}</div>
+                <div style="font-size:11px;color:var(--sap-text-secondary);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(tenNgan)}">${escapeHtml(tenNgan)}</div>
+              </td>
+              <td style="font-weight:700;white-space:nowrap;">${item.sl} <span style="font-size:10.5px;color:var(--sap-muted);">${escapeHtml(item.dvt)}</span></td>
+              <td>${item.anh ? `<img src="${item.anh}" style="height:38px;width:44px;object-fit:cover;border-radius:5px;border:1px solid #cbd5e1;background:#fff;">` : '<span style="color:#94a3b8;font-size:10.5px;">—</span>'}</td>
               <td style="text-align:right; white-space:nowrap;">
-                <button type="button" onclick="diChuyenGio(${idx}, -1)" style="background:#e8f3ff; color:#0064d9; border:1px solid #b8daff; padding:2px 6px; border-radius:10px; font-size:10px; cursor:pointer;">↑</button>
-                <button type="button" onclick="diChuyenGio(${idx}, 1)" style="background:#e8f3ff; color:#0064d9; border:1px solid #b8daff; padding:2px 6px; border-radius:10px; font-size:10px; cursor:pointer;">↓</button>
-                <button type="button" onclick="suaSanPhamTrongGio(${idx})" style="background:#fff8f1; color:#e76500; border:1px solid #e76500; padding:2px 7px; border-radius:10px; font-size:10px; font-weight:700; cursor:pointer;">Sửa</button>
-                <button type="button" onclick="xoaKhoiGio(${idx})" style="background:#fff1f1; color:#aa0808; border:1px solid #aa0808; padding:2px 7px; border-radius:10px; font-size:10px; font-weight:700; cursor:pointer;">Xóa</button>
+                <button type="button" onclick="diChuyenGio(${idx}, -1)" title="Đưa lên" style="background:#f1f5f9; color:var(--sap-text-secondary); border:1px solid #cbd5e1; padding:3px 6px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer;">↑</button>
+                <button type="button" onclick="diChuyenGio(${idx}, 1)" title="Đưa xuống" style="background:#f1f5f9; color:var(--sap-text-secondary); border:1px solid #cbd5e1; padding:3px 6px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer;">↓</button>
+                <button type="button" onclick="suaSanPhamTrongGio(${idx})" title="Sửa dòng này" style="background:var(--sap-brand-light); color:var(--sap-brand); border:1px solid var(--sap-brand-border); padding:3px 7px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer;">Sửa</button>
+                <button type="button" onclick="xoaKhoiGio(${idx})" title="Xóa dòng này" style="background:var(--sap-error-bg); color:var(--sap-error); border:1px solid var(--sap-error-border); padding:3px 7px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer;">Xóa</button>
               </td>
             </tr>`);
         });
@@ -1826,6 +1925,15 @@
       }
     };
 
+    window.currentDashboardModeFilter = 'ALL';
+    window.locDonDashboardTheoLoai = function(mode = 'ALL') {
+      window.currentDashboardModeFilter = mode;
+      ['ALL', 'BG_VN', 'BG_EN', 'XK'].forEach(k => {
+        document.getElementById('kpFilter_' + k)?.classList.toggle('active', k === mode);
+      });
+      window.renderKapellaDashboard();
+    };
+
     window.renderKapellaDashboard = function() {
       const ordersObj = window.masterCache.orders || {};
       const allOrders = Object.values(ordersObj);
@@ -1848,37 +1956,47 @@
 
       const tbody = document.getElementById('kpRecentOrdersBody');
       const kw = (document.getElementById('kpSearchOrder')?.value || '').trim().toLowerCase();
+      const modeFilter = window.currentDashboardModeFilter || 'ALL';
 
       if (tbody) {
         const filtered = allOrders.filter(o => {
+          const oMode = o.cheDo || 'BG_VN';
+          if (modeFilter !== 'ALL' && oMode !== modeFilter) return false;
           if (!kw) return true;
           return String(o.maDon || '').toLowerCase().includes(kw) || String(o.tenKhach || '').toLowerCase().includes(kw);
         });
 
         if (filtered.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:20px;">Chưa có đơn hàng nào được lưu trên Cloud</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px;">Không có chứng từ nào khớp điều kiện lọc</td></tr>';
         } else {
           const rowsHtml = [];
           filtered.forEach(o => {
             const ma = o.maDon || '';
-            let badge = '<span style="background:#f1fdf6;color:#256f3a;border:1px solid #256f3a;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;">🇻🇳 Báo Giá VN</span>';
+            let badge = `<span class="sap-status-badge sap-status-vn">${taoSapSvgIcon(SAP_PATHS.salesDoc, 'currentColor', '12px')} Báo Giá VN</span>`;
             if (o.cheDo === 'BG_EN') {
               badge = o.isPI
-                ? '<span style="background:#fff8f1;color:#e76500;border:1px solid #e76500;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;">🌐 Proforma Invoice</span>'
-                : '<span style="background:#e8f3ff;color:#0064d9;border:1px solid #0064d9;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;">🌐 Quotation EN</span>';
+                ? `<span class="sap-status-badge sap-status-pi">${taoSapSvgIcon(SAP_PATHS.globe, 'currentColor', '12px')} Proforma Invoice</span>`
+                : `<span class="sap-status-badge sap-status-en">${taoSapSvgIcon(SAP_PATHS.globe, 'currentColor', '12px')} Quotation EN</span>`;
             } else if (o.cheDo === 'XK') {
-              badge = '<span style="background:#f3e8ff;color:#6b21a8;border:1px solid #6b21a8;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:700;">📦 Xuất Kho</span>';
+              badge = `<span class="sap-status-badge sap-status-xk">${taoSapSvgIcon(SAP_PATHS.shipping, 'currentColor', '12px')} Xuất Kho</span>`;
             }
 
             rowsHtml.push(`
-              <tr style="border-bottom:1px solid #f1f5f9;">
-                <td style="padding:10px 8px;font-weight:800;color:#0f172a;">${escapeHtml(ma)}</td>
-                <td style="padding:10px 8px;">${badge}</td>
-                <td style="padding:10px 8px;font-weight:600;color:#1e293b;">${escapeHtml(o.tenKhach || '...')} <span style="color:#64748b;font-size:11px;font-weight:400;">(${(o.gioHang || []).length} SP)</span></td>
-                <td style="padding:10px 8px;color:#475569;">${escapeHtml(o.ngayLap || '')}</td>
-                <td style="padding:10px 8px;text-align:right;white-space:nowrap;">
-                  <button onclick="taiDonTuApp('${escapeHtml(ma)}')" class="sap-btn sap-btn-emphasized" style="padding:4px 10px !important;font-size:11px !important;margin-right:4px;">📂 Mở đơn</button>
-                  <button onclick="xoaDonTrongApp('${escapeHtml(ma)}')" class="sap-btn sap-btn-reject" style="padding:4px 10px !important;font-size:11px !important;">🗑️ Xóa</button>
+              <tr>
+                <td style="font-weight:800;color:var(--sap-brand);font-family:'72Mono','72',sans-serif;font-size:12.5px;">${escapeHtml(ma)}</td>
+                <td>${badge}</td>
+                <td>
+                  <div style="font-weight:700;color:var(--sap-text);">${escapeHtml(o.tenKhach || '...')}</div>
+                  <div style="color:var(--sap-muted);font-size:11px;">${(o.gioHang || []).length} mặt hàng</div>
+                </td>
+                <td style="color:var(--sap-text-secondary);font-weight:600;">${escapeHtml(o.ngayLap || '')}</td>
+                <td style="text-align:right;white-space:nowrap;">
+                  <button onclick="taiDonTuApp('${escapeHtml(ma)}')" class="sap-btn sap-btn-emphasized" style="height:29px;padding:0 11px;font-size:11.5px;margin-right:4px;">
+                    ${taoSapSvgIcon(SAP_PATHS.openFolder, '#ffffff', '12px')} <span>Mở đơn</span>
+                  </button>
+                  <button onclick="xoaDonTrongApp('${escapeHtml(ma)}')" class="sap-btn sap-btn-reject" style="height:29px;padding:0 10px;font-size:11.5px;">
+                    ${taoSapSvgIcon(SAP_PATHS.delete, 'currentColor', '12px')} <span>Xóa</span>
+                  </button>
                 </td>
               </tr>`);
           });
@@ -1896,14 +2014,21 @@
               labels: ['Quốc Tế (Quote/PI)', 'Báo Giá Nội Địa (VN)', 'Phiếu Xuất Kho'],
               datasets: [{
                 data: (total === 0) ? [1, 1, 1] : [countEN, countBGVN, countXK],
-                backgroundColor: ['#256f3a', '#e76500', '#0064d9'],
-                borderWidth: 0
+                backgroundColor: ['#256f3a', '#0070f2', '#e76500'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
               }]
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
-              plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } }
+              cutout: '65%',
+              plugins: {
+                legend: {
+                  position: 'bottom',
+                  labels: { boxWidth: 12, padding: 14, font: { family: "'72', 'Plus Jakarta Sans', sans-serif", size: 11.5, weight: '600' } }
+                }
+              }
             }
           });
         }
@@ -2333,9 +2458,9 @@
         else { img.src = ''; img.style.display = 'none'; }
       }
 
-      document.getElementById('titleFormSP').innerText = "✏️ Đang Sửa SP: " + (d.maSP || docId);
-      document.getElementById('btnSaveSP').innerText = "💾 Cập Nhật SP";
-      document.getElementById('btnCancelSP').style.display = 'inline-block';
+      document.getElementById('titleFormSP').innerText = "Đang Sửa SP: " + (d.maSP || docId);
+      document.getElementById('btnSaveSP').innerText = "Cập Nhật Sản Phẩm";
+      document.getElementById('btnCancelSP').style.display = 'inline-flex';
       document.getElementById('qtTenSP').scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
@@ -2352,8 +2477,8 @@
         document.getElementById('qtPreviewSP').src = '';
         document.getElementById('qtPreviewSP').style.display = 'none';
       }
-      document.getElementById('titleFormSP').innerText = "➕ Thêm Sản Phẩm Mới";
-      document.getElementById('btnSaveSP').innerText = "💾 Lưu Sản Phẩm";
+      document.getElementById('titleFormSP').innerText = "Thêm Sản Phẩm Mới";
+      document.getElementById('btnSaveSP').innerText = "Lưu Sản Phẩm";
       document.getElementById('btnCancelSP').style.display = 'none';
     };
 
@@ -2380,9 +2505,9 @@
       dangSuaKHId = docId;
       document.getElementById('qtTenKH').value = d.tenKH || '';
       document.getElementById('qtInfoKH').value = d.infoKH || '';
-      document.getElementById('titleFormKH').innerText = "✏️ Đang Sửa Khách Hàng";
-      document.getElementById('btnSaveKH').innerText = "💾 Cập Nhật KH";
-      document.getElementById('btnCancelKH').style.display = 'inline-block';
+      document.getElementById('titleFormKH').innerText = "Đang Sửa Khách Hàng";
+      document.getElementById('btnSaveKH').innerText = "Cập Nhật Khách Hàng";
+      document.getElementById('btnCancelKH').style.display = 'inline-flex';
       document.getElementById('qtTenKH').scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
@@ -2390,8 +2515,8 @@
       dangSuaKHId = null;
       document.getElementById('qtTenKH').value = '';
       document.getElementById('qtInfoKH').value = '';
-      document.getElementById('titleFormKH').innerText = "👤 Thêm Khách Hàng (CRM)";
-      document.getElementById('btnSaveKH').innerText = "💾 Lưu Khách Hàng";
+      document.getElementById('titleFormKH').innerText = "Thêm Khách Hàng (CRM)";
+      document.getElementById('btnSaveKH').innerText = "Lưu Khách Hàng";
       document.getElementById('btnCancelKH').style.display = 'none';
     };
 
@@ -2422,9 +2547,9 @@
       document.getElementById('qtAccName').value = d.accName || '';
       document.getElementById('qtAccNo').value = d.accNo || '';
       document.getElementById('qtSwift').value = d.swift || '';
-      document.getElementById('titleFormBank').innerText = "✏️ Đang Sửa Ngân Hàng";
-      document.getElementById('btnSaveBank').innerText = "💾 Cập Nhật Bank";
-      document.getElementById('btnCancelBank').style.display = 'inline-block';
+      document.getElementById('titleFormBank').innerText = "Đang Sửa Ngân Hàng";
+      document.getElementById('btnSaveBank').innerText = "Cập Nhật Ngân Hàng";
+      document.getElementById('btnCancelBank').style.display = 'inline-flex';
       document.getElementById('qtBankName').scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
@@ -2434,8 +2559,8 @@
       document.getElementById('qtAccName').value = '';
       document.getElementById('qtAccNo').value = '';
       document.getElementById('qtSwift').value = '';
-      document.getElementById('titleFormBank').innerText = "🏦 Thêm Ngân Hàng T/T";
-      document.getElementById('btnSaveBank').innerText = "💾 Lưu Ngân Hàng";
+      document.getElementById('titleFormBank').innerText = "Thêm Ngân Hàng T/T";
+      document.getElementById('btnSaveBank').innerText = "Lưu Ngân Hàng";
       document.getElementById('btnCancelBank').style.display = 'none';
     };
 
@@ -2463,28 +2588,34 @@
 
         opts.push(`<option value="${escapeHtml(docId)}" ${docId === curSpVal ? 'selected' : ''}>[${escapeHtml(ma)}] ${escapeHtml(ten)} — ${gia.toLocaleString('vi-VN')} (${escapeHtml(dvt)})</option>`);
         rows.push(`
-          <tr style="border-bottom:1px solid #f1f5f9;">
-            <td style="padding:8px; vertical-align:top;">
-              <div style="display:flex;gap:8px;align-items:flex-start;">
-                ${anhSP ? `<img src="${anhSP}" loading="lazy" style="width:48px;height:48px;object-fit:cover;border-radius:4px;border:1px solid #cbd5e1;background:#fff;">` : ''}
+          <tr>
+            <td>
+              <div style="display:flex;gap:9px;align-items:flex-start;">
+                ${anhSP ? `<img src="${anhSP}" loading="lazy" style="width:46px;height:46px;object-fit:cover;border-radius:6px;border:1px solid #cbd5e1;background:#fff;flex-shrink:0;">` : ''}
                 <div>
-                  <div style="font-weight:700; color:#0f172a;">[${escapeHtml(ma)}] ${escapeHtml(ten)}</div>
-                  ${moTa ? `<div style="color:#475569; font-size:11px; white-space:pre-line; margin-top:3px;">📝 ${escapeHtml(moTa)}</div>` : `<div style="color:#94a3b8; font-size:11px; font-style:italic;">(Chưa có mô tả chi tiết)</div>`}
+                  <div style="font-weight:700; color:var(--sap-text);">[${escapeHtml(ma)}] ${escapeHtml(ten)}</div>
+                  ${moTa ? `<div style="color:var(--sap-text-secondary); font-size:11px; white-space:pre-line; margin-top:3px;">${escapeHtml(moTa)}</div>` : `<div style="color:#94a3b8; font-size:11px; font-style:italic;">Chưa có mô tả chi tiết</div>`}
                 </div>
               </div>
             </td>
-            <td style="padding:8px; vertical-align:top; font-weight:700; color:var(--sap-success);">
-              ${gia.toLocaleString('vi-VN')}<br><span style="font-size:11px; color:#64748b;">ĐVT: ${escapeHtml(dvt)}</span>
+            <td style="font-weight:700; color:var(--sap-success); white-space:nowrap;">
+              ${gia.toLocaleString('vi-VN')}<br><span style="font-size:11px; color:var(--sap-muted); font-weight:600;">ĐVT: ${escapeHtml(dvt)}</span>
             </td>
-            <td style="padding:8px; text-align:right; vertical-align:top; white-space:nowrap;">
-              <button onclick="suaSanPham('${escapeHtml(docId)}')" style="background:#fff8f1; color:#e76500; border:1px solid #e76500; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
-              <button onclick="xoaFirestore('Database', '${escapeHtml(docId)}', 'sản phẩm')" style="background:#fff1f1; color:#aa0808; border:1px solid #aa0808; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
+            <td style="text-align:right; white-space:nowrap;">
+              <button onclick="suaSanPham('${escapeHtml(docId)}')" style="background:var(--sap-brand-light); color:var(--sap-brand); border:1px solid var(--sap-brand-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
+              <button onclick="xoaFirestore('Database', '${escapeHtml(docId)}', 'sản phẩm')" style="background:var(--sap-error-bg); color:var(--sap-error); border:1px solid var(--sap-error-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
             </td>
           </tr>`);
       });
 
+      if (rows.length === 0) {
+        rows.push('<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có sản phẩm nào trong Database</td></tr>');
+      }
+
       if (spSelect) spSelect.innerHTML = opts.join('');
       if (tableSP) tableSP.innerHTML = rows.join('');
+      const kwSP = document.getElementById('searchMasterSP')?.value || '';
+      if (kwSP) window.locBangMasterNoiBo('tableHistorySP', kwSP);
       capNhatChiSoMasterCount();
     }
 
@@ -2507,20 +2638,26 @@
 
         opts.push(`<option value="${escapeHtml(docId)}" ${docId === curKhVal ? 'selected' : ''}>${escapeHtml(ten)}</option>`);
         rows.push(`
-          <tr style="border-bottom:1px solid #f1f5f9;">
-            <td style="padding:8px; vertical-align:top;">
+          <tr>
+            <td>
               <div style="font-weight:700; color:var(--sap-brand);">${escapeHtml(ten)}</div>
-              ${info ? `<div style="color:#475569; font-size:11px; white-space:pre-line; margin-top:3px;">📍 ${escapeHtml(info)}</div>` : `<div style="color:#94a3b8; font-size:11px; font-style:italic;">(Chưa có thông tin liên hệ)</div>`}
+              ${info ? `<div style="color:var(--sap-text-secondary); font-size:11px; white-space:pre-line; margin-top:3px;">${escapeHtml(info)}</div>` : `<div style="color:#94a3b8; font-size:11px; font-style:italic;">Chưa có thông tin liên hệ</div>`}
             </td>
-            <td style="padding:8px; text-align:right; vertical-align:top; white-space:nowrap;">
-              <button onclick="suaKhachHang('${escapeHtml(docId)}')" style="background:#fff8f1; color:#e76500; border:1px solid #e76500; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
-              <button onclick="xoaFirestore('KhachHang', '${escapeHtml(docId)}', 'khách hàng')" style="background:#fff1f1; color:#aa0808; border:1px solid #aa0808; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
+            <td style="text-align:right; white-space:nowrap;">
+              <button onclick="suaKhachHang('${escapeHtml(docId)}')" style="background:var(--sap-brand-light); color:var(--sap-brand); border:1px solid var(--sap-brand-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
+              <button onclick="xoaFirestore('KhachHang', '${escapeHtml(docId)}', 'khách hàng')" style="background:var(--sap-error-bg); color:var(--sap-error); border:1px solid var(--sap-error-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
             </td>
           </tr>`);
       });
 
+      if (rows.length === 0) {
+        rows.push('<tr><td colspan="2" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có khách hàng nào trong CRM</td></tr>');
+      }
+
       if (khSelect) khSelect.innerHTML = opts.join('');
       if (tableKH) tableKH.innerHTML = rows.join('');
+      const kwKH = document.getElementById('searchMasterKH')?.value || '';
+      if (kwKH) window.locBangMasterNoiBo('tableHistoryKH', kwKH);
       capNhatChiSoMasterCount();
     }
 
@@ -2545,22 +2682,29 @@
 
         opts.push(`<option value="${escapeHtml(docId)}" ${docId === curBankVal ? 'selected' : ''}>${escapeHtml(bName)} — A/C: ${escapeHtml(accNo)}</option>`);
         rows.push(`
-          <tr style="border-bottom:1px solid #f1f5f9;">
-            <td style="padding:8px; vertical-align:top;">
-              <div style="font-weight:700; color:var(--sap-warning);">🏦 ${escapeHtml(bName)}</div>
-              <div style="color:#0f172a; font-size:11.5px;">👤 <b>Chủ TK:</b> ${escapeHtml(accName || '---')}</div>
-              <div style="color:#0f172a; font-size:11.5px;">💳 <b>Số TK:</b> ${escapeHtml(accNo)}</div>
-              <div style="color:#475569; font-size:11px;">🌐 <b>Swift:</b> ${escapeHtml(swift || '---')}</div>
+          <tr>
+            <td>
+              <div style="font-weight:700; color:var(--sap-warning);">${escapeHtml(bName)}</div>
+              <div style="color:var(--sap-text); font-size:11.5px; margin-top:2px;"><b>Chủ TK:</b> ${escapeHtml(accName || '---')}</div>
+              <div style="color:var(--sap-text); font-size:11.5px;"><b>Số TK:</b> ${escapeHtml(accNo)}</div>
+              <div style="color:var(--sap-text-secondary); font-size:11px;"><b>Swift:</b> ${escapeHtml(swift || '---')}</div>
             </td>
-            <td style="padding:8px; text-align:right; vertical-align:top; white-space:nowrap;">
-              <button onclick="suaBank('${escapeHtml(docId)}')" style="background:#fff8f1; color:#e76500; border:1px solid #e76500; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
-              <button onclick="xoaFirestore('DM_Bank', '${escapeHtml(docId)}', 'ngân hàng')" style="background:#fff1f1; color:#aa0808; border:1px solid #aa0808; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
+            <td style="text-align:right; white-space:nowrap;">
+              <button onclick="suaBank('${escapeHtml(docId)}')" style="background:var(--sap-brand-light); color:var(--sap-brand); border:1px solid var(--sap-brand-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
+              <button onclick="xoaFirestore('DM_Bank', '${escapeHtml(docId)}', 'ngân hàng')" style="background:var(--sap-error-bg); color:var(--sap-error); border:1px solid var(--sap-error-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
             </td>
           </tr>`);
       });
 
+      if (rows.length === 0) {
+        rows.push('<tr><td colspan="2" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có tài khoản ngân hàng nào</td></tr>');
+      }
+
       if (bankSelect) bankSelect.innerHTML = opts.join('');
       if (tableBank) tableBank.innerHTML = rows.join('');
+      const kwBank = document.getElementById('searchMasterBank')?.value || '';
+      if (kwBank) window.locBangMasterNoiBo('tableHistoryBank', kwBank);
+      capNhatChiSoMasterCount();
     }
 
     // =====================================================
@@ -2622,9 +2766,9 @@
         if (d.anhBase64) { img.src = d.anhBase64; img.style.display = 'block'; }
         else { img.src = ''; img.style.display = 'none'; }
       }
-      document.getElementById('titleFormLogo').innerText = "✏️ Đang Sửa Logo: " + (d.tenAnh || '');
-      document.getElementById('btnSaveLogo').innerText = "💾 Cập Nhật Logo";
-      document.getElementById('btnCancelLogo').style.display = 'inline-block';
+      document.getElementById('titleFormLogo').innerText = "Đang Sửa Logo: " + (d.tenAnh || '');
+      document.getElementById('btnSaveLogo').innerText = "Cập Nhật Logo";
+      document.getElementById('btnCancelLogo').style.display = 'inline-flex';
       document.getElementById('qtTenLogo').scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
@@ -2637,8 +2781,8 @@
         document.getElementById('qtPreviewLogo').src = '';
         document.getElementById('qtPreviewLogo').style.display = 'none';
       }
-      document.getElementById('titleFormLogo').innerText = "🏢 Thêm Logo Công Ty";
-      document.getElementById('btnSaveLogo').innerText = "💾 Lưu Logo vào Master Data";
+      document.getElementById('titleFormLogo').innerText = "Thêm Logo Công Ty";
+      document.getElementById('btnSaveLogo').innerText = "Lưu Logo vào Master Data";
       document.getElementById('btnCancelLogo').style.display = 'none';
     };
 
@@ -2704,9 +2848,9 @@
         if (d.anhBase64) { img.src = d.anhBase64; img.style.display = 'block'; }
         else { img.src = ''; img.style.display = 'none'; }
       }
-      document.getElementById('titleFormWm').innerText = "✏️ Đang Sửa Watermark: " + (d.tenAnh || '');
-      document.getElementById('btnSaveWm').innerText = "💾 Cập Nhật Watermark";
-      document.getElementById('btnCancelWm').style.display = 'inline-block';
+      document.getElementById('titleFormWm').innerText = "Đang Sửa Watermark: " + (d.tenAnh || '');
+      document.getElementById('btnSaveWm').innerText = "Cập Nhật Watermark";
+      document.getElementById('btnCancelWm').style.display = 'inline-flex';
       document.getElementById('qtTenWm').scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
 
@@ -2719,8 +2863,8 @@
         document.getElementById('qtPreviewWm').src = '';
         document.getElementById('qtPreviewWm').style.display = 'none';
       }
-      document.getElementById('titleFormWm').innerText = "💧 Thêm Watermark";
-      document.getElementById('btnSaveWm').innerText = "💾 Lưu Watermark vào Master Data";
+      document.getElementById('titleFormWm').innerText = "Thêm Watermark";
+      document.getElementById('btnSaveWm').innerText = "Lưu Watermark vào Master Data";
       document.getElementById('btnCancelWm').style.display = 'none';
     };
 
@@ -2756,19 +2900,19 @@
         rows.push('<tr><td colspan="2" style="text-align:center;color:#94a3b8;padding:16px;">Chưa có Logo nào trong Master Data</td></tr>');
       } else {
         items.forEach(item => {
-          opts.push(`<option value="${escapeHtml(item.docId)}" ${item.docId === curId ? 'selected' : ''}>🏢 ${escapeHtml(item.tenAnh)}</option>`);
+          opts.push(`<option value="${escapeHtml(item.docId)}" ${item.docId === curId ? 'selected' : ''}>${escapeHtml(item.tenAnh)}</option>`);
           rows.push(`
-            <tr style="border-bottom:1px solid #f1f5f9;">
-              <td style="padding:8px; vertical-align:middle;">
+            <tr>
+              <td style="vertical-align:middle;">
                 <div style="display:flex;align-items:center;gap:10px;">
-                  ${item.anhBase64 ? `<img src="${item.anhBase64}" loading="lazy" style="width:54px;height:40px;object-fit:contain;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;padding:2px;">` : ''}
-                  <div style="font-weight:700;color:#0f172a;">${escapeHtml(item.tenAnh)}</div>
+                  ${item.anhBase64 ? `<img src="${item.anhBase64}" loading="lazy" style="width:54px;height:40px;object-fit:contain;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;padding:2px;flex-shrink:0;">` : ''}
+                  <div style="font-weight:700;color:var(--sap-text);">${escapeHtml(item.tenAnh)}</div>
                 </div>
               </td>
-              <td style="padding:8px; text-align:right; vertical-align:middle; white-space:nowrap;">
-                <button onclick="apDungLogoTuMasterBangId('${escapeHtml(item.docId)}')" style="background:#ebf5ff; color:#0070f2; border:1px solid #93c5fd; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Dùng</button>
-                <button onclick="suaLogoMaster('${escapeHtml(item.docId)}')" style="background:#fff8f1; color:#e76500; border:1px solid #e76500; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
-                <button onclick="xoaFirestore('DM_Logo', '${escapeHtml(item.docId)}', 'Logo')" style="background:#fff1f1; color:#aa0808; border:1px solid #aa0808; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
+              <td style="text-align:right; vertical-align:middle; white-space:nowrap;">
+                <button onclick="apDungLogoTuMasterBangId('${escapeHtml(item.docId)}')" style="background:var(--sap-success-bg); color:var(--sap-success); border:1px solid var(--sap-success-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Dùng</button>
+                <button onclick="suaLogoMaster('${escapeHtml(item.docId)}')" style="background:var(--sap-brand-light); color:var(--sap-brand); border:1px solid var(--sap-brand-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
+                <button onclick="xoaFirestore('DM_Logo', '${escapeHtml(item.docId)}', 'Logo')" style="background:var(--sap-error-bg); color:var(--sap-error); border:1px solid var(--sap-error-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
               </td>
             </tr>`);
         });
@@ -2811,19 +2955,19 @@
         rows.push('<tr><td colspan="2" style="text-align:center;color:#94a3b8;padding:16px;">Chưa có Watermark nào trong Master Data</td></tr>');
       } else {
         items.forEach(item => {
-          opts.push(`<option value="${escapeHtml(item.docId)}" ${item.docId === curId ? 'selected' : ''}>💧 ${escapeHtml(item.tenAnh)}</option>`);
+          opts.push(`<option value="${escapeHtml(item.docId)}" ${item.docId === curId ? 'selected' : ''}>${escapeHtml(item.tenAnh)}</option>`);
           rows.push(`
-            <tr style="border-bottom:1px solid #f1f5f9;">
-              <td style="padding:8px; vertical-align:middle;">
+            <tr>
+              <td style="vertical-align:middle;">
                 <div style="display:flex;align-items:center;gap:10px;">
-                  ${item.anhBase64 ? `<img src="${item.anhBase64}" loading="lazy" style="width:54px;height:40px;object-fit:contain;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;padding:2px;">` : ''}
-                  <div style="font-weight:700;color:#0f172a;">${escapeHtml(item.tenAnh)}</div>
+                  ${item.anhBase64 ? `<img src="${item.anhBase64}" loading="lazy" style="width:54px;height:40px;object-fit:contain;border-radius:6px;border:1px solid #cbd5e1;background:#f8fafc;padding:2px;flex-shrink:0;">` : ''}
+                  <div style="font-weight:700;color:var(--sap-text);">${escapeHtml(item.tenAnh)}</div>
                 </div>
               </td>
-              <td style="padding:8px; text-align:right; vertical-align:middle; white-space:nowrap;">
-                <button onclick="apDungWmTuMasterBangId('${escapeHtml(item.docId)}')" style="background:#f1fdf6; color:#256f3a; border:1px solid #86efac; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Dùng</button>
-                <button onclick="suaWmMaster('${escapeHtml(item.docId)}')" style="background:#fff8f1; color:#e76500; border:1px solid #e76500; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
-                <button onclick="xoaFirestore('DM_Watermark', '${escapeHtml(item.docId)}', 'Watermark')" style="background:#fff1f1; color:#aa0808; border:1px solid #aa0808; padding:3px 8px; border-radius:12px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
+              <td style="text-align:right; vertical-align:middle; white-space:nowrap;">
+                <button onclick="apDungWmTuMasterBangId('${escapeHtml(item.docId)}')" style="background:var(--sap-success-bg); color:var(--sap-success); border:1px solid var(--sap-success-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Dùng</button>
+                <button onclick="suaWmMaster('${escapeHtml(item.docId)}')" style="background:var(--sap-brand-light); color:var(--sap-brand); border:1px solid var(--sap-brand-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer; margin-right:3px;">Sửa</button>
+                <button onclick="xoaFirestore('DM_Watermark', '${escapeHtml(item.docId)}', 'Watermark')" style="background:var(--sap-error-bg); color:var(--sap-error); border:1px solid var(--sap-error-border); padding:3px 8px; border-radius:6px; font-size:11px; font-weight:700; cursor:pointer;">Xóa</button>
               </td>
             </tr>`);
         });
@@ -2848,8 +2992,22 @@
     function capNhatChiSoMasterCount() {
       const countSP = Object.keys(window.masterCache.sp || {}).length;
       const countKH = Object.keys(window.masterCache.kh || {}).length;
+      const countBank = Object.keys(window.masterCache.bank || {}).length;
+      const countLogo = Object.keys(window.masterCache.logo || {}).length;
+      const countWm = Object.keys(window.masterCache.watermark || {}).length;
+
       const kpCountMaster = document.getElementById('kpCountMaster');
       if (kpCountMaster) kpCountMaster.innerText = `${countSP} SP / ${countKH} KH`;
+
+      const setBadge = (id, n) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = `(${n})`;
+      };
+      setBadge('badgeCountSP', countSP);
+      setBadge('badgeCountKH', countKH);
+      setBadge('badgeCountBank', countBank);
+      setBadge('badgeCountLogo', countLogo);
+      setBadge('badgeCountWm', countWm);
     }
 
     // Kích hoạt đồng bộ Realtime cho 4-5 người dùng cùng lúc
@@ -3281,7 +3439,7 @@
 
         widget = document.createElement('div');
         widget.id = 'sapExchangeRateWidget';
-        widget.style.cssText = 'background:var(--sap-brand-light, #e8f3ff); border:1px solid #b8daff; border-radius:10px; padding:10px 12px; margin-bottom:12px; font-size:11.5px; color:var(--sap-text, #1d2d3e); display:flex; flex-direction:column; gap:8px;';
+        widget.style.cssText = 'background:var(--sap-brand-light, #ebf5ff); border:1px solid var(--sap-brand-border, #a6cfff); border-radius:10px; padding:11px 12px; margin-bottom:12px; font-size:11.5px; color:var(--sap-text, #1d2d3e); display:flex; flex-direction:column; gap:8px;';
         targetContainer.parentNode.insertBefore(widget, targetContainer);
       }
 
@@ -3290,55 +3448,56 @@
 
       let bankOpts = '';
       for (const [k, info] of Object.entries(DANH_SACH_NGAN_HANG_VN)) {
-        bankOpts += `<option value="${k}" ${k === window.currentBankCode ? 'selected' : ''}>🏦 ${info.name}</option>`;
+        bankOpts += `<option value="${k}" ${k === window.currentBankCode ? 'selected' : ''}>${info.name}</option>`;
       }
 
       widget.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <span style="font-weight:800; color:var(--sap-brand, #0064d9);">
-            💱 Tỷ giá Ngân hàng VN (${window.exchangeRatesUpdateDate || new Date().toLocaleDateString('vi-VN')})
+          <span style="font-weight:800; color:var(--sap-brand, #0070f2); display:inline-flex; align-items:center; gap:6px;">
+            ${taoSapSvgIcon(SAP_PATHS.fx, 'currentColor', '14px')}
+            <span>Tỷ giá Ngân hàng VN (${window.exchangeRatesUpdateDate || new Date().toLocaleDateString('vi-VN')})</span>
           </span>
-          <span id="lblRateSyncStatus" style="font-size:10px; font-weight:700; color:var(--sap-success, #256f3a); background:#f1fdf6; padding:2px 8px; border-radius:10px; border:1px solid #bbf7d0;">
-            🟢 ${sourceLabel || 'Đã cập nhật'}
+          <span id="lblRateSyncStatus" style="font-size:10.5px; font-weight:700; color:var(--sap-success, #256f3a); background:#f1fdf6; padding:2px 8px; border-radius:99px; border:1px solid #9be1b0;">
+            ${sourceLabel || 'Đã cập nhật'}
           </span>
         </div>
 
         <div style="display:flex; gap:6px; align-items:center;">
-          <select onchange="window.currentBankCode=this.value; taiTyGiaNgoaiTeClient(false);" style="flex:1.3; padding:5px 8px; font-weight:700; font-size:11.5px; border-radius:6px;">
+          <select onchange="window.currentBankCode=this.value; taiTyGiaNgoaiTeClient(false);" style="flex:1.35; padding:5px 8px; font-weight:700; font-size:11.5px; border-radius:7px;">
             ${bankOpts}
           </select>
-          <select onchange="window.currentRateType=this.value; apDungTyGiaHienHanh(window.allBanksDailyRates[window.currentBankCode]);" style="flex:1; padding:5px 6px; font-weight:700; font-size:11px; border-radius:6px;">
+          <select onchange="window.currentRateType=this.value; apDungTyGiaHienHanh(window.allBanksDailyRates[window.currentBankCode]);" style="flex:0.95; padding:5px 6px; font-weight:700; font-size:11.5px; border-radius:7px;">
             <option value="sell" ${window.currentRateType === 'sell' ? 'selected' : ''}>Bán ra</option>
             <option value="buy" ${window.currentRateType === 'buy' ? 'selected' : ''}>Mua CK</option>
           </select>
-          <button type="button" onclick="taiTyGiaNgoaiTeClient(true); hienToast('🔄 Đang tải lại tỷ giá mới nhất...');" style="background:#ffffff; color:var(--sap-brand, #0064d9); border:1px solid #0064d9; padding:5px 10px; border-radius:14px; font-size:11px; font-weight:700; cursor:pointer; white-space:nowrap;">
-            🔄 Làm mới
+          <button type="button" onclick="taiTyGiaNgoaiTeClient(true); hienToast('Đang tải lại tỷ giá mới nhất...');" class="sap-btn" style="height:29px; padding:0 10px; font-size:11px;">
+            ${taoSapSvgIcon(SAP_PATHS.refresh, 'currentColor', '11.5px')} <span>Làm mới</span>
           </button>
         </div>
 
         <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-top:2px;">
-          <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:800; color:#0f172a;">🇺🇸 1 USD</span>
-            <span style="font-weight:800; color:#0064d9;">${fmt(r.USD)} đ</span>
+          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:700; color:var(--sap-text-secondary);">USD</span>
+            <span style="font-weight:800; color:var(--sap-brand); font-variant-numeric:tabular-nums;">${fmt(r.USD)} đ</span>
           </div>
-          <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:800; color:#0f172a;">🇨🇳 1 CNY</span>
-            <span style="font-weight:800; color:#d97706;">${fmt(r.CNY)} đ</span>
+          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:700; color:var(--sap-text-secondary);">CNY</span>
+            <span style="font-weight:800; color:var(--sap-warning); font-variant-numeric:tabular-nums;">${fmt(r.CNY)} đ</span>
           </div>
-          <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:800; color:#0f172a;">🇪🇺 1 EUR</span>
-            <span style="font-weight:800; color:#256f3a;">${fmt(r.EUR)} đ</span>
+          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:700; color:var(--sap-text-secondary);">EUR</span>
+            <span style="font-weight:800; color:var(--sap-success); font-variant-numeric:tabular-nums;">${fmt(r.EUR)} đ</span>
           </div>
-          <div style="background:#ffffff; border:1px solid #cbd5e1; border-radius:6px; padding:6px 8px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:800; color:#0f172a;">🇬🇧 1 GBP</span>
-            <span style="font-weight:800; color:#7c3aed;">${fmt(r.GBP)} đ</span>
+          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-weight:700; color:var(--sap-text-secondary);">GBP</span>
+            <span style="font-weight:800; color:var(--sap-joule); font-variant-numeric:tabular-nums;">${fmt(r.GBP)} đ</span>
           </div>
         </div>
       `;
     };
 
     // =====================================================
-    // 9. ĐỒNG BỘ ICON SVG SAP FIORI & THANH AUTO-SAVE CLOUD
+    // 9. ĐỒNG BỘ ICON SVG CHÍNH HÃNG SAP FIORI (./SAP/Icons)
     // =====================================================
     function taoSapSvgIcon(pathData, color = "currentColor", size = "14px") {
       return `<svg xmlns="http://www.w3.org/2000/svg" fill="${color}" viewBox="0 0 16 16" style="width:${size};height:${size};display:inline-block;vertical-align:middle;flex-shrink:0;"><path d="${pathData}"/></svg>`;
@@ -3347,37 +3506,30 @@
     const SAP_PATHS = {
       menu: "M15.25 12.5a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1 0-1.5h14.5Zm0-5.5a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1 0-1.5h14.5Zm0-5a.75.75 0 0 1 0 1.5H.75a.75.75 0 0 1 0-1.5h14.5Z",
       add: "M8 1a.75.75 0 0 1 .75.75v5.5h5.5a.75.75 0 0 1 0 1.5h-5.5v5.5a.75.75 0 0 1-1.5 0v-5.5h-5.5a.75.75 0 0 1 0-1.5h5.5v-5.5A.75.75 0 0 1 8 1Z",
-      cloud: "M7.813 2c2.085 0 3.828 1.332 4.497 3.168 2.099.363 3.69 2.248 3.69 4.38C16 11.724 14.152 14 11.87 14H3.486a3.493 3.493 0 0 1-.472-6.954c0-.08.004-.16.004-.241A4.8 4.8 0 0 1 7.813 2Zm0 1.5A3.3 3.3 0 0 0 4.52 6.805c0 .346-.01.67-.021.982a.75.75 0 0 1-.749.726c-1.243 0-2.249.712-2.249 1.994 0 1.1.894 1.993 1.987 1.993h8.382c1.473 0 2.621-1.59 2.621-2.962a2.937 2.937 0 0 0-2.79-2.933.75.75 0 0 1-.69-.57C10.655 4.578 9.364 3.5 7.813 3.5Z",
+      cloud: "M7.813 2c2.085 0 3.828 1.332 4.497 3.168 2.099.363 3.69 2.248 3.69 4.38C16 11.724 14.152 14 11.87 14H3.486a3.493 3.493 0 0 1-.472-6.954c0-.08.004-.16.004-.241A4.8 4.8 0 0 1 7.813 2Z",
+      cloudCheck: "M7.155 2.006a.75.75 0 0 1 .19 1.488c-1.59.203-2.826 1.748-2.826 3.31 0 .347-.01.672-.02.983a.75.75 0 0 1-.75.726c-1.17 0-2.249.712-2.249 1.994 0 1.1.894 1.993 1.987 1.993h8.382c1.384 0 2.595-1.47 2.63-2.77a.75.75 0 0 1 1.5.04c-.057 2.113-1.941 4.23-4.13 4.23H3.487a3.493 3.493 0 0 1-.472-6.954c0-.08.004-.16.004-.241 0-2.306 1.815-4.503 4.136-4.8Zm7.526.256a.75.75 0 0 1 1.138.976l-3 3.5a.75.75 0 0 1-1.1.042l-1.5-1.5a.75.75 0 0 1 1.061-1.06l.927.926 2.474-2.884Z",
       pdf: "M12.25 0C13.216 0 14 .784 14 1.75v12.5A1.75 1.75 0 0 1 12.25 16h-8.5A1.75 1.75 0 0 1 2 14.25V6.37c0-.417.15-.821.42-1.139L6.38.611A1.751 1.751 0 0 1 7.71 0h4.54ZM7.71 1.5a.25.25 0 0 0-.19.087L7 2.193V5.25a.75.75 0 0 1-.75.75H3.738c-.089.104-.238.37-.238.37v7.88c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25H7.71Z",
       mail: "M13.25 2A2.75 2.75 0 0 1 16 4.75v6.5A2.75 2.75 0 0 1 13.25 14H2.75A2.75 2.75 0 0 1 0 11.25v-6.5A2.75 2.75 0 0 1 2.75 2h10.5ZM9.521 8.54a2.75 2.75 0 0 1-3.042 0L1.5 5.232v6.018c0 .69.56 1.25 1.25 1.25h10.5c.69 0 1.25-.56 1.25-1.25V5.232L9.521 8.54Z",
       customer: "M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0Zm-.025 10.95a4.903 4.903 0 0 0-4.04 2.12A6.47 6.47 0 0 0 8 14.5a6.47 6.47 0 0 0 4.031-1.403 4.903 4.903 0 0 0-4.056-2.147Z",
-      product: "M4.668 2.077a.75.75 0 0 1 .727.035l5.25 3.25A.75.75 0 0 1 11 6v1.25a.75.75 0 0 1-1.5 0v-.833L5.022 3.646 2.5 5.392v5.682L8 14.375l.445-.267a.75.75 0 1 1 .772 1.287l-.831.499Z"
+      product: "M4.668 2.077a.75.75 0 0 1 .727.035l5.25 3.25A.75.75 0 0 1 11 6v1.25a.75.75 0 0 1-1.5 0v-.833L5.022 3.646 2.5 5.392v5.682L8 14.375l.445-.267a.75.75 0 1 1 .772 1.287l-.831.499Z",
+      refresh: "M15.25 0a.75.75 0 0 1 .75.75v5a.75.75 0 0 1-.75.75h-5a.75.75 0 0 1 0-1.5h3.517a6.5 6.5 0 1 0 .51 4.7s.084-.354.098-.425a.75.75 0 1 1 1.472.293s-.1.435-.123.522A8 8 0 1 1 14.5 3.336V.75a.75.75 0 0 1 .75-.75Z",
+      openFolder: "M5.146 2.015c.144.028.279.1.384.205L6.811 3.5l4.621.009c.883.09 1.572.835 1.572 1.741V6h1.244a1.75 1.75 0 0 1 1.706 2.144l-1.038 4.5A1.752 1.752 0 0 1 13.209 14H2.959a1.751 1.751 0 0 1-1.75-1.71L.018 3.999A1.75 1.75 0 0 1 1.751 2l3.394.015ZM3.826 7.5a.251.251 0 0 0-.247.203l-.867 4.5a.25.25 0 0 0 .247.297h10.25a.25.25 0 0 0 .244-.193l1.039-4.5a.25.25 0 0 0-.244-.307H3.825Z",
+      delete: "M10.25 0C11.216 0 12 .784 12 1.75V3.5h2.25a.75.75 0 0 1 0 1.5h-.75v9.25A1.75 1.75 0 0 1 11.75 16h-7.5a1.75 1.75 0 0 1-1.741-1.571L2.5 5h-.75a.75.75 0 0 1 0-1.5H4V1.75C4 .784 4.784 0 5.75 0h4.5ZM4.005 14.3a.25.25 0 0 0 .245.2h7.5a.25.25 0 0 0 .25-.25V5H4l.005 9.3Z",
+      globe: "M9.18.087A8.001 8.001 0 0 1 8 16 8 8 0 0 1 3.16 1.632C4.421.612 6.014 0 7.84 0c.449 0 .895.021 1.34.087ZM1.696 6.41A6.501 6.501 0 0 0 7 14.423v-1.839c-1.025-.325-1.777-1.267-1.894-2.33L1.696 6.41ZM10 3.25a.75.75 0 0 1-.75.75H7v1.25a.75.75 0 0 1-.75.75H4.646l1.737 2H9.25a.75.75 0 0 1 .75.75V11c1.096 0 2.1.682 2.455 1.73A6.48 6.48 0 0 0 14.5 8 6.502 6.502 0 0 0 10 1.814V3.25Z",
+      shipping: "M9.75 1c.966 0 1.75.784 1.75 1.75V3h1.795c.74 0 1.4.465 1.648 1.161l.955 2.674c.068.189.102.388.102.588v2.827A1.75 1.75 0 0 1 14.25 12c-.04 0-.219.012-.298.012.097.484.047.987-.142 1.444A2.524 2.524 0 0 1 11.5 15c-1 0-1.927-.62-2.31-1.544A2.51 2.51 0 0 1 9.05 12c-.707 0-1.948 0-2.123.012.096.484.047.987-.142 1.444A2.524 2.524 0 0 1 4.475 15c-1 0-1.927-.62-2.31-1.544A2.542 2.542 0 0 1 2.022 12H1.75A1.75 1.75 0 0 1 0 10.25v-7.5C0 1.784.784 1 1.75 1h8Z",
+      salesDoc: "M11.25 0C12.216 0 13 .784 13 1.75v2.5a.75.75 0 0 1-1.5 0v-2.5a.25.25 0 0 0-.25-.25H6.71a.25.25 0 0 0-.19.087L6 2.193V5.25a.75.75 0 0 1-.75.75H2.738l-.238.37v7.88c0 .138.112.25.25.25h4.5a.75.75 0 0 1 0 1.5h-4.5A1.75 1.75 0 0 1 1 14.25V6.37c0-.417.15-.821.42-1.139L5.38.611A1.751 1.751 0 0 1 6.71 0h4.54Z",
+      fx: "M7 9c.381 0 .712.271.782.643l.262 1.313 1.313.262c.372.07.643.4.643.782a.796.796 0 0 1-.643.782l-1.313.262-.262 1.313A.796.796 0 0 1 7 15a.796.796 0 0 1-.782-.643l-.262-1.313-1.313-.262A.796.796 0 0 1 4 12c0-.381.271-.712.643-.782l1.313-.262.262-1.313A.796.796 0 0 1 7 9Zm6.25-8A2.75 2.75 0 0 1 16 3.75v7.5A2.75 2.75 0 0 1 13.25 14h-.5a.75.75 0 0 1 0-1.5h.5c.69 0 1.25-.56 1.25-1.25V5.5h-13v5.75c0 .777.58 1.25 1.375 1.25a.75.75 0 0 1 0 1.5C1.289 14 0 12.846 0 11.25v-7.5A2.75 2.75 0 0 1 2.75 1h10.5Z"
     };
 
     function dongBoSapIconsToanHeThong() {
-      const menuBtn = document.querySelector('.sap-shell-left .sap-icon-btn');
-      if (menuBtn) {
-        menuBtn.innerHTML = taoSapSvgIcon(SAP_PATHS.menu, "#0064d9", "16px");
-      }
-
-      const createBtn = document.querySelector('.sap-shell-right button[onclick*="taoDonMoi"]');
-      if (createBtn) {
-        createBtn.innerHTML = `${taoSapSvgIcon(SAP_PATHS.add, "#ffffff", "13px")} Tạo Đơn Mới`;
-      }
-
-      // Cập nhật chính xác từng nút theo chức năng (đã bỏ nút Lưu Cloud Ngay & Tải PDF thừa)
-      const btnFont = document.querySelector('.sap-pill-bar button[onclick*="batTatPopupFont"]');
-      if (btnFont) btnFont.innerHTML = `<i class="mdi mdi-format-font"></i> Font Chữ`;
-
-      const btnAuto = document.querySelector('.sap-pill-bar button[onclick*="luuDon"]');
-      if (btnAuto) btnAuto.innerHTML = `☁️ Tự động lưu Cloud: BẬT`;
-
-      const btnMail = document.querySelector('.sap-pill-bar button[onclick*="guiEmailChoKhachHang"]');
-      if (btnMail) btnMail.innerHTML = `${taoSapSvgIcon(SAP_PATHS.mail, "#ffffff", "13px")} Tải PDF &amp; Gửi Mail`;
-
-      const cardTitles = document.querySelectorAll('#panelLeftForm .argon-card-title');
-      if (cardTitles[1]) cardTitles[1].innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${taoSapSvgIcon(SAP_PATHS.customer, "#0064d9", "15px")} 1. Thông Tin Khách Hàng &amp; Đơn</span>`;
-      if (cardTitles[2]) cardTitles[2].innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${taoSapSvgIcon(SAP_PATHS.product, "#0064d9", "15px")} 2. Chi Tiết Hàng Hóa</span>`;
+      capNhatTrangThaiNutAutoCloud('Tự động lưu Cloud: BẬT', false);
+      try {
+        const savedTheme = localStorage.getItem('argon_pdf_theme');
+        if (savedTheme && document.getElementById('pdfThemeSelect')) {
+          document.getElementById('pdfThemeSelect').value = savedTheme;
+          window.doiGiaoDienPDF(savedTheme);
+        }
+      } catch (e) {}
     }
 
     // =====================================================
@@ -3389,6 +3541,7 @@
 
       // 1. Tắt tự động hiện Joule AI khi mới mở trang
       document.getElementById('sapJouleDrawer')?.classList.remove('open');
+      document.getElementById('btnJouleShellToggle')?.classList.remove('active');
 
       // 2. Thu gọn menu trái trên màn hình nhỏ / điện thoại
       if (window.innerWidth <= 1024) {
@@ -3423,6 +3576,13 @@
     });
 
     window.addEventListener('load', () => {
+      // Giữ định dạng ngày chuẩn vi-VN nếu script cũ ghi đè
+      const ngayEl = document.getElementById('inNgay');
+      if (ngayEl && !duLieuDaThayDoiBoiNguoiDung) {
+        const vnToday = new Date().toLocaleDateString('vi-VN');
+        ngayEl.value = vnToday;
+        if (document.getElementById('preNgay')) document.getElementById('preNgay').innerText = vnToday;
+      }
       setTimeout(khoiPhucLogoVaWatermarkTuBoNho, 200);
     });
 

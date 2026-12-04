@@ -1,469 +1,2372 @@
-  :root {
-    --argon-primary: #5e72e4;
-    --argon-success: #2dce89;
-    --argon-info: #11cdef;
-    --argon-danger: #f5365c;
-    --argon-default: #172b4d;
-    --argon-bg: #f8f9fe;
-    --argon-text: #32325d;
-    --argon-muted: #8898aa;
-    --argon-border: #e9ecef;
-    --argon-shadow: 0 0 2rem 0 rgba(136, 152, 170, 0.15);
-    --argon-btn-shadow: 0 4px 6px rgba(50, 50, 93, 0.11), 0 1px 3px rgba(0, 0, 0, 0.08);
-    --doc-primary: #007a3d;
-  }
+/* ==========================================================================
+   UI_Styles.css — SAP S/4HANA Cloud (Morning Horizon Pro Design System)
+   Hệ thống ERP Báo Giá, Proforma Invoice & Xuất Kho — Goods Link JSC
+   ========================================================================== */
 
-  @page { size: A4 portrait; margin: 0; }
-  * { box-sizing: border-box; }
-
-  body {
-    margin: 0; display: flex; height: 100vh; overflow: hidden;
-    background-color: var(--argon-default);
-    font-family: 'Plus Jakarta Sans', 'Open Sans', sans-serif;
-    color: var(--argon-text);
-    -webkit-font-smoothing: antialiased;
-  }
-
-  ::-webkit-scrollbar { width: 6px; height: 6px; }
-  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
-
-  /* BẢNG ĐIỀU KHIỂN TRÁI */
-  .panel-left {
-  width: 460px; 
-  min-width: 440px;
-  background-color: var(--argon-bg);
-  display: flex; flex-direction: column; height: 100vh;
-  box-shadow: 4px 0 25px rgba(0,0,0,0.25); z-index: 20; position: relative;
+/* 1. BỘ FONT CHỮ ĐỘC QUYỀN SAP 72 & 72MONO (TỪ THƯ MỤC CỤC BỘ ./72_Web & ./SAP/72_Web) */
+@font-face {
+  font-family: '72';
+  src: url('./72_Web/WOFF2/W05-full/72-Light-full.woff2') format('woff2'),
+       url('./SAP/72_Web/WOFF2/W05-full/72-Light-full.woff2') format('woff2'),
+       url('./72_Web/WOFF/W05-full/72-Light-full.woff') format('woff');
+  font-weight: 300;
+  font-style: normal;
+  font-display: swap;
 }
-  .argon-hero-header {
-    background: linear-gradient(87deg, #5e72e4 0, #825ee4 100%);
-    padding: 16px 20px 26px 20px; color: white; flex-shrink: 0;
+@font-face {
+  font-family: '72';
+  src: url('./72_Web/WOFF2/W05-full/72-Regular-full.woff2') format('woff2'),
+       url('./SAP/72_Web/WOFF2/W05-full/72-Regular-full.woff2') format('woff2'),
+       url('./72_Web/WOFF/W05-full/72-Regular-full.woff') format('woff');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '72';
+  src: url('./72_Web/WOFF2/W05-full/72-Italic-full.woff2') format('woff2'),
+       url('./SAP/72_Web/WOFF2/W05-full/72-Italic-full.woff2') format('woff2'),
+       url('./72_Web/WOFF/W05-full/72-Italic-full.woff') format('woff');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: '72';
+  src: url('./72_Web/WOFF2/W05-full/72-Semibold-full.woff2') format('woff2'),
+       url('./SAP/72_Web/WOFF2/W05-full/72-Semibold-full.woff2') format('woff2'),
+       url('./72_Web/WOFF/W05-full/72-Semibold-full.woff') format('woff');
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '72';
+  src: url('./72_Web/WOFF2/W05-full/72-SemiboldDuplex-full.woff2') format('woff2'),
+       url('./SAP/72_Web/WOFF2/W05-full/72-SemiboldDuplex-full.woff2') format('woff2'),
+       url('./72_Web/WOFF/W05-full/72-SemiboldDuplex-full.woff') format('woff');
+  font-weight: 650;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '72';
+  src: url('./72_Web/WOFF2/W05-full/72-Bold-full.woff2') format('woff2'),
+       url('./SAP/72_Web/WOFF2/W05-full/72-Bold-full.woff2') format('woff2'),
+       url('./72_Web/WOFF/W05-full/72-Bold-full.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '72';
+  src: url('./72_Web/WOFF2/W05-full/72-BoldItalic-full.woff2') format('woff2'),
+       url('./SAP/72_Web/WOFF2/W05-full/72-BoldItalic-full.woff2') format('woff2'),
+       url('./72_Web/WOFF/W05-full/72-BoldItalic-full.woff') format('woff');
+  font-weight: 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: '72';
+  src: url('./72_Web/WOFF2/W05-full/72-Black-full.woff2') format('woff2'),
+       url('./SAP/72_Web/WOFF2/W05-full/72-Black-full.woff2') format('woff2'),
+       url('./72_Web/WOFF/W05-full/72-Black-full.woff') format('woff');
+  font-weight: 800;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: '72Mono';
+  src: url('./72_Web/WOFF/W05-full/72Mono-Bold-full.woff') format('woff'),
+       url('./SAP/72_Web/WOFF/W05-full/72Mono-Bold-full.woff') format('woff');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 2. BỘ BIẾN MÀU & ĐỘ NỔI CHUẨN SAP MORNING HORIZON */
+:root {
+  --sap-brand: #0070f2;
+  --sap-brand-hover: #0057d2;
+  --sap-brand-active: #0040b0;
+  --sap-brand-light: #ebf5ff;
+  --sap-brand-border: #a6cfff;
+
+  --sap-bg: #f5f6f7;
+  --sap-bg-subtle: #eef2f6;
+  --sap-surface: #ffffff;
+  --sap-shell: #ffffff;
+
+  --sap-border: #d9e0e6;
+  --sap-border-strong: #b0bcc8;
+  --sap-divider: #eaeef2;
+
+  --sap-text: #1d2d3e;
+  --sap-text-secondary: #475e75;
+  --sap-muted: #5b738b;
+
+  --sap-success: #256f3a;
+  --sap-success-bg: #f1fdf6;
+  --sap-success-border: #9be1b0;
+
+  --sap-warning: #c35500;
+  --sap-warning-bg: #fff8eb;
+  --sap-warning-border: #f8c978;
+
+  --sap-error: #aa0808;
+  --sap-error-bg: #fff1f1;
+  --sap-error-border: #f5b5b5;
+
+  --sap-joule: #5d36ff;
+  --sap-joule-dark: #4718d1;
+  --sap-joule-bg: #f4f0ff;
+  --sap-joule-border: #d4c4ff;
+
+  --sap-radius-sm: 6px;
+  --sap-radius-md: 8px;
+  --sap-radius-card: 12px;
+  --sap-radius-pill: 999px;
+
+  --sap-shadow-shell: 0 1px 0 rgba(29, 45, 62, 0.08), 0 2px 8px rgba(29, 45, 62, 0.04);
+  --sap-shadow-card: 0 0 2px rgba(29, 45, 62, 0.08), 0 4px 12px rgba(29, 45, 62, 0.04);
+  --sap-shadow-card-hover: 0 0 2px rgba(0, 112, 242, 0.16), 0 8px 20px rgba(29, 45, 62, 0.08);
+  --sap-shadow-float: 0 8px 28px rgba(29, 45, 62, 0.14), 0 0 1px rgba(29, 45, 62, 0.16);
+  --sap-shadow-modal: 0 20px 44px rgba(15, 23, 42, 0.24), 0 0 1px rgba(15, 23, 42, 0.2);
+
+  /* Tương thích biến cũ và biến màu chủ đạo chứng từ A4 */
+  --doc-primary: #007a3d;
+  --argon-primary: #0070f2;
+  --argon-success: #256f3a;
+  --argon-danger: #aa0808;
+  --argon-warning: #c35500;
+  --argon-default: #1d2d3e;
+  --argon-muted: #5b738b;
+  --argon-border: #d9e0e6;
+}
+
+/* 3. RESET & NỀN TẢNG TOÀN CỤC */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background-color: var(--sap-bg);
+  color: var(--sap-text);
+  font-family: '72', 'Plus Jakarta Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+}
+
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Thanh cuộn tinh tế chuẩn SAP Horizon */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #c5d0db;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8fa1b3;
+}
+
+/* Icon SVG SAP Fiori dùng chung */
+.sap-svg-ico {
+  width: 15px;
+  height: 15px;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  fill: currentColor;
+}
+
+/* ==========================================================================
+   4. SAP FIORI SHELL BAR (THANH ĐẦU TRANG — CAO 52PX)
+   ========================================================================== */
+.sap-shell-bar {
+  height: 52px;
+  min-height: 52px;
+  background: var(--sap-shell);
+  border-bottom: 1px solid var(--sap-border);
+  box-shadow: var(--sap-shadow-shell);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px;
+  z-index: 200;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.sap-shell-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sap-logo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0070f2 0%, #0050c8 100%);
+  color: #ffffff;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.9px;
+  padding: 5px 12px;
+  border-radius: 7px;
+  box-shadow: 0 2px 6px rgba(0, 112, 242, 0.25);
+  user-select: none;
+}
+
+.sap-shell-center {
+  flex: 1;
+  min-width: 0;
+  max-width: 560px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #f6f8fa;
+  border: 1px solid #e2e8f0;
+  color: var(--sap-text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: var(--sap-radius-pill);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sap-shell-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sap-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sap-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  padding: 0;
+}
+.sap-icon-btn:hover {
+  background: var(--sap-brand-light);
+  color: var(--sap-brand);
+  border-color: var(--sap-brand-border);
+}
+
+.sap-icon-btn.joule-toggle-btn {
+  color: var(--sap-joule);
+  background: var(--sap-joule-bg);
+  border: 1px solid var(--sap-joule-border);
+}
+.sap-icon-btn.joule-toggle-btn:hover,
+.sap-icon-btn.joule-toggle-btn.active {
+  background: linear-gradient(135deg, #5d36ff 0%, #7b2cbf 100%);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 3px 10px rgba(93, 54, 255, 0.3);
+}
+
+.sap-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #0070f2 0%, #1652f0 100%);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #dbeafe;
+  box-shadow: 0 2px 6px rgba(0, 112, 242, 0.2);
+  cursor: default;
+  user-select: none;
+}
+
+/* ==========================================================================
+   5. HỆ THỐNG NÚT BẤM CHUẨN SAP HORIZON (BUTTONS)
+   ========================================================================== */
+.sap-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--sap-radius-md);
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid var(--sap-border-strong);
+  background: #ffffff;
+  color: var(--sap-text);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+  user-select: none;
+}
+.sap-btn:hover {
+  background: #f5f8fb;
+  border-color: var(--sap-brand);
+  color: var(--sap-brand);
+}
+.sap-btn:active {
+  transform: translateY(0.5px);
+}
+
+.sap-btn-emphasized {
+  background: var(--sap-brand);
+  color: #ffffff;
+  border-color: var(--sap-brand);
+  box-shadow: 0 2px 6px rgba(0, 112, 242, 0.22);
+}
+.sap-btn-emphasized:hover {
+  background: var(--sap-brand-hover);
+  border-color: var(--sap-brand-hover);
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(0, 87, 210, 0.28);
+}
+
+.sap-btn-accept {
+  background: var(--sap-success);
+  color: #ffffff;
+  border-color: var(--sap-success);
+  box-shadow: 0 2px 6px rgba(37, 111, 58, 0.2);
+}
+.sap-btn-accept:hover {
+  background: #1d592e;
+  border-color: #1d592e;
+  color: #ffffff;
+}
+
+.sap-btn-accept-outline {
+  background: var(--sap-success-bg);
+  color: var(--sap-success);
+  border: 1px solid var(--sap-success-border);
+}
+.sap-btn-accept-outline:hover {
+  background: #e1fae9;
+  border-color: var(--sap-success);
+  color: #1b542b;
+}
+
+.sap-btn-critical {
+  background: linear-gradient(135deg, #e76500 0%, #d45200 100%);
+  color: #ffffff;
+  border-color: #d45200;
+  box-shadow: 0 2px 6px rgba(231, 101, 0, 0.22);
+}
+.sap-btn-critical:hover {
+  background: linear-gradient(135deg, #cc5800 0%, #b84500 100%);
+  border-color: #b84500;
+  color: #ffffff;
+}
+
+.sap-btn-reject {
+  background: var(--sap-error-bg);
+  color: var(--sap-error);
+  border: 1px solid var(--sap-error-border);
+}
+.sap-btn-reject:hover {
+  background: var(--sap-error);
+  color: #ffffff;
+  border-color: var(--sap-error);
+}
+
+.sap-btn-joule-outline {
+  background: var(--sap-joule-bg);
+  color: var(--sap-joule);
+  border: 1px solid var(--sap-joule-border);
+}
+.sap-btn-joule-outline:hover {
+  background: #ebe3ff;
+  border-color: var(--sap-joule);
+  color: var(--sap-joule-dark);
+}
+
+/* Nút thao tác trong thẻ Studio */
+.btn-argon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--sap-radius-md);
+  font-size: 12.5px;
+  font-weight: 700;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+.btn-primary-argon {
+  flex: 1;
+  background: var(--sap-brand);
+  color: #ffffff;
+  border-color: var(--sap-brand);
+  box-shadow: 0 2px 6px rgba(0, 112, 242, 0.2);
+}
+.btn-primary-argon:hover {
+  background: var(--sap-brand-hover);
+  box-shadow: 0 4px 12px rgba(0, 87, 210, 0.26);
+}
+.btn-danger-argon {
+  background: var(--sap-error-bg);
+  color: var(--sap-error);
+  border: 1px solid var(--sap-error-border);
+}
+.btn-danger-argon:hover {
+  background: var(--sap-error);
+  color: #ffffff;
+  border-color: var(--sap-error);
+}
+
+.btn-mini-save {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--sap-brand-light);
+  color: var(--sap-brand);
+  border: 1px solid var(--sap-brand-border);
+  padding: 4px 10px;
+  border-radius: var(--sap-radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.btn-mini-save:hover {
+  background: var(--sap-brand);
+  color: #ffffff;
+  border-color: var(--sap-brand);
+}
+
+/* ==========================================================================
+   6. BỐ CỤC MASTER LAYOUT (SIDEBAR TRÁI + CENTER STAGE + JOULE DRAWER)
+   ========================================================================== */
+.sap-master-layout {
+  display: flex;
+  flex: 1;
+  height: calc(100vh - 52px);
+  height: calc(100dvh - 52px);
+  width: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Sidebar điều hướng chuẩn SAP Fiori */
+.sap-side-nav {
+  width: 236px;
+  min-width: 236px;
+  background: #ffffff;
+  border-right: 1px solid var(--sap-border);
+  display: flex;
+  flex-direction: column;
+  padding: 10px 10px 14px 10px;
+  overflow-y: auto;
+  transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1), transform 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+  z-index: 110;
+  flex-shrink: 0;
+}
+.sap-side-nav.collapsed {
+  margin-left: -236px;
+}
+
+.sap-side-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 12px 10px 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--sap-divider);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sap-text);
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.sap-side-section {
+  padding: 10px 12px 6px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sap-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.sap-nav-item {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sap-text);
+  padding: 10px 12px;
+  margin-bottom: 4px;
+  border-radius: var(--sap-radius-md);
+  font-size: 13px;
+  font-weight: 650;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+.sap-nav-item > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.sap-nav-item:hover {
+  background: #f3f6f9;
+  color: var(--sap-brand);
+}
+.sap-nav-item.active {
+  background: var(--sap-brand-light);
+  color: var(--sap-brand);
+  border-color: #c7e0ff;
+  font-weight: 700;
+  position: relative;
+}
+.sap-nav-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 7px;
+  bottom: 7px;
+  width: 3.5px;
+  background: var(--sap-brand);
+  border-radius: 0 4px 4px 0;
+}
+
+.sap-sub-menu {
+  display: none;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 8px 14px;
+  padding-left: 10px;
+  border-left: 1.5px solid #d5e4f5;
+}
+.sap-sub-menu.open {
+  display: flex;
+}
+
+.sap-sub-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--sap-text-secondary);
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+.sap-sub-item:hover {
+  background: #f5f8fb;
+  color: var(--sap-brand);
+}
+.sap-sub-item.active {
+  background: #eff6ff;
+  color: var(--sap-brand);
+  font-weight: 700;
+}
+
+.sap-side-footer-status {
+  margin-top: auto;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  font-size: 11.5px;
+  color: var(--sap-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sap-online-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+  flex-shrink: 0;
+}
+
+/* Lớp mờ đóng menu trên Tablet/Mobile */
+#sapMobileBackdrop {
+  display: none;
+  position: fixed;
+  inset: 52px 0 0 0;
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  z-index: 105;
+}
+#sapMobileBackdrop.show {
+  display: block;
+}
+
+/* Khung trung tâm */
+.sap-center-stage {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--sap-bg);
+  overflow: hidden;
+}
+
+/* Thanh công cụ phụ (Sub-Toolbar) */
+.sap-sub-toolbar {
+  min-height: 50px;
+  padding: 7px 18px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--sap-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  z-index: 50;
+  flex-shrink: 0;
+}
+
+.sap-segmented-group {
+  display: inline-flex;
+  align-items: center;
+  background: #eef2f6;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid #dce3eb;
+  gap: 2px;
+}
+
+.sap-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 13px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sap-text-secondary);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.sap-seg-btn:hover {
+  color: var(--sap-brand);
+}
+.sap-seg-btn.active {
+  background: #ffffff;
+  color: var(--sap-brand);
+  border-color: #d0dce8;
+  box-shadow: 0 1px 4px rgba(29, 45, 62, 0.08);
+}
+
+.sap-pill-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Thanh cảnh báo xung đột đa người dùng */
+#sapConflictBanner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 18px;
+  background: var(--sap-warning-bg);
+  border-bottom: 1.5px solid #f59e0b;
+  color: #92400e;
+  font-size: 12.5px;
+  font-weight: 600;
+  z-index: 60;
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   7. MÀN HÌNH 1: SAP FIORI ANALYTICAL LAUNCHPAD (#viewDashboard)
+   (Tuyệt đối KHÔNG dùng display !important để chuyển tab mượt 100%)
+   ========================================================================== */
+#viewDashboard {
+  display: none;
+  flex: 1;
+  height: calc(100vh - 102px);
+  height: calc(100dvh - 102px);
+  overflow-y: auto;
+  padding: 22px 24px 48px 24px;
+  background: var(--sap-bg);
+}
+
+.kp-welcome-banner {
+  background: linear-gradient(125deg, #0040b0 0%, #0070f2 58%, #0ea5e9 100%);
+  color: #ffffff;
+  padding: 20px 24px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 8px 22px rgba(0, 112, 242, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+.kp-welcome-banner::after {
+  content: "";
+  position: absolute;
+  right: -40px;
+  top: -50px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+}
+
+.kp-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.kp-card {
+  background: var(--sap-surface);
+  border-radius: var(--sap-radius-card);
+  padding: 18px 20px;
+  border: 1px solid var(--sap-border);
+  box-shadow: var(--sap-shadow-card);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.kp-card:hover {
+  border-color: #c2d1e0;
+  box-shadow: var(--sap-shadow-card-hover);
+}
+
+.kp-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.kp-stat-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sap-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin: 0;
+}
+
+.kp-kpi-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kp-stat-val {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--sap-text);
+  line-height: 1.15;
+  margin: 4px 0 10px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.kp-stat-sub {
+  font-size: 11.5px;
+  color: var(--sap-muted);
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+.kp-progress {
+  height: 6px;
+  background: #e6ecf2;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.kp-progress-bar {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+
+.kp-main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2.15fr) minmax(300px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.kp-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.kp-filter-pill {
+  padding: 4px 10px;
+  border-radius: var(--sap-radius-pill);
+  border: 1px solid var(--sap-border);
+  background: #f8fafc;
+  color: var(--sap-text-secondary);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.kp-filter-pill:hover {
+  border-color: var(--sap-brand);
+  color: var(--sap-brand);
+}
+.kp-filter-pill.active {
+  background: var(--sap-brand);
+  color: #ffffff;
+  border-color: var(--sap-brand);
+}
+
+.kp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.kp-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f6f8fa;
+  color: var(--sap-text-secondary);
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  border-bottom: 1.5px solid var(--sap-border);
+}
+.kp-table tbody td {
+  padding: 11px 12px;
+  border-bottom: 1px solid #edf2f7;
+  color: var(--sap-text);
+  vertical-align: middle;
+}
+.kp-table tbody tr:hover {
+  background: #f8fbff;
+}
+
+/* SAP ObjectStatus Badges */
+.sap-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--sap-radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sap-status-vn {
+  background: var(--sap-success-bg);
+  color: var(--sap-success);
+  border: 1px solid var(--sap-success-border);
+}
+.sap-status-en {
+  background: var(--sap-brand-light);
+  color: var(--sap-brand);
+  border: 1px solid var(--sap-brand-border);
+}
+.sap-status-pi {
+  background: var(--sap-warning-bg);
+  color: var(--sap-warning);
+  border: 1px solid var(--sap-warning-border);
+}
+.sap-status-xk {
+  background: var(--sap-joule-bg);
+  color: var(--sap-joule);
+  border: 1px solid var(--sap-joule-border);
+}
+
+/* ==========================================================================
+   8. MÀN HÌNH 2: SAP OBJECT PAGE QUOTATION STUDIO (#viewStudio)
+   ========================================================================== */
+#viewStudio.app-workspace {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  height: calc(100vh - 102px);
+  height: calc(100dvh - 102px);
+  overflow: hidden;
+}
+
+/* Cột trái: Form nhập liệu chuẩn SAP Object Page */
+.panel-left {
+  width: clamp(380px, 33vw, 460px);
+  min-width: 360px;
+  height: 100%;
+  background: var(--sap-bg);
+  border-right: 1px solid var(--sap-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.argon-hero-header {
+  background: #ffffff;
+  border-bottom: 1px solid var(--sap-border);
+  padding: 14px 16px;
+  box-shadow: 0 2px 8px rgba(29, 45, 62, 0.04);
+  z-index: 5;
+  flex-shrink: 0;
+}
+
+.brand-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--sap-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  letter-spacing: -0.2px;
+}
+
+.mode-switch {
+  display: flex;
+  background: #eef2f6;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid #dce3eb;
+  gap: 3px;
+}
+.mode-btn {
+  flex: 1;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--sap-text-secondary);
+  padding: 7px 6px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.mode-btn:hover {
+  color: var(--sap-brand);
+}
+.mode-btn.active {
+  background: #ffffff;
+  color: var(--sap-brand);
+  border-color: #cbd8e6;
+  box-shadow: 0 1px 4px rgba(29, 45, 62, 0.08);
+}
+
+/* Vùng cuộn Form — Thoáng đãng, không bao giờ dính thẻ đầu tiên vào Header */
+.panel-scroll-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 16px 52px 16px;
+  margin-top: 0;
+}
+
+.argon-card {
+  background: var(--sap-surface);
+  border-radius: var(--sap-radius-card);
+  padding: 16px;
+  margin-bottom: 14px;
+  border: 1px solid var(--sap-border);
+  box-shadow: var(--sap-shadow-card);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.argon-card:hover {
+  border-color: #c2d1e0;
+}
+.argon-card.card-mail-accent {
+  border-color: #9bc7ff;
+  background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+}
+
+.argon-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 13px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--sap-divider);
+}
+
+.argon-card-title {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--sap-text);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sap-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--sap-brand-light);
+  color: var(--sap-brand);
+  border: 1px solid var(--sap-brand-border);
+  font-size: 11.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* Form Controls chuẩn SAP Horizon */
+.row {
+  display: flex;
+  gap: 10px;
+}
+.col {
+  flex: 1;
+  min-width: 0;
+}
+
+.form-group {
+  margin-bottom: 11px;
+}
+.form-group:last-child {
+  margin-bottom: 0;
+}
+
+.form-group label,
+.sap-field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: #354a5f;
+  margin-bottom: 5px;
+}
+
+input[type="text"],
+input[type="number"],
+input[type="email"],
+select,
+textarea {
+  width: 100%;
+  padding: 8px 11px;
+  background-color: #ffffff;
+  border: 1px solid var(--sap-border-strong);
+  border-radius: var(--sap-radius-md);
+  color: var(--sap-text);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+input[type="text"]::placeholder,
+input[type="number"]::placeholder,
+textarea::placeholder {
+  color: #899bae;
+  font-weight: 400;
+}
+
+input[type="text"]:hover,
+input[type="number"]:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--sap-brand);
+}
+
+input[type="text"]:focus,
+input[type="number"]:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--sap-brand);
+  box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.14);
+  background-color: #ffffff;
+}
+
+input[type="file"] {
+  width: 100%;
+  padding: 6px 8px;
+  font-size: 12px;
+  color: var(--sap-text-secondary);
+  background: #f8fafc;
+  border: 1px dashed #94a3b8;
+  border-radius: 8px;
+  cursor: pointer;
+}
+input[type="file"]::file-selector-button {
+  background: var(--sap-brand-light);
+  color: var(--sap-brand);
+  border: 1px solid var(--sap-brand-border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  margin-right: 8px;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+input[type="file"]::file-selector-button:hover {
+  background: var(--sap-brand);
+  color: #ffffff;
+}
+
+/* Preset Chips (Chèn nhanh điều khoản) */
+.preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+.preset-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f3f7fc;
+  color: #1e4b8a;
+  border: 1px solid #cce0fa;
+  padding: 4px 9px;
+  border-radius: var(--sap-radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+.preset-chip:hover {
+  background: var(--sap-brand);
+  color: #ffffff;
+  border-color: var(--sap-brand);
+}
+
+/* Banner bật chế độ Proforma Invoice (PI) */
+.pi-switch-banner {
+  background: var(--sap-warning-bg);
+  border: 1px solid var(--sap-warning-border);
+  padding: 10px 12px;
+  border-radius: 9px;
+  margin-bottom: 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Hộp tùy chọn hiển thị bảng hàng hóa */
+.studio-toggle-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+  background: #f8fafc;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+.studio-toggle-strip label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.studio-toggle-strip input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--sap-brand);
+  cursor: pointer;
+}
+
+/* Bảng Giỏ hàng thu gọn bên cột trái */
+.cart-mini-wrap {
+  margin-top: 12px;
+  max-height: 240px;
+  overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+}
+.cart-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.cart-mini-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f6f8fa;
+  color: var(--sap-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 8px 9px;
+  border-bottom: 1px solid var(--sap-border);
+  text-align: left;
+  text-transform: uppercase;
+}
+.cart-mini-table tbody td {
+  padding: 8px 9px;
+  border-bottom: 1px solid #eef2f6;
+  vertical-align: middle;
+}
+.cart-mini-table tbody tr:last-child td {
+  border-bottom: none;
+}
+.cart-mini-table tbody tr:hover {
+  background: #f8fbff;
+}
+
+.studio-media-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  padding: 11px;
+  margin-bottom: 10px;
+}
+.studio-media-box:last-child {
+  margin-bottom: 0;
+}
+.studio-media-preview {
+  display: none;
+  align-items: center;
+  gap: 9px;
+  margin-top: 8px;
+  padding: 6px 9px;
+  background: #ffffff;
+  border: 1px solid #dce4ec;
+  border-radius: 7px;
+}
+.studio-media-preview img {
+  height: 38px;
+  width: 56px;
+  object-fit: contain;
+  border-radius: 5px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 2px;
+}
+
+/* ==========================================================================
+   9. CỘT PHẢI: KHUNG XEM TRƯỚC A4 TRỰC QUAN (#panelRightScroll)
+   ========================================================================== */
+.panel-right {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  background-color: #e6ebf1;
+  background-image:
+    radial-gradient(circle at 50% 0%, rgba(255, 255, 255, 0.7) 0%, transparent 65%),
+    radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 100% 100%, 18px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 22px 64px 22px;
+  position: relative;
+}
+
+.preview-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(203, 213, 225, 0.95);
+  border-radius: var(--sap-radius-pill);
+  padding: 6px 14px;
+  margin-bottom: 18px;
+  box-shadow: var(--sap-shadow-float);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sap-text);
+}
+
+.toolbar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: #d8e1ea;
+}
+.color-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #94a3b8;
+  cursor: pointer;
+  padding: 0;
+  background: none;
+}
+
+/* ==========================================================================
+   10. MÀN HÌNH 3: SAP MASTER DATA & CRM HUB (#manHinhQuanLyMaster)
+   ========================================================================== */
+#manHinhQuanLyMaster {
+  display: none;
+  flex: 1;
+  height: calc(100vh - 102px);
+  height: calc(100dvh - 102px);
+  overflow-y: auto;
+  padding: 22px 24px 64px 24px;
+  background: var(--sap-bg);
+}
+
+.master-page-header {
+  background: #ffffff;
+  border: 1px solid var(--sap-border);
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--sap-shadow-card);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.master-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.master-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+
+.master-card {
+  background: #ffffff;
+  border: 1px solid var(--sap-border);
+  border-radius: var(--sap-radius-card);
+  padding: 18px;
+  box-shadow: var(--sap-shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.master-card-title {
+  margin: 0 0 14px 0;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--sap-divider);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--sap-text);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.master-table-scroll {
+  max-height: 360px;
+  overflow-y: auto;
+  border: 1px solid #e6ecf2;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.master-table {
+  width: 100%;
+  font-size: 12.5px;
+  border-collapse: collapse;
+}
+.master-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #f6f8fa;
+  color: var(--sap-text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  padding: 9px 10px;
+  border-bottom: 1.5px solid var(--sap-border);
+  text-align: left;
+}
+.master-table tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: top;
+}
+.master-table tbody tr:hover {
+  background: #f8fbff;
+}
+
+/* ==========================================================================
+   11. TRỢ LÝ ẢO SAP JOULE COPILOT DRAWER (#sapJouleDrawer)
+   ========================================================================== */
+.sap-joule-drawer {
+  width: 344px;
+  min-width: 344px;
+  background: #ffffff;
+  border-left: 1px solid var(--sap-border);
+  box-shadow: -6px 0 24px rgba(29, 45, 62, 0.08);
+  display: none;
+  flex-direction: column;
+  z-index: 140;
+  flex-shrink: 0;
+}
+.sap-joule-drawer.open {
+  display: flex;
+}
+
+.joule-hero {
+  background: linear-gradient(135deg, #4718d1 0%, #6828e0 55%, #8b2fc9 100%);
+  color: #ffffff;
+  padding: 14px 16px;
+  flex-shrink: 0;
+}
+
+.joule-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+}
+
+.joule-chat-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  background: #faf9fe;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.joule-msg {
+  background: #ffffff;
+  border: 1px solid #e4dcfa;
+  border-radius: 11px;
+  padding: 10px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sap-text);
+  box-shadow: 0 2px 6px rgba(93, 54, 255, 0.05);
+}
+.joule-msg code {
+  background: #f3efff;
+  color: #5227cc;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.joule-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.joule-chip {
+  background: #ffffff;
+  color: #4f23c8;
+  border: 1px solid #d4c4ff;
+  border-radius: var(--sap-radius-pill);
+  padding: 5px 10px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+.joule-chip:hover {
+  background: var(--sap-joule);
+  color: #ffffff;
+  border-color: var(--sap-joule);
+}
+
+.joule-footer {
+  padding: 10px 12px;
+  background: #ffffff;
+  border-top: 1px solid #e9e3f8;
+  flex-shrink: 0;
+}
+.joule-input-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f6f4fc;
+  border: 1px solid #cfc2f5;
+  border-radius: var(--sap-radius-pill);
+  padding: 3px 4px 3px 12px;
+}
+.joule-input-box input {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 5px 2px !important;
+  font-size: 12.5px !important;
+}
+.joule-send-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: linear-gradient(135deg, #5d36ff 0%, #7b2cbf 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.joule-send-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* ==========================================================================
+   12. HỘP THOẠI POPUP (FONT WORD 2026, QUICK SHARE, LOADING OVERLAY)
+   ========================================================================== */
+#quickShareConfirmModal {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.58);
+  backdrop-filter: blur(3px);
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.quick-share-card {
+  background: #ffffff;
+  width: 100%;
+  max-width: 380px;
+  border-radius: 14px;
+  padding: 20px;
+  border: 1px solid var(--sap-border);
+  box-shadow: var(--sap-shadow-modal);
+  text-align: center;
+}
+
+#loading-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(4px);
+  z-index: 99995;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.spinner {
+  border: 3.5px solid rgba(255, 255, 255, 0.2);
+  border-left-color: #38bdf8;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  animation: spin 0.85s linear infinite;
+  margin-bottom: 14px;
+}
+@keyframes spin {
+  100% { transform: rotate(360deg); }
+}
+.loading-text {
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.mobile-bottom-nav {
+  display: none;
+}
+
+/* ==========================================================================
+   13. TỜ GIẤY A4 CHUẨN IN ẤN & 6 CHỦ ĐỀ PDF (BẢO TOÀN 100% ĐỘ SẮC NÉT)
+   ========================================================================== */
+.a4-wrapper {
+  transform-origin: top center;
+  transition: transform 0.18s ease;
+}
+
+.a4-paper {
+  width: 794px;
+  min-width: 794px;
+  min-height: 1122px;
+  background: #ffffff;
+  border-radius: 4px;
+  box-shadow: 0 12px 34px rgba(15, 23, 42, 0.16), 0 0 1px rgba(15, 23, 42, 0.14);
+  position: relative;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+  color: #0f172a;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.a4-paper.pdf-exporting {
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+
+.a4-top-accent {
+  height: 8px;
+  width: 100%;
+  background: var(--doc-primary);
+}
+
+.a4-content-body {
+  padding: 13mm 15mm 15mm 15mm;
+  flex: 1;
+  position: relative !important;
+  z-index: 2 !important;
+}
+
+/* Watermark nằm chính giữa tờ A4 */
+#a4Paper .watermark-overlay,
+.watermark-overlay {
+  position: absolute !important;
+  top: 0 !important; left: 0 !important; right: 0 !important; bottom: 0 !important;
+  width: 100% !important; height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none !important;
+  z-index: 50 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  overflow: hidden !important;
+}
+#a4Paper .watermark-overlay img,
+#watermarkImg {
+  width: 440px !important;
+  height: auto !important;
+  max-width: 72% !important;
+  max-height: 72% !important;
+  object-fit: contain !important;
+  opacity: 1 !important;
+  filter: none !important;
+  display: none;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+  border-bottom: 1.5px solid #cbd5e1;
+}
+.company-logo {
+  max-height: 85px;
+  max-width: 210px;
+  display: none;
+  object-fit: contain;
+}
+.company-info {
+  text-align: right;
+  flex: 1;
+  padding-left: 15px;
+}
+.company-name {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--doc-primary);
+  margin-bottom: 4px;
+  text-transform: uppercase;
+}
+.company-desc {
+  font-size: 11.5px;
+  color: #334155;
+  line-height: 1.5;
+  font-weight: 600;
+}
+
+.executive-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.client-card {
+  flex: 1.35;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-left: 4px solid var(--doc-primary);
+  border-radius: 8px;
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.info-label {
+  font-size: 10.5px;
+  color: var(--doc-primary);
+  text-transform: uppercase;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+.info-client-name {
+  font-size: 15px;
+  font-weight: 800;
+  color: #000000;
+  margin-bottom: 3px;
+}
+.info-client-contact {
+  font-size: 12px;
+  color: #1e293b;
+  font-weight: 600;
+}
+.info-sub-greeting {
+  font-size: 11.5px;
+  color: #475569;
+  font-style: italic;
+  margin-top: 5px;
+}
+
+.doc-badge-card {
+  flex: 1;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 12px 15px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: right;
+}
+.doc-title {
+  margin: 0 0 8px 0;
+  font-size: 19px;
+  font-weight: 800;
+  color: var(--doc-primary);
+  text-transform: uppercase;
+}
+.meta-table {
+  width: 100%;
+  font-size: 11.5px;
+  border-collapse: collapse;
+}
+.meta-table td {
+  padding: 2px 0;
+  border: none;
+}
+.meta-label {
+  font-weight: 700;
+  color: #475569;
+  text-align: left;
+}
+.meta-value {
+  font-weight: 800;
+  color: #000000;
+  text-align: right;
+}
+
+.modern-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  border: 1.5px solid var(--doc-primary);
+}
+.modern-table th {
+  background: var(--doc-primary);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 11px;
+  padding: 10px 8px;
+  text-align: center;
+  text-transform: uppercase;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.modern-table td {
+  padding: 10px 8px;
+  border: 1px solid #cbd5e1;
+  color: #000000;
+  vertical-align: middle;
+}
+.modern-table tbody tr:nth-child(even) {
+  background: #f8fafc;
+}
+.summary-row td {
+  background: #f1f5f9 !important;
+  border-top: 1.5px solid var(--doc-primary) !important;
+  font-weight: 800;
+  padding: 9px 10px;
+}
+
+/* Khung ảnh sản phẩm chuẩn 160x145px không méo ảnh */
+#a4Paper .modern-table td img.pdf-product-img,
+.modern-table td img.pdf-product-img,
+.pdf-product-img {
+  width: 160px !important;
+  height: 145px !important;
+  max-width: 165px !important;
+  max-height: 150px !important;
+  object-fit: cover !important;
+  border-radius: 8px !important;
+  border: 1px solid #cbd5e1 !important;
+  padding: 0 !important;
+  background: #ffffff !important;
+  display: block !important;
+  margin: 4px auto !important;
+}
+
+.amount-in-words-box {
+  background: #f8fafc;
+  border-left: 3.5px solid var(--doc-primary);
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  display: none;
+}
+.text-right { text-align: right; }
+.text-center { text-align: center; }
+.desc-cell-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.45;
+  font-weight: 700;
+  font-size: 12.5px;
+}
+.photo-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2px 0;
+}
+.product-img-responsive {
+  max-width: 135px;
+  max-height: 135px;
+  object-fit: contain;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.terms-section {
+  margin-bottom: 18px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 11px 15px;
+}
+.terms-block { margin-bottom: 8px; }
+.terms-block:last-child { margin-bottom: 0; }
+.terms-title {
+  font-weight: 800;
+  color: var(--doc-primary);
+  margin-bottom: 2px;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.terms-content {
+  white-space: pre-wrap;
+  color: #1e293b;
+  font-weight: 500;
+}
+
+.signatures-xk-container {
+  display: none;
+  justify-content: space-between;
+  margin-top: 24px;
+  font-size: 11px;
+  text-align: center;
+  gap: 6px;
+}
+.sig-col { flex: 1; }
+.sig-title-xk { font-weight: 800; color: #000000; text-transform: uppercase; font-size: 10.5px; }
+.sig-sub-xk { font-size: 10px; color: #475569; font-style: italic; margin-top: 3px; margin-bottom: 60px; }
+
+.signatures-single-container {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  font-size: 12.5px;
+  text-align: center;
+}
+.sign-title { font-weight: 800; color: #000000; text-transform: uppercase; margin-bottom: 4px; }
+
+/* 6 BIẾN THỂ CHỦ ĐỀ PDF A4 */
+/* Theme 2: Modern Dark Banner */
+.a4-paper.theme-dark-banner {
+  position: relative;
+  padding-bottom: 50px !important;
+}
+.a4-paper.theme-dark-banner .a4-top-accent { display: none; }
+.a4-paper.theme-dark-banner .header-top {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  margin: -15mm -15mm 20px -15mm !important;
+  padding: 24px 15mm !important;
+  border-bottom: 4px solid var(--doc-primary) !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.a4-paper.theme-dark-banner .company-name {
+  color: var(--doc-primary) !important;
+  font-size: 20px !important;
+  letter-spacing: 3px !important;
+  text-transform: uppercase;
+  font-weight: 800 !important;
+}
+.a4-paper.theme-dark-banner .company-desc {
+  color: #cbd5e1 !important;
+  font-size: 11px !important;
+}
+.a4-paper.theme-dark-banner .executive-banner {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 0 15px 0 !important;
+  margin-bottom: 18px !important;
+  border-bottom: 1.5px solid #e2e8f0 !important;
+}
+.a4-paper.theme-dark-banner .client-card,
+.a4-paper.theme-dark-banner .doc-badge-card {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+}
+.a4-paper.theme-dark-banner .doc-title {
+  color: var(--doc-primary) !important;
+  font-size: 26px !important;
+  letter-spacing: 5px !important;
+  font-weight: 800 !important;
+  text-transform: uppercase;
+  margin-bottom: 8px !important;
+}
+.a4-paper.theme-dark-banner .modern-table {
+  border: 1px solid #334155 !important;
+  border-collapse: collapse !important;
+}
+.a4-paper.theme-dark-banner .modern-table th {
+  background: #e2e8f0 !important;
+  color: #0f172a !important;
+  border: 1px solid #475569 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  font-weight: 800 !important;
+  padding: 10px 8px !important;
+}
+.a4-paper.theme-dark-banner .modern-table td {
+  border: 1px solid #94a3b8 !important;
+  padding: 9px 8px !important;
+}
+.a4-paper.theme-dark-banner .summary-row td {
+  background: #f1f5f9 !important;
+  border-top: 2px solid #0f172a !important;
+  font-weight: 800 !important;
+}
+.a4-paper.theme-dark-banner .terms-section {
+  background: #f1f5f9 !important;
+  border: none !important;
+  border-left: 4px solid #0f172a !important;
+  border-radius: 0 !important;
+  padding: 12px 16px !important;
+}
+.a4-paper.theme-dark-banner::after {
+  content: "THANK YOU FOR YOUR BUSINESS!   •   GOODS LINK JOINT STOCK COMPANY   •   www.golifresh.com";
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 34px;
+  background: #0f172a;
+  border-top: 4px solid var(--doc-primary);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+}
+
+/* Theme 3: Split Bold */
+.a4-paper.theme-split-pro .a4-top-accent {
+  height: 12px !important;
+  background: linear-gradient(90deg, var(--doc-primary) 65%, #0f172a 35%) !important;
+}
+.a4-paper.theme-split-pro .doc-badge-card {
+  background: var(--doc-primary) !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  padding: 14px 18px !important;
+}
+.a4-paper.theme-split-pro .doc-badge-card .doc-title,
+.a4-paper.theme-split-pro .doc-badge-card .meta-label,
+.a4-paper.theme-split-pro .doc-badge-card .meta-value {
+  color: #ffffff !important;
+}
+.a4-paper.theme-split-pro .modern-table th {
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border-bottom: 3px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-split-pro .modern-table tbody tr:nth-child(even) {
+  background-color: #f8fafc !important;
+}
+
+/* Theme 4: Luxury Grid */
+.a4-paper.theme-luxury-grid .a4-content-body {
+  border: 2px solid #0f172a;
+  padding: 16px;
+  border-radius: 4px;
+}
+.a4-paper.theme-luxury-grid .header-top {
+  border-bottom: 3px double var(--doc-primary) !important;
+  padding-bottom: 12px !important;
+}
+.a4-paper.theme-luxury-grid .modern-table th {
+  background: transparent !important;
+  color: var(--doc-primary) !important;
+  border-top: 2px solid #0f172a !important;
+  border-bottom: 2px solid #0f172a !important;
+  font-weight: 800 !important;
+}
+
+/* Theme 5: Minimalist */
+.a4-paper.theme-minimal .a4-top-accent { display: none; }
+.a4-paper.theme-minimal .executive-banner { flex-direction: row-reverse; border-bottom: 2px solid var(--doc-primary); padding-bottom: 16px; }
+.a4-paper.theme-minimal .client-card,
+.a4-paper.theme-minimal .doc-badge-card { background: transparent; border: none; padding: 0; text-align: left; }
+.a4-paper.theme-minimal .modern-table { border: none; border-bottom: 2px solid var(--doc-primary); }
+.a4-paper.theme-minimal .modern-table th { background: transparent; color: var(--doc-primary); border: none; border-bottom: 2px solid var(--doc-primary); }
+.a4-paper.theme-minimal .modern-table td { border: none; border-bottom: 1px solid #cbd5e1; }
+
+/* Theme 6: Classic Box */
+.a4-paper.theme-classic .modern-table,
+.a4-paper.theme-classic .modern-table th,
+.a4-paper.theme-classic .modern-table td { border: 1px solid #000000; }
+.a4-paper.theme-classic .client-card,
+.a4-paper.theme-classic .doc-badge-card { border-radius: 0; border: 1px solid #000000; }
+
+/* Chống cắt đôi dòng sản phẩm, điều khoản & chữ ký khi xuất PDF nhiều trang */
+.pdf-exporting-mode .modern-table tr,
+.pdf-exporting-mode .terms-block,
+.pdf-exporting-mode .amount-in-words-box,
+.pdf-exporting-mode .signatures-single-container,
+.pdf-exporting-mode .signatures-xk-container {
+  page-break-inside: avoid !important;
+  break-inside: avoid !important;
+}
+.pdf-exporting-mode .modern-table thead {
+  display: table-header-group !important;
+}
+
+/* ==========================================================================
+   14. RESPONSIVE TABLET, LAPTOP NHỎ & MOBILE APP EXPERIENCE
+   ========================================================================== */
+@media screen and (max-width: 1180px) {
+  .kp-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .brand-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-  .brand-title { display: flex; align-items: center; gap: 8px; font-size: 16.5px; font-weight: 800; margin: 0; }
-  .badge-argon { background: rgba(255,255,255,0.2); padding: 3px 8px; border-radius: 20px; font-size: 10px; font-weight: 700; }
-
-  .mode-switch { display: flex; background: rgba(23,43,77,0.35); border-radius: 8px; padding: 4px; gap: 4px; }
-  .mode-btn {
-    flex: 1; padding: 8px 6px; text-align: center; font-size: 11.5px; font-weight: 700;
-    border-radius: 6px; cursor: pointer; color: rgba(255,255,255,0.85); border: none; background: transparent; transition: 0.2s;
+  .kp-main-grid {
+    grid-template-columns: 1fr;
   }
-  .mode-btn.active { background: #fff; color: var(--argon-primary); box-shadow: 0 2px 5px rgba(0,0,0,0.15); }
-
-  .panel-scroll-body {
-    flex: 1; overflow-y: auto; padding: 0 16px 18px 16px; margin-top: -16px;
-    display: flex; flex-direction: column; gap: 14px;
+  .master-grid-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .argon-card { background: #fff; border-radius: 12px; box-shadow: var(--argon-shadow); padding: 15px; }
-  .argon-card-header {
-    display: flex; justify-content: space-between; align-items: center;
-    margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--argon-border);
+}
+
+@media screen and (max-width: 1024px) {
+  .sap-side-nav {
+    position: fixed;
+    left: 0;
+    top: 52px;
+    bottom: 0;
+    z-index: 130;
+    box-shadow: 6px 0 24px rgba(15, 23, 42, 0.16);
   }
-  .argon-card-title { font-size: 11.5px; font-weight: 800; color: var(--argon-muted); text-transform: uppercase; letter-spacing: 0.6px; }
-
-  .form-group { margin-bottom: 10px; }
-  .form-group:last-child { margin-bottom: 0; }
-  label { display: block; font-size: 11.5px; color: #525f7f; margin-bottom: 4px; font-weight: 600; }
-
-  input[type="text"], input[type="number"], select, textarea {
-    width: 100%; padding: 8px 11px; font-family: inherit; font-size: 12.5px;
-    color: var(--argon-default); background: #fff; border: 1px solid #dee2e6; border-radius: 6px;
+  .panel-left {
+    width: 350px;
+    min-width: 330px;
   }
-  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--argon-primary); box-shadow: 0 0 0 3px rgba(94,114,228,0.15); }
+}
 
-  .row { display: flex; gap: 10px; }
-  .col { flex: 1; }
-
-  .btn-argon {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    width: 100%; padding: 9px 14px; font-family: inherit; font-size: 12.5px; font-weight: 700;
-    border: none; border-radius: 6px; cursor: pointer; box-shadow: var(--argon-btn-shadow); transition: 0.15s;
+@media screen and (max-width: 768px) {
+  .sap-shell-bar {
+    padding: 0 12px;
   }
-  .btn-primary-argon { background: linear-gradient(87deg, #5e72e4 0, #825ee4 100%); color: #fff; }
-  .btn-success-argon { background: linear-gradient(87deg, #2dce89 0, #2dcecc 100%); color: #fff; }
-  .btn-danger-argon { background: var(--argon-danger); color: #fff; }
-  .btn-neutral-argon { background: #fff; color: var(--argon-default); border: 1px solid #dee2e6; }
-
-  .btn-mini-save {
-    background: rgba(45,206,137,0.12); color: #059669; border: 1px solid rgba(45,206,137,0.35);
-    padding: 4px 8px; border-radius: 5px; font-size: 10.5px; font-weight: 700; cursor: pointer;
-  }
-  .preset-bar { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
-  .preset-chip {
-    background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
-    padding: 3px 8px; border-radius: 12px; font-size: 10.5px; font-weight: 600; cursor: pointer;
-  }
-  .preset-chip:hover { background: var(--argon-primary); color: #fff; }
-
-  .pi-switch-banner {
-    background: rgba(251,99,64,0.1); border: 1px solid rgba(251,99,64,0.4);
-    padding: 9px 12px; border-radius: 8px; margin-bottom: 12px;
-    display: flex; justify-content: space-between; align-items: center;
-  }
-
-  .cart-mini-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; }
-  .cart-mini-table th { background: #f6f9fc; color: var(--argon-muted); font-size: 10.5px; padding: 8px; border-bottom: 1px solid var(--argon-border); text-align: left; }
-  .cart-mini-table td { padding: 6px 8px; border-bottom: 1px solid var(--argon-border); vertical-align: middle; }
-  .cart-qty-input { width: 58px !important; padding: 4px 6px !important; text-align: center; font-weight: 700; }
-
-  .panel-footer { padding: 12px 16px; background: #fff; border-top: 1px solid var(--argon-border); display: flex; flex-direction: column; gap: 8px; }
-
-  /* CỘT PHẢI - LIVE PREVIEW A4 */
-  .panel-right {
-    flex: 1; background: radial-gradient(circle at top right, #2b3a67, #172b4d);
-    display: flex; flex-direction: column; align-items: center; overflow-y: auto; padding: 20px; position: relative;
-  }
-  .preview-toolbar {
-    position: sticky; top: 0; z-index: 30; background: rgba(255,255,255,0.95);
-    padding: 8px 18px; border-radius: 50px; box-shadow: 0 10px 25px rgba(0,0,0,0.25);
-    display: flex; align-items: center; gap: 12px; margin-bottom: 18px; font-size: 12px; font-weight: 700;
-  }
-  .toolbar-item { display: flex; align-items: center; gap: 6px; }
-  .color-dot { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; padding: 0; }
-
-  .a4-wrapper { transform-origin: top center; transition: transform 0.2s ease; }
-  .a4-paper {
-    width: 210mm; min-height: 296.5mm; background: #fff; box-shadow: 0 20px 45px rgba(0,0,0,0.35);
-    position: relative; font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
-    color: #0f172a; overflow: hidden; display: flex; flex-direction: column;
-  }
-  .a4-paper.pdf-exporting { box-shadow: none !important; margin: 0 !important; }
-  .a4-top-accent { height: 8px; width: 100%; background: var(--doc-primary); }
-  .a4-content-body { padding: 13mm 15mm 15mm 15mm; flex: 1; position: relative; z-index: 2; }
-
-  .watermark-overlay {
-    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
-    display: flex; justify-content: center; align-items: center; pointer-events: none; z-index: 1; opacity: 0.07;
-  }
-  .watermark-overlay img { max-width: 62%; max-height: 62%; object-fit: contain; display: none; }
-
-  .header-top { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; margin-bottom: 18px; border-bottom: 1.5px solid #cbd5e1; }
-  .company-logo { max-height: 85px; max-width: 210px; display: none; object-fit: contain; }
-  .company-info { text-align: right; flex: 1; padding-left: 15px; }
-  .company-name { font-size: 16.5px; font-weight: 800; color: var(--doc-primary); margin-bottom: 4px; text-transform: uppercase; }
-  .company-desc { font-size: 11.5px; color: #334155; line-height: 1.5; font-weight: 600; }
-
-  .executive-banner { display: flex; justify-content: space-between; align-items: stretch; gap: 16px; margin-bottom: 18px; }
-  .client-card {
-    flex: 1.35; background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid var(--doc-primary);
-    border-radius: 8px; padding: 12px 15px; display: flex; flex-direction: column; justify-content: center;
-  }
-  .info-label { font-size: 10.5px; color: var(--doc-primary); text-transform: uppercase; font-weight: 800; margin-bottom: 4px; }
-  .info-client-name { font-size: 15px; font-weight: 800; color: #000; margin-bottom: 3px; }
-  .info-client-contact { font-size: 12px; color: #1e293b; font-weight: 600; }
-  .info-sub-greeting { font-size: 11.5px; color: #475569; font-style: italic; margin-top: 5px; }
-
-  .doc-badge-card {
-    flex: 1; background: #fff; border: 1.5px solid #cbd5e1; border-radius: 8px;
-    padding: 12px 15px; display: flex; flex-direction: column; justify-content: center; text-align: right;
-  }
-  .doc-title { margin: 0 0 8px 0; font-size: 19px; font-weight: 800; color: var(--doc-primary); text-transform: uppercase; }
-  .meta-table { width: 100%; font-size: 11.5px; border-collapse: collapse; }
-  .meta-table td { padding: 2px 0; border: none; }
-  .meta-label { font-weight: 700; color: #475569; text-align: left; }
-  .meta-value { font-weight: 800; color: #000; text-align: right; }
-
-  .modern-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12.5px; border: 1.5px solid var(--doc-primary); }
-  .modern-table th { background: var(--doc-primary); color: #fff; font-weight: 700; font-size: 11px; padding: 10px 8px; text-align: center; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.25); }
-  .modern-table td { padding: 10px 8px; border: 1px solid #cbd5e1; color: #000; vertical-align: middle; }
-  .modern-table tbody tr:nth-child(even) { background: #f8fafc; }
-  .summary-row td { background: #f1f5f9 !important; border-top: 1.5px solid var(--doc-primary) !important; font-weight: 800; padding: 9px 10px; }
-
-  .amount-in-words-box { background: #f8fafc; border-left: 3.5px solid var(--doc-primary); padding: 8px 12px; margin-bottom: 16px; font-size: 12px; display: none; }
-  .text-right { text-align: right; }
-  .text-center { text-align: center; }
-  .desc-cell-text { white-space: pre-wrap; word-break: break-word; line-height: 1.45; font-weight: 700; font-size: 12.5px; }
-  .photo-container { display: flex; justify-content: center; align-items: center; padding: 2px 0; }
-  .product-img-responsive { max-width: 135px; max-height: 135px; object-fit: contain; border-radius: 6px; background: white; }
-
-  .terms-section { margin-bottom: 18px; font-size: 11.5px; line-height: 1.5; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 11px 15px; }
-  .terms-block { margin-bottom: 8px; }
-  .terms-block:last-child { margin-bottom: 0; }
-  .terms-title { font-weight: 800; color: var(--doc-primary); margin-bottom: 2px; text-transform: uppercase; font-size: 11px; }
-  .terms-content { white-space: pre-wrap; color: #1e293b; font-weight: 500; }
-
-  .signatures-xk-container { display: none; justify-content: space-between; margin-top: 24px; font-size: 11px; text-align: center; gap: 6px; }
-  .sig-col { flex: 1; }
-  .sig-title-xk { font-weight: 800; color: #000; text-transform: uppercase; font-size: 10.5px; }
-  .sig-sub-xk { font-size: 10px; color: #475569; font-style: italic; margin-top: 3px; margin-bottom: 60px; }
-  .signatures-single-container { display: flex; justify-content: flex-end; margin-top: 16px; font-size: 12.5px; text-align: center; }
-  .sign-title { font-weight: 800; color: #000; text-transform: uppercase; margin-bottom: 4px; }
-
-  /* BIẾN THỂ MINIMAL & CLASSIC */
-  .a4-paper.theme-minimal .a4-top-accent { display: none; }
-  .a4-paper.theme-minimal .executive-banner { flex-direction: row-reverse; border-bottom: 2px solid var(--doc-primary); padding-bottom: 16px; }
-  .a4-paper.theme-minimal .client-card, .a4-paper.theme-minimal .doc-badge-card { background: transparent; border: none; padding: 0; text-align: left; }
-  .a4-paper.theme-minimal .modern-table { border: none; border-bottom: 2px solid var(--doc-primary); }
-  .a4-paper.theme-minimal .modern-table th { background: transparent; color: var(--doc-primary); border: none; border-bottom: 2px solid var(--doc-primary); }
-  .a4-paper.theme-minimal .modern-table td { border: none; border-bottom: 1px solid #cbd5e1; }
-
-  .a4-paper.theme-classic .modern-table, .a4-paper.theme-classic .modern-table th, .a4-paper.theme-classic .modern-table td { border: 1px solid #000; }
-  .a4-paper.theme-classic .client-card, .a4-paper.theme-classic .doc-badge-card { border-radius: 0; border: 1px solid #000; }
-
-  #custom-toast {
-    position: fixed; bottom: 25px; right: 25px; background: var(--argon-default); color: #fff;
-    padding: 14px 20px; border-radius: 8px; box-shadow: 0 15px 35px rgba(50,50,93,0.2);
-    border-left: 5px solid var(--argon-success); font-size: 13.5px; font-weight: 600; z-index: 9999; display: none;
-  }
-  #loading-overlay {
-    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-    background: rgba(23,43,77,0.85); backdrop-filter: blur(4px); z-index: 100;
-    flex-direction: column; justify-content: center; align-items: center;
-  }
-  .spinner { border: 4px solid rgba(255,255,255,0.15); border-left-color: var(--argon-info); border-radius: 50%; width: 44px; height: 44px; animation: spin 0.9s linear infinite; margin-bottom: 15px; }
-  @keyframes spin { 100% { transform: rotate(360deg); } }
-  .loading-text { color: white; font-size: 15px; font-weight: 600; }
-
-  /* THANH ĐIỀU HƯỚNG MOBILE CHUYÊN DỤNG */
-  .mobile-bottom-nav { display: none; }
-
-  @media screen and (max-width: 900px) {
-    body { flex-direction: column; height: 100vh; overflow: hidden; }
-    .panel-left { width: 100%; height: calc(100vh - 58px); box-shadow: none; }
-    .panel-right { width: 100%; height: calc(100vh - 58px); padding: 12px 6px 80px 6px; display: none; overflow-x: hidden; }
-    .preview-toolbar { flex-wrap: wrap; border-radius: 14px; width: 98%; justify-content: center; gap: 8px; padding: 8px; }
-    .a4-wrapper { transform: scale(0.44); transform-origin: top center; margin-bottom: -155mm; }
-    input[type="text"], input[type="number"], select, textarea { font-size: 16px !important; }
-
-    .mobile-bottom-nav {
-      display: flex; position: fixed; bottom: 0; left: 0; right: 0; height: 58px;
-      background: #ffffff; border-top: 1px solid #cbd5e1; z-index: 90;
-      box-shadow: 0 -4px 15px rgba(0,0,0,0.08);
-    }
-    .mob-nav-btn {
-      flex: 1; border: none; background: transparent; font-family: inherit;
-      font-size: 12.5px; font-weight: 800; color: #64748b; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    }
-    .mob-nav-btn.active { color: var(--argon-primary); background: rgba(94,114,228,0.08); border-top: 3px solid var(--argon-primary); }
-    #custom-toast { bottom: 70px; left: 15px; right: 15px; }
-  }
-
-  @media print {
-    body { display: block; background: white; margin: 0; overflow: visible; height: auto; }
-    .panel-left, .preview-toolbar, .mobile-bottom-nav, #loading-overlay, #custom-toast { display: none !important; }
-    .panel-right { padding: 0 !important; background: white !important; display: block !important; overflow: visible; }
-    .a4-wrapper { transform: none !important; }
-    .a4-paper { box-shadow: none !important; margin: 0 !important; width: 210mm !important; min-height: 297mm !important; }
-    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  }
-  /* ==========================================================================
-     1. MẪU MODERN DARK BANNER (GIỐNG HỆT ẢNH MẪU ĐEN - CAM)
-     ========================================================================== */
-  .a4-paper.theme-dark-banner {
-    position: relative;
-    padding-bottom: 50px !important; /* Chừa chỗ cho thanh footer đen dưới đáy */
-  }
-  .a4-paper.theme-dark-banner .a4-top-accent {
+  .sap-shell-center {
     display: none;
   }
-  /* Biến phần Header công ty thành dải Banner Đen tràn viền */
-  .a4-paper.theme-dark-banner .header-top {
-    background: #0f172a !important;
-    color: #ffffff !important;
-    margin: -15mm -15mm 20px -15mm !important;
-    padding: 24px 15mm !important;
-    border-bottom: 4px solid var(--doc-primary) !important;
+  .sap-shell-right .sap-btn {
+    padding: 0 10px;
+    height: 32px;
+    font-size: 11.5px;
+  }
+
+  .sap-sub-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 6px 10px;
+    gap: 6px;
+  }
+  .sap-segmented-group {
+    width: 100%;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
   }
-  .a4-paper.theme-dark-banner .company-name {
-    color: var(--doc-primary) !important;
-    font-size: 20px !important;
-    letter-spacing: 3px !important;
-    text-transform: uppercase;
-    font-weight: 800 !important;
+  .sap-seg-btn {
+    flex: 1;
+    padding: 0 6px;
+    font-size: 11.5px;
   }
-  .a4-paper.theme-dark-banner .company-desc {
-    color: #cbd5e1 !important;
-    font-size: 11px !important;
+  .sap-pill-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    scrollbar-width: none;
   }
-  /* Khung thông tin khách hàng và tiêu đề Quotation tối giản, không đóng hộp */
-  .a4-paper.theme-dark-banner .executive-banner {
-    background: transparent !important;
-    border: none !important;
-    padding: 0 0 15px 0 !important;
-    margin-bottom: 18px !important;
-    border-bottom: 1.5px solid #e2e8f0 !important;
+  .sap-pill-bar::-webkit-scrollbar {
+    display: none;
   }
-  .a4-paper.theme-dark-banner .client-card,
-  .a4-paper.theme-dark-banner .doc-badge-card {
-    background: transparent !important;
-    border: none !important;
-    box-shadow: none !important;
-    padding: 0 !important;
+  .sap-pill-bar .sap-btn {
+    flex-shrink: 0;
+    height: 31px;
+    padding: 0 11px;
+    font-size: 11.5px;
   }
-  .a4-paper.theme-dark-banner .doc-title {
-    color: var(--doc-primary) !important;
-    font-size: 26px !important;
-    letter-spacing: 5px !important;
-    font-weight: 800 !important;
-    text-transform: uppercase;
-    margin-bottom: 8px !important;
+
+  #viewDashboard,
+  #manHinhQuanLyMaster {
+    padding: 14px 12px 72px 12px;
+    height: calc(100dvh - 138px);
+    -webkit-overflow-scrolling: touch;
   }
-  /* Bảng hàng hóa tiêu đề xám nhạt, kẻ viền đen mảnh giống hệt ảnh mẫu */
-  .a4-paper.theme-dark-banner .modern-table {
-    border: 1px solid #334155 !important;
-    border-collapse: collapse !important;
+  .kp-welcome-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 16px;
   }
-  .a4-paper.theme-dark-banner .modern-table th {
-    background: #e2e8f0 !important;
-    color: #0f172a !important;
-    border: 1px solid #475569 !important;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    font-weight: 800 !important;
-    padding: 10px 8px !important;
+  .kp-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
-  .a4-paper.theme-dark-banner .modern-table td {
-    border: 1px solid #94a3b8 !important;
-    padding: 9px 8px !important;
+  .kp-stat-val {
+    font-size: 22px;
   }
-  .a4-paper.theme-dark-banner .summary-row td {
-    background: #f1f5f9 !important;
-    border-top: 2px solid #0f172a !important;
-    font-weight: 800 !important;
+  .master-grid-3,
+  .master-grid-2 {
+    grid-template-columns: 1fr;
+    gap: 14px;
   }
-  /* Hộp điều khoản màu xám nhạt phẳng không viền như góc trái ảnh mẫu */
-  .a4-paper.theme-dark-banner .terms-section {
-    background: #f1f5f9 !important;
-    border: none !important;
-    border-left: 4px solid #0f172a !important;
-    border-radius: 0 !important;
-    padding: 12px 16px !important;
+
+  #viewStudio.app-workspace {
+    flex-direction: column;
+    height: calc(100dvh - 190px);
+    overflow: hidden;
   }
-  /* Dải Footer đen viền màu chủ đạo nằm sát đáy tờ A4 */
-  .a4-paper.theme-dark-banner::after {
-    content: "THANK YOU FOR YOUR BUSINESS!   •   GOODS LINK JOINT STOCK COMPANY   •   www.golifresh.com";
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    height: 34px;
-    background: #0f172a;
-    border-top: 4px solid var(--doc-primary);
-    color: #ffffff;
+  #viewStudio .panel-left,
+  #viewStudio .panel-right {
+    width: 100%;
+    min-width: 100%;
+    max-width: 100%;
+    height: 100%;
+    border-right: none;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  #viewStudio .panel-scroll-body {
+    padding: 14px 12px 90px 12px;
+  }
+  #panelRightScroll {
+    padding: 10px 6px 96px 6px;
+    overflow-x: hidden;
+  }
+  #a4Wrapper {
+    width: 100%;
+    margin: 0 auto;
+    padding: 0;
+    overflow: hidden;
+    display: block;
+    transform: none;
+  }
+  #a4Paper {
+    width: 794px !important;
+    min-width: 794px !important;
+    min-height: 1123px !important;
+    transform-origin: top left !important;
+    margin: 0 !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
+  }
+
+  /* Chống iOS Safari tự động zoom khi chạm vào ô nhập */
+  input[type="text"],
+  input[type="number"],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* Thanh chuyển đổi Soạn Đơn / Xem A4 dưới đáy Mobile */
+  .mobile-bottom-nav {
+    display: flex;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: calc(56px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--sap-border);
+    z-index: 999;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+  }
+  .mob-nav-btn {
+    flex: 1;
+    border: none;
+    background: transparent;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--sap-muted);
+    cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
+    gap: 7px;
+    transition: all 0.15s ease;
   }
-  /* ==========================================================================
-     2. MẪU SPLIT BOLD (PHONG CÁCH NGOẠI THƯƠNG HIỆN ĐẠI)
-     ========================================================================== */
-  .a4-paper.theme-split-pro .a4-top-accent {
-    height: 12px !important;
-    background: linear-gradient(90deg, var(--doc-primary) 65%, #0f172a 35%) !important;
+  .mob-nav-btn.active {
+    color: var(--sap-brand);
+    background: var(--sap-brand-light);
+    border-top: 3px solid var(--sap-brand);
   }
-  .a4-paper.theme-split-pro .doc-badge-card {
-    background: var(--doc-primary) !important;
-    color: #ffffff !important;
-    border-radius: 8px !important;
-    padding: 14px 18px !important;
-  }
-  .a4-paper.theme-split-pro .doc-badge-card .doc-title,
-  .a4-paper.theme-split-pro .doc-badge-card .meta-label,
-  .a4-paper.theme-split-pro .doc-badge-card .meta-value {
-    color: #ffffff !important;
-  }
-  .a4-paper.theme-split-pro .modern-table th {
-    background: #0f172a !important;
-    color: #ffffff !important;
-    border-bottom: 3px solid var(--doc-primary) !important;
-  }
-  .a4-paper.theme-split-pro .modern-table tbody tr:nth-child(even) {
-    background-color: #f8fafc !important;
-  }
-  /* ==========================================================================
-     3. MẪU LUXURY GRID (ĐÓNG KHUNG VIỀN ĐÔI CHỨNG TỪ QUỐC TẾ)
-     ========================================================================== */
-  .a4-paper.theme-luxury-grid .a4-content-body {
-    border: 2px solid #0f172a;
-    padding: 16px;
-    border-radius: 4px;
-  }
-  .a4-paper.theme-luxury-grid .header-top {
-    border-bottom: 3px double var(--doc-primary) !important;
-    padding-bottom: 12px !important;
-  }
-  .a4-paper.theme-luxury-grid .modern-table th {
-    background: transparent !important;
-    color: var(--doc-primary) !important;
-    border-top: 2px solid #0f172a !important;
-    border-bottom: 2px solid #0f172a !important;
-    font-weight: 800 !important;
-  }
-  /* ================= KAPELLA HORIZONTAL DASHBOARD UI ================= */
-body { flex-direction: column !important; overflow: hidden; }
-.kapella-top-nav {
-  height: 54px; background: #ffffff; border-bottom: 1px solid #e2e8f0;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 20px; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.04); flex-shrink: 0;
-}
-.kapella-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; color: #464dee; }
-.kapella-nav-tabs { display: flex; gap: 8px; }
-.kapella-tab-btn {
-  padding: 8px 16px; border-radius: 6px; border: none; background: transparent;
-  color: #6c7293; font-weight: 700; font-size: 12.5px; cursor: pointer;
-  display: flex; align-items: center; gap: 6px; transition: 0.2s;
-}
-.kapella-tab-btn:hover { background: #f4f5f7; color: #464dee; }
-.kapella-tab-btn.active { background: #464dee; color: #ffffff; box-shadow: 0 4px 10px rgba(70,77,238,0.25); }
 
-.app-workspace { display: flex; flex: 1; height: calc(100vh - 54px); width: 100%; overflow: hidden; }
-.panel-left, .panel-right { height: calc(100vh - 54px) !important; }
+  .preview-toolbar {
+    border-radius: 12px;
+    padding: 8px 10px;
+    width: 100%;
+    gap: 6px;
+  }
 
-/* Màn hình Kapella Dashboard */
-#viewDashboard {
-  display: none; flex: 1; background: #f4f5fa; padding: 22px;
-  overflow-y: auto; height: calc(100vh - 54px);
-}
-.kp-welcome-banner {
-  background: linear-gradient(90deg, #464dee 0%, #6c7293 100%);
-  color: #fff; padding: 18px 24px; border-radius: 10px; margin-bottom: 20px;
-  display: flex; justify-content: space-between; align-items: center;
-}
-.kp-grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; margin-bottom: 20px; }
-.kp-card {
-  background: #fff; border-radius: 8px; padding: 18px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04); border: 1px solid #ebedf2;
-}
-.kp-stat-title { font-size: 12px; font-weight: 700; color: #6c7293; text-transform: uppercase; margin-bottom: 6px; }
-.kp-stat-val { font-size: 26px; font-weight: 800; color: #001737; margin-bottom: 8px; }
-.kp-progress { height: 5px; background: #ebedf2; border-radius: 4px; overflow: hidden; }
-.kp-progress-bar { height: 100%; border-radius: 4px; }
+  .sap-joule-drawer {
+    position: fixed;
+    right: 8px;
+    top: 56px;
+    bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    width: calc(100vw - 16px);
+    max-width: 350px;
+    min-width: 0;
+    height: auto;
+    border-radius: 14px;
+    border: 1px solid var(--sap-joule-border);
+    box-shadow: var(--sap-shadow-modal);
+    overflow: hidden;
+  }
 
-.kp-main-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
-.kp-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-.kp-table th { background: #f8fafc; color: #6c7293; text-align: left; padding: 10px 12px; font-weight: 700; border-bottom: 2px solid #ebedf2; }
-.kp-table td { padding: 10px 12px; border-bottom: 1px solid #f1f5f9; color: #1e293b; }
-.kp-badge { padding: 3px 8px; border-radius: 4px; font-size: 10.5px; font-weight: 700; }
-.kp-badge-vn { background: #e0e7ff; color: #4338ca; }
-.kp-badge-en { background: #dcfce7; color: #15803d; }
-.kp-badge-xk { background: #ffedd5; color: #c2410c; }
-#word2026FontRibbon {
-      transition: all 0.22s ease-in-out;
-      max-height: 120px;
-    }
-    #word2026FontRibbon.collapsed {
-      max-height: 0 !important;
-      opacity: 0 !important;
-      margin-top: 0 !important;
-      padding-top: 0 !important;
-      padding-bottom: 0 !important;
-    }
-/* Tạo khoảng cách giữa thanh Tab (Báo Giá / Quote / Xuất Kho) và thẻ Kho Đơn Hàng Lưu */
-.panel-scroll-body {
-  padding-top: 16px !important;
+  /* Popup Font dạng Bottom Sheet trên Mobile */
+  #sapFontModalOverlay {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  #sapFontModalOverlay > .sap-font-dialog {
+    max-width: 100% !important;
+    border-radius: 18px 18px 0 0 !important;
+    padding-bottom: env(safe-area-inset-bottom, 10px);
+  }
 }
 
-.panel-scroll-body > .argon-card:first-child {
-  margin-top: 6px !important;
-}
-
-.panel-header, .studio-header {
-  padding-bottom: 12px !important;
+@media print {
+  body { display: block; background: #ffffff; margin: 0; overflow: visible; height: auto; }
+  .sap-shell-bar, .sap-side-nav, .sap-sub-toolbar, #sapConflictBanner, .panel-left, .preview-toolbar, .sap-joule-drawer, .mobile-bottom-nav, #loading-overlay, #custom-toast {
+    display: none !important;
+  }
+  .sap-master-layout, .sap-center-stage, #viewStudio, .panel-right {
+    padding: 0 !important; background: #ffffff !important; display: block !important; overflow: visible !important; height: auto !important;
+  }
+  .a4-wrapper { transform: none !important; }
+  .a4-paper { box-shadow: none !important; margin: 0 !important; width: 210mm !important; min-height: 297mm !important; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
