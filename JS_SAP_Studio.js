@@ -3,13 +3,7 @@
 // Tách riêng từ index.html: Realtime Cloud, Auto-Save, Conflict Lock,
 // Master Data Logo/Watermark, Selection-Range Persistence & Crisp PDF Export
 // ==========================================================================
-// Bật bộ nhớ đệm IndexedDB đa tab cho Firebase giúp 4-5 người truy cập cực nhanh, không tốn băng thông tải lại ảnh Base64
-    try {
-      if (typeof db !== 'undefined' && db.enablePersistence) {
-        db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
-      }
-    } catch (e) {}
-
+// Kết nối WebSocket trực tiếp tới Firestore (tắt IndexedDB multi-tab lock để onSnapshot giữa các tab nhảy tức thì 100%)
     window.masterCache = { sp: {}, kh: {}, bank: {}, logo: {}, watermark: {}, orders: {} };
     window.gioHang = [];
     window.cheDoHienTai = 'BG_VN';
@@ -140,9 +134,8 @@
       if (dismissKey) window.conflictBannerDismissedFor = dismissKey;
     };
 
-    // Định danh phiên làm việc riêng cho từng nhân viên / trình duyệt (tránh 4-5 người đè đơn của nhau)
-    window.currentClientSessionId = sessionStorage.getItem('argon_client_sid') || ('USER_' + Math.random().toString(36).substring(2, 7).toUpperCase());
-    sessionStorage.setItem('argon_client_sid', window.currentClientSessionId);
+    // Định danh phiên làm việc DUY NHẤT cho từng Tab / Trình duyệt (KHÔNG đọc từ sessionStorage vì Chrome Duplicate Tab sẽ nhân bản trùng ID!)
+    window.currentClientSessionId = 'TAB_' + Date.now().toString(36).slice(-4).toUpperCase() + '_' + Math.random().toString(36).substring(2, 6).toUpperCase();
 
     // Cấu hình Cộng tác trực tiếp Realtime kiểu Google Sheets (Live Co-Editing & Presence)
     window.liveFollowModeEnabled = localStorage.getItem('argon_live_sync_enabled') !== 'false';
@@ -150,9 +143,22 @@
     window.currentActiveFieldId = '';
     window.currentActiveFieldLabel = '';
     window.livePeersMap = {};
+    window.lastAppliedLiveStamp = '';
+    let activeOrderDocUnsubscribe = null;
+    let activeSubscribedOrderId = '';
+    let presenceCollectionBlocked = false;
+    let localLiveTimer = null;
     let remoteCursorClearTimer = null;
     let presenceDebounceTimer = null;
     let presenceHeartbeatInterval = null;
+
+    // Kênh truyền siêu tốc nội bộ (<50ms) khi mở nhiều Tab trên cùng máy, song song với Cloud Firestore cho nhiều máy khác nhau
+    let liveBroadcastChannel = null;
+    try {
+      if (typeof BroadcastChannel !== 'undefined') {
+        liveBroadcastChannel = new BroadcastChannel('argon_erp_live_v2');
+      }
+    } catch (e) {}
 
     const PEER_COLOR_PALETTE = ['#0070f2', '#059669', '#7c3aed', '#d97706', '#db2777', '#0891b2'];
     const FIELD_LABELS_VI = {
@@ -320,6 +326,7 @@
             renderTable();
             updatePreview();
             dangNapDuLieuDon = false;
+            dangKyLangNgheDonDangMoLive(maDon);
             capNhatPresenceLenCloud(true);
             hienToast(`Đang kết nối chờ luồng nhập trực tiếp đơn [${maDon}]...`);
           }
@@ -363,20 +370,40 @@
     }
 
     function capNhatPresenceLenCloud(immediate = false) {
-      if (typeof db === 'undefined') return;
+      const buildPresencePayload = () => ({
+        sessionId: window.currentClientSessionId,
+        userName: layTenHienThiCuaToi(),
+        color: layMauCuaPhien(window.currentClientSessionId),
+        activeOrderId: document.getElementById('inMa')?.value.trim() || '',
+        activeFieldId: window.currentActiveFieldId || '',
+        activeFieldLabel: window.currentActiveFieldLabel || '',
+        mainTab: currentMainTab || 'STUDIO',
+        lastSeenMs: Date.now(),
+        updatedAt: new Date().toISOString()
+      });
+
       const pushPresence = () => {
-        const activeMa = document.getElementById('inMa')?.value.trim() || '';
-        db.collection('DM_Presence').doc(window.currentClientSessionId).set({
-          sessionId: window.currentClientSessionId,
-          userName: layTenHienThiCuaToi(),
-          color: layMauCuaPhien(window.currentClientSessionId),
-          activeOrderId: activeMa,
-          activeFieldId: window.currentActiveFieldId || '',
-          activeFieldLabel: window.currentActiveFieldLabel || '',
-          mainTab: currentMainTab || 'STUDIO',
-          lastSeenMs: Date.now(),
-          updatedAt: new Date().toISOString()
-        }, { merge: true }).catch(() => {});
+        const payload = buildPresencePayload();
+        // Phát ngay qua BroadcastChannel cho các tab cùng máy
+        try {
+          if (liveBroadcastChannel) {
+            liveBroadcastChannel.postMessage({ type: 'PRESENCE', payload });
+          }
+        } catch (e) {}
+
+        if (typeof db === 'undefined') return;
+        if (!presenceCollectionBlocked) {
+          db.collection('DM_Presence').doc(window.currentClientSessionId).set(payload, { merge: true }).catch(() => {
+            presenceCollectionBlocked = true;
+            db.collection('DM_TyGia').doc('LIVE_PRESENCE_POOL').set({
+              peers: { [window.currentClientSessionId]: payload }
+            }, { merge: true }).catch(() => {});
+          });
+        } else {
+          db.collection('DM_TyGia').doc('LIVE_PRESENCE_POOL').set({
+            peers: { [window.currentClientSessionId]: payload }
+          }, { merge: true }).catch(() => {});
+        }
       };
 
       if (immediate) {
@@ -384,8 +411,40 @@
         pushPresence();
       } else {
         clearTimeout(presenceDebounceTimer);
-        presenceDebounceTimer = setTimeout(pushPresence, 320);
+        presenceDebounceTimer = setTimeout(pushPresence, 260);
       }
+    }
+
+    // Lắng nghe trực tiếp 1-1 vào đúng chứng từ đang mở trên màn hình (đảm bảo nhảy chữ 100% không độ trễ)
+    function dangKyLangNgheDonDangMoLive(maDon) {
+      const cleanMa = String(maDon || '').trim();
+      if (!cleanMa || typeof db === 'undefined') return;
+      if (activeSubscribedOrderId === cleanMa && activeOrderDocUnsubscribe) return;
+
+      if (activeOrderDocUnsubscribe) {
+        try { activeOrderDocUnsubscribe(); } catch (e) {}
+        activeOrderDocUnsubscribe = null;
+      }
+      activeSubscribedOrderId = cleanMa;
+
+      activeOrderDocUnsubscribe = db.collection('DonHang').doc(cleanMa).onSnapshot(docSnap => {
+        if (!docSnap.exists) return;
+        const d = docSnap.data() || {};
+        window.masterCache.orders[cleanMa] = d;
+        const curMa = document.getElementById('inMa')?.value.trim() || '';
+        if (curMa !== cleanMa) return;
+
+        const stamp = `${d.lastEditorSession || ''}_${d.updatedAt || ''}`;
+        if (d.lastEditorSession && d.lastEditorSession !== window.currentClientSessionId && stamp !== window.lastAppliedLiveStamp) {
+          window.lastAppliedLiveStamp = stamp;
+          if (window.liveFollowModeEnabled) {
+            requestAnimationFrame(() => apDungDongBoLiveTuCloud(d, true));
+          } else if (window.conflictBannerDismissedFor !== stamp) {
+            const peerLabel = dinhDangTenDongNghiep(d.lastEditorName, d.lastEditorSession);
+            window.hienCanhBaoXungDotDon(cleanMa, peerLabel, d.updatedAt);
+          }
+        }
+      }, err => console.warn("Live Doc Listener:", err));
     }
 
     function layDanhSachDongNghiepDangHoatDong() {
@@ -577,7 +636,18 @@
         }
 
         const targetMode = d.cheDo || 'BG_VN';
-        window.doiCheDo(targetMode);
+        const prevIsPI = Boolean(document.getElementById('chkIsPI')?.checked);
+        setIfNotFocused('chkIsPI', !!d.isPI);
+        if (targetMode !== window.cheDoHienTai || Boolean(d.isPI) !== prevIsPI) {
+          window.doiCheDo(targetMode);
+        } else {
+          renderTable();
+          updatePreview();
+        }
+
+        // Giữ nguyên tiêu đề / nội dung Email tùy chỉnh sau khi updatePreview chạy
+        if (d.emailSubject !== undefined) setIfNotFocused('inEmailSubject', d.emailSubject);
+        if (d.emailBody !== undefined) setIfNotFocused('inEmailBody', d.emailBody);
 
         const paperEl = document.getElementById('a4Paper');
         if (d.a4CustomHtml && document.activeElement !== paperEl) {
@@ -895,7 +965,20 @@
       const coDuLieu = alreadyOnCloud || khachRaw || lienHeRaw || dkRaw || notesRaw || tenSpRaw || emailRaw || (window.gioHang && window.gioHang.length > 0);
       if (!coDuLieu) return;
 
-      const delay = typeof customDelayMs === 'number' ? customDelayMs : 420;
+      const delay = typeof customDelayMs === 'number' ? customDelayMs : 350;
+      dangKyLangNgheDonDangMoLive(maCurrent);
+
+      // Phát siêu tốc (<80ms) sang các tab trên cùng máy để xem Live mượt tức thì
+      clearTimeout(localLiveTimer);
+      localLiveTimer = setTimeout(() => {
+        try {
+          if (liveBroadcastChannel && !dangNapDuLieuDon) {
+            const snapLocal = thuThapDuLieuDonHangHienTai();
+            liveBroadcastChannel.postMessage({ type: 'ORDER_LIVE', maDon: snapLocal.maDon, data: snapLocal });
+          }
+        } catch (e) {}
+      }, 70);
+
       clearTimeout(autoSaveCloudTimer);
       capNhatTrangThaiNutAutoCloud('Đang đồng bộ Live...', true);
 
@@ -903,6 +986,7 @@
         try {
           const orderData = thuThapDuLieuDonHangHienTai();
           sessionStorage.setItem('argon_active_ma_don', orderData.maDon);
+          dangKyLangNgheDonDangMoLive(orderData.maDon);
           await db.collection("DonHang").doc(orderData.maDon).set(orderData, { merge: true });
           window.masterCache.orders[orderData.maDon] = orderData;
 
@@ -2384,6 +2468,7 @@
       renderTable();
       updatePreview();
       dangNapDuLieuDon = false;
+      dangKyLangNgheDonDangMoLive(maMoi);
       capNhatTrangThaiNutAutoCloud('Tự động lưu Cloud: BẬT', false);
       capNhatPresenceLenCloud(true);
       renderGiaoDienCongTacLive();
@@ -2672,6 +2757,7 @@
       }
 
       dangNapDuLieuDon = false;
+      dangKyLangNgheDonDangMoLive(d.maDon || maDon);
       capNhatTrangThaiNutAutoCloud('Tự động lưu Cloud: BẬT', false);
       capNhatPresenceLenCloud(true);
       renderGiaoDienCongTacLive();
@@ -3608,10 +3694,32 @@
         requestAnimationFrame(() => renderBangWmMaster(snap));
       }, err => console.warn("Realtime Watermark:", err));
 
-      // Lắng nghe Presence thời gian thực của các thành viên đang mở app (như Google Sheets)
+      // Lắng nghe kênh siêu tốc nội bộ giữa các Tab cùng trình duyệt
+      if (liveBroadcastChannel) {
+        liveBroadcastChannel.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (msg.type === 'PRESENCE' && msg.payload && msg.payload.sessionId !== window.currentClientSessionId) {
+            window.livePeersMap[msg.payload.sessionId] = msg.payload;
+            renderGiaoDienCongTacLive();
+            if (currentMainTab === 'DASH') renderKapellaDashboard();
+          } else if (msg.type === 'ORDER_LIVE' && msg.data && msg.data.lastEditorSession !== window.currentClientSessionId) {
+            window.masterCache.orders[msg.maDon] = msg.data;
+            const activeMa = document.getElementById('inMa')?.value.trim() || '';
+            if (activeMa === msg.maDon && window.liveFollowModeEnabled) {
+              const stamp = `${msg.data.lastEditorSession}_${msg.data.updatedAt}`;
+              if (stamp !== window.lastAppliedLiveStamp) {
+                window.lastAppliedLiveStamp = stamp;
+                requestAnimationFrame(() => apDungDongBoLiveTuCloud(msg.data, true));
+              }
+            }
+            renderGiaoDienCongTacLive();
+          }
+        };
+      }
+
+      // Lắng nghe Presence thời gian thực của các thành viên đang mở app trên Cloud
       db.collection("DM_Presence").onSnapshot(snap => {
         requestAnimationFrame(() => {
-          window.livePeersMap = {};
           snap.forEach(doc => {
             const p = doc.data();
             if (p && p.sessionId) window.livePeersMap[p.sessionId] = p;
@@ -3619,15 +3727,20 @@
           renderGiaoDienCongTacLive();
           if (currentMainTab === 'DASH') renderKapellaDashboard();
         });
-      }, err => console.warn("Realtime Presence:", err));
+      }, () => {
+        presenceCollectionBlocked = true;
+        db.collection("DM_TyGia").doc("LIVE_PRESENCE_POOL").onSnapshot(docSnap => {
+          if (!docSnap.exists) return;
+          const peersObj = docSnap.data()?.peers || {};
+          Object.values(peersObj).forEach(p => {
+            if (p && p.sessionId) window.livePeersMap[p.sessionId] = p;
+          });
+          renderGiaoDienCongTacLive();
+          if (currentMainTab === 'DASH') renderKapellaDashboard();
+        }, () => {});
+      });
 
-      let firstDonHangSnapshot = true;
       db.collection("DonHang").onSnapshot(snap => {
-        const incomingChanges = !firstDonHangSnapshot
-          ? snap.docChanges().filter(c => c.type === 'modified' || c.type === 'added')
-          : [];
-        firstDonHangSnapshot = false;
-
         requestAnimationFrame(() => {
           window.masterCache.orders = {};
           const arr = [];
@@ -3640,23 +3753,20 @@
           arr.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
           capNhatGiaoDienDanhSachDon(arr);
 
-          // Đồng bộ trực tiếp kiểu Google Sheets nếu thành viên khác đang nhập cùng mã đơn đang mở
+          // Kiểm tra trực tiếp mã đơn đang mở trên màn hình bằng dấu thời gian (không phụ thuộc firstDonHangSnapshot)
           const activeMa = document.getElementById('inMa')?.value.trim() || '';
-          if (activeMa && incomingChanges.length > 0) {
-            incomingChanges.forEach(change => {
-              if (change.doc.id === activeMa) {
-                const d = change.doc.data() || {};
-                const changeSig = `${activeMa}_${d.updatedAt || ''}`;
-                if (d.lastEditorSession && d.lastEditorSession !== window.currentClientSessionId) {
-                  if (window.liveFollowModeEnabled) {
-                    apDungDongBoLiveTuCloud(d, true);
-                  } else if (window.conflictBannerDismissedFor !== changeSig) {
-                    const peerLabel = dinhDangTenDongNghiep(d.lastEditorName, d.lastEditorSession);
-                    window.hienCanhBaoXungDotDon(activeMa, peerLabel, d.updatedAt);
-                  }
-                }
+          const activeDoc = activeMa ? window.masterCache.orders[activeMa] : null;
+          if (activeDoc && activeDoc.lastEditorSession && activeDoc.lastEditorSession !== window.currentClientSessionId) {
+            const stamp = `${activeDoc.lastEditorSession}_${activeDoc.updatedAt || ''}`;
+            if (stamp !== window.lastAppliedLiveStamp) {
+              window.lastAppliedLiveStamp = stamp;
+              if (window.liveFollowModeEnabled) {
+                apDungDongBoLiveTuCloud(activeDoc, true);
+              } else if (window.conflictBannerDismissedFor !== stamp) {
+                const peerLabel = dinhDangTenDongNghiep(activeDoc.lastEditorName, activeDoc.lastEditorSession);
+                window.hienCanhBaoXungDotDon(activeMa, peerLabel, activeDoc.updatedAt);
               }
-            });
+            }
           }
         });
       }, err => console.warn("Realtime DonHang:", err));
@@ -3778,8 +3888,10 @@
       const el = document.getElementById(elementId);
       if (el) {
         duLieuDaThayDoiBoiNguoiDung = true;
+        window.currentActiveFieldId = elementId;
+        window.currentActiveFieldLabel = FIELD_LABELS_VI[elementId] || '';
         el.value = text;
-        el.dispatchEvent(new Event('input'));
+        el.dispatchEvent(new Event('input', { bubbles: true }));
         updatePreview();
       }
     };
@@ -4163,6 +4275,8 @@
 
       // 5. Kích hoạt lắng nghe Realtime Firestore & Presence kiểu Google Sheets
       kichHoatDongBoRealtimeDaNguoiDung();
+      const initMa = document.getElementById('inMa')?.value.trim();
+      if (initMa) dangKyLangNgheDonDangMoLive(initMa);
       capNhatPresenceLenCloud(true);
       if (!presenceHeartbeatInterval) {
         presenceHeartbeatInterval = setInterval(() => {
