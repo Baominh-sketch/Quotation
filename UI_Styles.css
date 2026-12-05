@@ -2370,3 +2370,137 @@ input[type="file"]::file-selector-button:hover {
   .a4-paper { box-shadow: none !important; margin: 0 !important; width: 210mm !important; min-height: 297mm !important; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
+
+/* ==========================================================================
+   15. CỘNG TÁC TRỰC TIẾP REALTIME KIỂU GOOGLE SHEETS (LIVE CO-EDITING)
+   ========================================================================== */
+.sap-avatar.clickable {
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.sap-avatar.clickable:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 0 3px rgba(0, 112, 242, 0.22);
+}
+
+.sap-presence-stack {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.sap-peer-avatar {
+  height: 30px;
+  min-width: 30px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  white-space: nowrap;
+}
+.sap-peer-avatar:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.sap-peer-avatar .peer-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #86efac;
+  box-shadow: 0 0 0 2px rgba(134, 239, 172, 0.35);
+}
+
+.sap-live-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--sap-muted);
+  transition: all 0.15s ease;
+}
+.sap-live-sync-pill.active {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #047857;
+}
+.sap-live-pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #94a3b8;
+}
+.sap-live-sync-pill.active .sap-live-pulse {
+  background: #10b981;
+  animation: sapPulseDot 1.6s infinite;
+}
+@keyframes sapPulseDot {
+  0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55); }
+  70% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+.sap-live-active-strip {
+  background: linear-gradient(90deg, #ecfdf5 0%, #f0f9ff 100%);
+  border: 1px solid #6ee7b7;
+  border-radius: 9px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #065f46;
+}
+.sap-live-order-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Khung viền màu & nhãn tên người đang gõ trên từng ô nhập (giống con trỏ ô Google Sheets) */
+.sap-remote-editing-wrap {
+  position: relative !important;
+}
+.sap-remote-editing-wrap::after {
+  content: attr(data-peer-label);
+  position: absolute;
+  top: -8px;
+  right: 8px;
+  background: var(--peer-color, #10b981);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1.5px 7px;
+  border-radius: 999px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.18);
+  pointer-events: none;
+  z-index: 15;
+  white-space: nowrap;
+}
+.sap-remote-editing-input {
+  border-color: var(--peer-color, #10b981) !important;
+  box-shadow: 0 0 0 2.5px rgba(16, 185, 129, 0.18) !important;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media screen and (max-width: 768px) {
+  .sap-peer-avatar span.peer-name-full {
+    display: none;
+  }
+}

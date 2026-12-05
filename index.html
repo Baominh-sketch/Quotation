@@ -55,6 +55,7 @@
     </div>
 
     <div class="sap-shell-right">
+      <div id="sapLivePresenceAvatars" class="sap-presence-stack"></div>
       <button class="sap-btn sap-btn-emphasized" onclick="taoDonMoi(); chuyenManHinhKapella('STUDIO');">
         <svg class="sap-svg-ico" viewBox="0 0 16 16" style="width:13px;height:13px;"><path d="M8 1a.75.75 0 0 1 .75.75v5.5h5.5a.75.75 0 0 1 0 1.5h-5.5v5.5a.75.75 0 0 1-1.5 0v-5.5h-5.5a.75.75 0 0 1 0-1.5h5.5v-5.5A.75.75 0 0 1 8 1Z"/></svg>
         <span>Tạo Đơn Mới</span>
@@ -62,7 +63,7 @@
       <button class="sap-icon-btn joule-toggle-btn" id="btnJouleShellToggle" onclick="batTatJouleCopilot()" title="Mở trợ lý ảo SAP Joule Copilot">
         <svg class="sap-svg-ico" viewBox="0 0 16 16" style="width:16px;height:16px;"><path d="M12 0a.75.75 0 0 1 .62.326l3.25 4.752a.75.75 0 0 1-.018.871l-7.25 9.753a.756.756 0 0 1-1.204 0L.148 5.95a.75.75 0 0 1-.017-.871L3.437.254A.75.75 0 0 1 4 0h8ZM1.67 5.484 8 13.998l6.328-8.514L11.605 1.5h-7.21L1.671 5.484Zm7.5-2.25a.35.35 0 0 1 .66 0c.37 1.084.85 1.575 1.93 1.937.32.11.32.562 0 .662-1.08.371-1.57.853-1.93 1.936a.35.35 0 0 1-.66 0c-.37-1.083-.85-1.575-1.93-1.936-.32-.11-.32-.562 0-.662 1.08-.372 1.57-.853 1.93-1.937Z"/></svg>
       </button>
-      <div class="sap-avatar" title="Huỳnh Bảo Minh — Goods Link JSC">BM</div>
+      <div class="sap-avatar clickable" id="sapUserAvatarBtn" onclick="moCaiDatTenNguoiDung()" title="Bấm để đặt Tên hiển thị khi làm việc nhóm trực tiếp">BM</div>
     </div>
   </header>
 
@@ -102,7 +103,7 @@
       </button>
       <div class="sap-sub-menu open" id="subMenuStudio">
         <button class="sap-sub-item active" id="sideModeVN" onclick="chuyenManHinhKapella('STUDIO'); doiCheDo('BG_VN');">
-          <svg class="sap-svg-ico" viewBox="0 0 16 16" style="width:14px;height:14px;"><path d="M11.25 0C12.216 0 13 .784 13 1.75v2.5a.75.75 0 0 1-1.5 0v-2.5a.25.25 0 0 0-.25-.25H6.71a.25.25 0 0 0-.19.087L6 2.193V5.25a.75.75 0 0 1-.75.75H2.738l-.238.37v7.88c0 .138.112.25.25.25h4.5a.75.75 0 0 1 0 1.5h-4.5A1.75 1.75 0 0 1 1 14.25V6.37c0-.417.15-.821.42-1.139L5.38.611A1.751 1.751 0 0 1 6.71 0h4.54Zm1 6.5a.75.75 0 0 1 .75.75V8h.75a.75.75 0 0 1 0 1.5h-2.258c-.259 0-.492.164-.492.5 0 .306.249.5.511.5h.839c.638 0 1.188.215 1.58.607.385.386.57.896.57 1.398a1.95 1.95 0 0 1-.584 1.403c-.25.244-.562.415-.916.509v.833a.75.75 0 0 1-1.5 0v-.75h-1.25a.75.75 0 0 1 0-1.5h2.1c.287 0 .65-.095.65-.495S12.643 12 12.35 12h-.9c-1.16 0-1.95-1.006-1.95-2 0-.987.78-2 2-2v-.75a.75.75 0 0 1 .75-.75Z"/></svg>
+          <svg viewBox="0 0 30 20" style="width:17px;height:12px;border-radius:2.5px;flex-shrink:0;box-shadow:0 0 0 0.5px rgba(0,0,0,0.12);"><rect width="30" height="20" rx="2.5" fill="#DA251D"/><polygon points="15,3.8 16.39,8.08 20.9,8.08 17.25,10.73 18.64,15.02 15,12.37 11.36,15.02 12.75,10.73 9.1,8.08 13.61,8.08" fill="#FFFF00"/></svg>
           <span>Báo Giá Nội Địa (VN)</span>
         </button>
         <button class="sap-sub-item" id="sideModeEN" onclick="chuyenManHinhKapella('STUDIO'); doiCheDo('BG_EN');">
@@ -331,7 +332,12 @@
                   <svg class="sap-svg-ico" viewBox="0 0 16 16"><path d="M7.813 2c2.085 0 3.828 1.332 4.497 3.168 2.099.363 3.69 2.248 3.69 4.38C16 11.724 14.152 14 11.87 14H3.486a3.493 3.493 0 0 1-.472-6.954c0-.08.004-.16.004-.241A4.8 4.8 0 0 1 7.813 2Z"/></svg>
                   <span>Kho Đơn Hàng Lưu (Cloud)</span>
                 </div>
+                <button type="button" id="btnToggleLiveSyncMode" class="sap-live-sync-pill active" onclick="batTatCheDoDongBoLive()" title="Tự động nhảy chữ trực tiếp như Google Sheets khi người khác nhập cùng đơn">
+                  <span class="sap-live-pulse"></span>
+                  <span id="lblLiveSyncMode">Live Sync: BẬT</span>
+                </button>
               </div>
+              <div id="sapLiveActiveOrdersStrip" class="sap-live-active-strip" style="display:none;"></div>
               <div class="form-group">
                 <select id="savedOrdersSelect"><option value="">-- Đang tải danh sách Cloud... --</option></select>
               </div>

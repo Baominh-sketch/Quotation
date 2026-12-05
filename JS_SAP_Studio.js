@@ -144,6 +144,460 @@
     window.currentClientSessionId = sessionStorage.getItem('argon_client_sid') || ('USER_' + Math.random().toString(36).substring(2, 7).toUpperCase());
     sessionStorage.setItem('argon_client_sid', window.currentClientSessionId);
 
+    // Cấu hình Cộng tác trực tiếp Realtime kiểu Google Sheets (Live Co-Editing & Presence)
+    window.liveFollowModeEnabled = localStorage.getItem('argon_live_sync_enabled') !== 'false';
+    window.currentUserName = localStorage.getItem('argon_user_display_name') || '';
+    window.currentActiveFieldId = '';
+    window.currentActiveFieldLabel = '';
+    window.livePeersMap = {};
+    let remoteCursorClearTimer = null;
+    let presenceDebounceTimer = null;
+    let presenceHeartbeatInterval = null;
+
+    const PEER_COLOR_PALETTE = ['#0070f2', '#059669', '#7c3aed', '#d97706', '#db2777', '#0891b2'];
+    const FIELD_LABELS_VI = {
+      inKhach: 'Tên khách hàng',
+      inLienHe: 'Liên hệ / Attn',
+      inMa: 'Số chứng từ',
+      inNgay: 'Ngày lập',
+      inPreparedBy: 'Prepared by',
+      inValidUntil: 'Valid until',
+      inDiaDiemXK: 'Địa điểm xuất kho',
+      inBienSoXe: 'Biển số xe',
+      inTitleEN: 'Tiêu đề báo giá EN',
+      chkIsPI: 'Chế độ Proforma Invoice',
+      inDieuKhoan: 'Điều khoản (TERMS)',
+      inNotesRieng: 'Ghi chú (NOTES)',
+      inEnNote: 'Câu Note liên hệ',
+      inPaymentTerm: 'Phương thức thanh toán',
+      inBankInfo: 'Ngân hàng T/T',
+      inVolumeType: 'Loại Volume',
+      inCurrency: 'Tiền tệ',
+      inTenSP: 'Mô tả sản phẩm',
+      inMaSPMoi: 'Mã SP',
+      inDVT: 'Đơn vị tính',
+      inSL: 'Số lượng SP',
+      inGia: 'Đơn giá SP',
+      inVAT: 'Thuế VAT',
+      inEmailKhach: 'Email khách hàng',
+      inThongTinLienHeMail: 'Liên hệ người gửi',
+      inEmailSubject: 'Tiêu đề Email',
+      inEmailBody: 'Nội dung Email',
+      a4Paper: 'Trực tiếp trên tờ A4'
+    };
+
+    function layMauCuaPhien(sessionId) {
+      const s = String(sessionId || 'DEFAULT');
+      let hash = 0;
+      for (let i = 0; i < s.length; i++) hash = ((hash << 5) - hash) + s.charCodeAt(i);
+      return PEER_COLOR_PALETTE[Math.abs(hash) % PEER_COLOR_PALETTE.length];
+    }
+
+    function layChuCaiVietTatTen(name) {
+      const clean = String(name || '').trim();
+      if (!clean) return 'BM';
+      const parts = clean.split(/\s+/).filter(Boolean);
+      if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    function layTenHienThiCuaToi() {
+      const saved = (window.currentUserName || '').trim();
+      if (saved) return saved;
+      return 'Thành viên #' + window.currentClientSessionId.slice(-3);
+    }
+
+    function dinhDangTenDongNghiep(peerName, peerSession) {
+      const raw = String(peerName || '').trim() || ('Phiên ' + String(peerSession || '').slice(-3));
+      const myRaw = (window.currentUserName || '').trim();
+      if (myRaw && raw === myRaw && peerSession && peerSession !== window.currentClientSessionId) {
+        return `${raw} (Tab ${String(peerSession).slice(-2)})`;
+      }
+      return raw;
+    }
+
+    function capNhatAvatarNguoiDungTrenShell() {
+      const av = document.getElementById('sapUserAvatarBtn');
+      if (!av) return;
+      const custom = (window.currentUserName || '').trim();
+      av.innerText = custom ? layChuCaiVietTatTen(custom) : 'BM';
+      av.title = custom
+        ? `${custom} — Bấm để đổi tên hiển thị Live Sync`
+        : `Đang dùng mã ${layTenHienThiCuaToi()} — Bấm vào đây để đặt tên của bạn khi làm việc nhóm`;
+    }
+
+    window.moCaiDatTenNguoiDung = function() {
+      let modal = document.getElementById('sapUserNameModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'sapUserNameModal';
+        modal.style.cssText = 'display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);backdrop-filter:blur(2px);z-index:999997;align-items:center;justify-content:center;padding:16px;';
+        modal.innerHTML = `
+          <div style="background:#ffffff;width:100%;max-width:390px;border-radius:14px;border:1px solid var(--sap-border);box-shadow:var(--sap-shadow-modal);overflow:hidden;">
+            <div style="padding:14px 18px;background:var(--sap-brand-light);border-bottom:1px solid var(--sap-brand-border);font-weight:800;font-size:14px;color:var(--sap-brand);display:flex;justify-content:space-between;align-items:center;">
+              <span>Đặt Tên Hiển Thị Khi Nhập Đơn Live</span>
+              <button type="button" id="btnCloseUserNameModal" style="border:none;background:transparent;font-size:18px;cursor:pointer;color:var(--sap-text-secondary);">✕</button>
+            </div>
+            <div style="padding:16px 18px;">
+              <label style="font-size:12px;font-weight:700;color:var(--sap-text-secondary);display:block;margin-bottom:6px;">Tên của bạn (để đồng nghiệp thấy ai đang nhập đơn trực tiếp như Google Sheets):</label>
+              <input type="text" id="inpSapUserDisplayName" placeholder="VD: Bảo Minh, Ngọc Lan, Sales XNK..." maxlength="32" style="width:100%;padding:9px 11px;border:1px solid var(--sap-border-strong);border-radius:8px;font-size:13.5px;font-weight:600;">
+              <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+                <button type="button" id="btnCancelUserNameModal" class="sap-btn">Đóng</button>
+                <button type="button" id="btnSaveUserNameModal" class="sap-btn sap-btn-emphasized">Lưu tên hiển thị</button>
+              </div>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
+        document.getElementById('btnCloseUserNameModal').onclick = () => { modal.style.display = 'none'; };
+        document.getElementById('btnCancelUserNameModal').onclick = () => { modal.style.display = 'none'; };
+        const luuTen = () => {
+          const val = document.getElementById('inpSapUserDisplayName')?.value.trim() || '';
+          window.currentUserName = val;
+          try { localStorage.setItem('argon_user_display_name', val); } catch (e) {}
+          capNhatAvatarNguoiDungTrenShell();
+          capNhatPresenceLenCloud(true);
+          modal.style.display = 'none';
+          hienToast(val ? `Đã đặt tên hiển thị: ${val}` : 'Đã đặt lại tên mặc định!');
+        };
+        document.getElementById('btnSaveUserNameModal').onclick = luuTen;
+        document.getElementById('inpSapUserDisplayName').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') luuTen();
+        });
+      }
+      const inp = document.getElementById('inpSapUserDisplayName');
+      if (inp) inp.value = window.currentUserName || '';
+      modal.style.display = 'flex';
+      setTimeout(() => inp?.focus(), 60);
+    };
+
+    window.batTatCheDoDongBoLive = function(forceState) {
+      if (typeof forceState === 'boolean') {
+        window.liveFollowModeEnabled = forceState;
+      } else {
+        window.liveFollowModeEnabled = !window.liveFollowModeEnabled;
+      }
+      try { localStorage.setItem('argon_live_sync_enabled', String(window.liveFollowModeEnabled)); } catch (e) {}
+      const btn = document.getElementById('btnToggleLiveSyncMode');
+      const lbl = document.getElementById('lblLiveSyncMode');
+      if (btn) btn.classList.toggle('active', window.liveFollowModeEnabled);
+      if (lbl) lbl.innerText = window.liveFollowModeEnabled ? 'Live Sync: BẬT' : 'Live Sync: TẮT';
+      if (window.liveFollowModeEnabled) {
+        window.anCanhBaoXungDotDon();
+        const curMa = document.getElementById('inMa')?.value.trim();
+        if (curMa && window.masterCache.orders?.[curMa]) {
+          apDungDongBoLiveTuCloud(window.masterCache.orders[curMa], false);
+        }
+        hienToast('Đã bật Live Sync: Tự động nhảy chữ trực tiếp như Google Sheets!');
+      } else {
+        xoaHieuUngConTroDongNghiep();
+        hienToast('Đã tạm dừng Live Sync tự động trên máy của bạn.');
+      }
+    };
+
+    window.xemTrucTiepDonDangNhap = function(maDon) {
+      if (!maDon) return;
+      if (!window.liveFollowModeEnabled) window.batTatCheDoDongBoLive(true);
+      if (window.masterCache.orders?.[maDon]) {
+        window.taiDonTuApp(maDon, true);
+        const sel = document.getElementById('savedOrdersSelect');
+        if (sel) sel.value = maDon;
+        hienToast(`Đang xem trực tiếp đơn [${maDon}] theo thời gian thực!`);
+      } else {
+        db.collection('DonHang').doc(maDon).get().then(doc => {
+          if (doc.exists) {
+            window.masterCache.orders[maDon] = doc.data();
+            window.taiDonTuApp(maDon, true);
+            hienToast(`Đang xem trực tiếp đơn [${maDon}] theo thời gian thực!`);
+          } else {
+            dangNapDuLieuDon = true;
+            window.gioHang = [];
+            if (document.getElementById('inMa')) document.getElementById('inMa').value = maDon;
+            if (document.getElementById('inKhach')) document.getElementById('inKhach').value = '';
+            sessionStorage.setItem('argon_active_ma_don', maDon);
+            window.chuyenManHinhKapella('STUDIO');
+            renderTable();
+            updatePreview();
+            dangNapDuLieuDon = false;
+            capNhatPresenceLenCloud(true);
+            hienToast(`Đang kết nối chờ luồng nhập trực tiếp đơn [${maDon}]...`);
+          }
+        }).catch(() => {});
+      }
+    };
+
+    function xoaHieuUngConTroDongNghiep() {
+      document.querySelectorAll('.sap-remote-editing-wrap').forEach(el => {
+        el.classList.remove('sap-remote-editing-wrap');
+        el.removeAttribute('data-peer-label');
+      });
+      document.querySelectorAll('.sap-remote-editing-input').forEach(el => {
+        el.classList.remove('sap-remote-editing-input');
+      });
+    }
+
+    function hienThiConTroDongNghiepTrenO(fieldId, peerLabel, peerColor) {
+      xoaHieuUngConTroDongNghiep();
+      if (!fieldId || !window.liveFollowModeEnabled) return;
+      const target = document.getElementById(fieldId);
+      if (!target || document.activeElement === target) return;
+
+      const color = peerColor || '#059669';
+      if (fieldId === 'a4Paper') {
+        target.style.setProperty('--peer-color', color);
+        return;
+      }
+
+      target.style.setProperty('--peer-color', color);
+      target.classList.add('sap-remote-editing-input');
+      const wrap = target.closest('.form-group') || target.parentElement;
+      if (wrap) {
+        wrap.style.setProperty('--peer-color', color);
+        wrap.setAttribute('data-peer-label', `${peerLabel} đang nhập`);
+        wrap.classList.add('sap-remote-editing-wrap');
+      }
+
+      clearTimeout(remoteCursorClearTimer);
+      remoteCursorClearTimer = setTimeout(xoaHieuUngConTroDongNghiep, 9000);
+    }
+
+    function capNhatPresenceLenCloud(immediate = false) {
+      if (typeof db === 'undefined') return;
+      const pushPresence = () => {
+        const activeMa = document.getElementById('inMa')?.value.trim() || '';
+        db.collection('DM_Presence').doc(window.currentClientSessionId).set({
+          sessionId: window.currentClientSessionId,
+          userName: layTenHienThiCuaToi(),
+          color: layMauCuaPhien(window.currentClientSessionId),
+          activeOrderId: activeMa,
+          activeFieldId: window.currentActiveFieldId || '',
+          activeFieldLabel: window.currentActiveFieldLabel || '',
+          mainTab: currentMainTab || 'STUDIO',
+          lastSeenMs: Date.now(),
+          updatedAt: new Date().toISOString()
+        }, { merge: true }).catch(() => {});
+      };
+
+      if (immediate) {
+        clearTimeout(presenceDebounceTimer);
+        pushPresence();
+      } else {
+        clearTimeout(presenceDebounceTimer);
+        presenceDebounceTimer = setTimeout(pushPresence, 320);
+      }
+    }
+
+    function layDanhSachDongNghiepDangHoatDong() {
+      const now = Date.now();
+      const peersBySession = {};
+
+      Object.values(window.livePeersMap || {}).forEach(p => {
+        if (!p || !p.sessionId || p.sessionId === window.currentClientSessionId) return;
+        const ts = p.lastSeenMs || (p.updatedAt ? new Date(p.updatedAt).getTime() : 0);
+        if (now - ts <= 65000) {
+          peersBySession[p.sessionId] = {
+            sessionId: p.sessionId,
+            displayName: dinhDangTenDongNghiep(p.userName, p.sessionId),
+            color: p.color || layMauCuaPhien(p.sessionId),
+            activeOrderId: p.activeOrderId || '',
+            activeFieldId: p.activeFieldId || '',
+            activeFieldLabel: p.activeFieldLabel || '',
+            updatedMs: ts
+          };
+        }
+      });
+
+      Object.values(window.masterCache.orders || {}).forEach(o => {
+        if (!o || !o.lastEditorSession || o.lastEditorSession === window.currentClientSessionId) return;
+        const ts = o.updatedAt ? new Date(o.updatedAt).getTime() : 0;
+        if (ts > 0 && (now - ts <= 45000) && !peersBySession[o.lastEditorSession]) {
+          peersBySession[o.lastEditorSession] = {
+            sessionId: o.lastEditorSession,
+            displayName: dinhDangTenDongNghiep(o.lastEditorName, o.lastEditorSession),
+            color: o.lastEditorColor || layMauCuaPhien(o.lastEditorSession),
+            activeOrderId: o.maDon || '',
+            activeFieldId: o.lastActiveField || '',
+            activeFieldLabel: o.lastActiveFieldLabel || '',
+            updatedMs: ts
+          };
+        }
+      });
+
+      return Object.values(peersBySession).sort((a, b) => b.updatedMs - a.updatedMs);
+    }
+
+    function renderGiaoDienCongTacLive() {
+      const peers = layDanhSachDongNghiepDangHoatDong();
+      const stackEl = document.getElementById('sapLivePresenceAvatars');
+      const stripEl = document.getElementById('sapLiveActiveOrdersStrip');
+      const myOrderId = document.getElementById('inMa')?.value.trim() || '';
+
+      if (stackEl) {
+        if (peers.length === 0) {
+          stackEl.innerHTML = '';
+        } else {
+          stackEl.innerHTML = peers.slice(0, 4).map(p => {
+            const initials = layChuCaiVietTatTen(p.displayName);
+            const tip = p.activeOrderId
+              ? `${p.displayName} đang mở đơn [${p.activeOrderId}]${p.activeFieldLabel ? ' • Ô: ' + p.activeFieldLabel : ''} (Bấm để xem trực tiếp)`
+              : `${p.displayName} đang trực tuyến`;
+            return `<button type="button" class="sap-peer-avatar" style="background:${escapeHtml(p.color)};" onclick="xemTrucTiepDonDangNhap('${escapeHtml(p.activeOrderId)}')" title="${escapeHtml(tip)}"><span class="peer-dot"></span><span>${escapeHtml(initials)}</span><span class="peer-name-full">${escapeHtml(p.activeOrderId || p.displayName)}</span></button>`;
+          }).join('');
+        }
+      }
+
+      if (stripEl) {
+        const peersWithOrder = peers.filter(p => p.activeOrderId);
+        if (peersWithOrder.length === 0) {
+          stripEl.style.display = 'none';
+          stripEl.innerHTML = '';
+        } else {
+          stripEl.style.display = 'flex';
+          stripEl.innerHTML = peersWithOrder.slice(0, 3).map(p => {
+            const isSameOrder = (p.activeOrderId === myOrderId);
+            if (isSameOrder) {
+              const fieldInfo = p.activeFieldLabel ? ` • đang nhập <b>${escapeHtml(p.activeFieldLabel)}</b>` : ' • đang xem cùng đơn này';
+              return `<div class="sap-live-order-row">
+                <span style="display:inline-flex;align-items:center;gap:6px;min-width:0;overflow:hidden;text-overflow:ellipsis;">
+                  <span class="sap-online-dot" style="background:${escapeHtml(p.color)};"></span>
+                  <span><b>${escapeHtml(p.displayName)}</b>${fieldInfo}</span>
+                </span>
+                <span style="font-size:10.5px;font-weight:800;color:#047857;white-space:nowrap;">ĐANG XEM LIVE</span>
+              </div>`;
+            }
+            const khName = window.masterCache.orders?.[p.activeOrderId]?.tenKhach || '';
+            return `<div class="sap-live-order-row">
+              <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">
+                <b style="color:${escapeHtml(p.color)};">${escapeHtml(p.displayName)}</b> đang soạn <b>[${escapeHtml(p.activeOrderId)}]</b>${khName && khName !== 'Khách hàng lẻ' ? ' — ' + escapeHtml(khName) : ''}
+              </span>
+              <button type="button" class="sap-btn sap-btn-emphasized" onclick="xemTrucTiepDonDangNhap('${escapeHtml(p.activeOrderId)}')" style="height:25px;padding:0 10px;font-size:11px;flex-shrink:0;">Xem trực tiếp</button>
+            </div>`;
+          }).join('');
+        }
+      }
+
+      const sameOrderPeer = peers.find(p => p.activeOrderId === myOrderId && p.activeFieldId);
+      if (sameOrderPeer && window.liveFollowModeEnabled) {
+        hienThiConTroDongNghiepTrenO(sameOrderPeer.activeFieldId, sameOrderPeer.displayName, sameOrderPeer.color);
+      }
+    }
+
+    function apDungDongBoLiveTuCloud(d, showCursor = true) {
+      if (!d) return;
+      dangNapDuLieuDon = true;
+      try {
+        const setIfNotFocused = (id, val) => {
+          const el = document.getElementById(id);
+          if (!el || val === undefined || val === null) return;
+          if (document.activeElement === el) return;
+          if (el.type === 'checkbox') {
+            if (el.checked !== Boolean(val)) el.checked = Boolean(val);
+          } else {
+            const nextStr = String(val);
+            if (el.value !== nextStr) el.value = nextStr;
+          }
+        };
+
+        const rawKhach = (d.tenKhachRaw !== undefined) ? d.tenKhachRaw : (d.tenKhach === 'Khách hàng lẻ' ? '' : (d.tenKhach || ''));
+        setIfNotFocused('chkIsPI', !!d.isPI);
+        if (d.titleEN) setIfNotFocused('inTitleEN', d.titleEN);
+        setIfNotFocused('inKhach', rawKhach);
+        setIfNotFocused('inLienHe', d.lienHe ?? '');
+        if (d.ngayLap) setIfNotFocused('inNgay', d.ngayLap);
+        setIfNotFocused('inPreparedBy', d.preparedBy ?? '');
+        setIfNotFocused('inValidUntil', d.validUntil ?? '');
+        setIfNotFocused('inDiaDiemXK', d.diaDiemXK ?? '');
+        setIfNotFocused('inBienSoXe', d.bienSoXe ?? '');
+        setIfNotFocused('inDieuKhoan', d.dieuKhoan ?? '');
+        setIfNotFocused('inNotesRieng', d.notesRieng ?? '');
+        setIfNotFocused('inEnNote', d.enNote ?? '');
+        setIfNotFocused('inPaymentTerm', d.paymentTerm ?? '');
+        setIfNotFocused('inBankInfo', d.bankInfo ?? '');
+        if (d.currency) setIfNotFocused('inCurrency', d.currency);
+        if (d.volumeType) setIfNotFocused('inVolumeType', d.volumeType);
+        setIfNotFocused('inEmailKhach', d.emailKhach ?? '');
+        setIfNotFocused('inThongTinLienHeMail', d.thongTinLienHeMail ?? '');
+        if (d.emailSubject !== undefined) setIfNotFocused('inEmailSubject', d.emailSubject);
+        if (d.emailBody !== undefined) setIfNotFocused('inEmailBody', d.emailBody);
+
+        if (typeof d.showTotal === 'boolean') setIfNotFocused('chkShowTotal', d.showTotal);
+        if (typeof d.showWords === 'boolean') setIfNotFocused('chkShowWords', d.showWords);
+        if (typeof d.showImage === 'boolean') setIfNotFocused('chkShowImage', d.showImage);
+
+        if (d.draftSp && dangSuaGioIndex === -1) {
+          if (d.draftSp.maSP !== undefined) setIfNotFocused('inMaSPMoi', d.draftSp.maSP);
+          if (d.draftSp.tenSP !== undefined) setIfNotFocused('inTenSP', d.draftSp.tenSP);
+          if (d.draftSp.dvt !== undefined) setIfNotFocused('inDVT', d.draftSp.dvt);
+          if (d.draftSp.sl !== undefined) setIfNotFocused('inSL', d.draftSp.sl);
+          if (d.draftSp.gia !== undefined) setIfNotFocused('inGia', d.draftSp.gia);
+          if (d.draftSp.vat !== undefined) setIfNotFocused('inVAT', d.draftSp.vat);
+        }
+
+        if (d.pdfTheme) {
+          setIfNotFocused('pdfThemeSelect', d.pdfTheme);
+          const paper = document.getElementById('a4Paper');
+          if (paper && paper.className !== 'a4-paper ' + d.pdfTheme) {
+            paper.className = 'a4-paper ' + d.pdfTheme;
+          }
+        }
+        if (d.docColor && /^#([0-9A-F]{3}){1,2}$/i.test(d.docColor)) {
+          setIfNotFocused('liveColorPicker', d.docColor);
+          setIfNotFocused('liveColorHex', d.docColor.toUpperCase());
+          document.documentElement.style.setProperty('--doc-primary', d.docColor);
+        }
+
+        if (typeof d.wmOpacity === 'number' && d.wmOpacity !== window.wmOpacityPercent) {
+          window.wmOpacityPercent = d.wmOpacity;
+          setIfNotFocused('wmOpacitySlider', d.wmOpacity);
+          if (document.getElementById('wmOpacityLabel')) document.getElementById('wmOpacityLabel').innerText = d.wmOpacity + '%';
+          if (window.rawWatermarkBase64) window.doiDoDamWatermark(d.wmOpacity);
+        }
+        if (d.logoMasterId !== undefined && d.logoMasterId !== window.selectedLogoMasterId) {
+          const logoSel = document.getElementById('logoMasterSelect');
+          if (logoSel) logoSel.value = d.logoMasterId || '';
+          if (d.logoMasterId && window.masterCache.logo?.[d.logoMasterId]) {
+            window.chonLogoTuMaster(true);
+          } else if (!d.logoMasterId) {
+            window.xoaLogo(true);
+          }
+        }
+        if (d.wmMasterId !== undefined && d.wmMasterId !== window.selectedWmMasterId) {
+          const wmSel = document.getElementById('wmMasterSelect');
+          if (wmSel) wmSel.value = d.wmMasterId || '';
+          if (d.wmMasterId && window.masterCache.watermark?.[d.wmMasterId]) {
+            window.chonWatermarkTuMaster(true);
+          } else if (!d.wmMasterId) {
+            window.xoaWatermark(true);
+          }
+        }
+
+        if (Array.isArray(d.gioHang) && dangSuaGioIndex === -1) {
+          window.gioHang = JSON.parse(JSON.stringify(d.gioHang));
+        }
+
+        const targetMode = d.cheDo || 'BG_VN';
+        window.doiCheDo(targetMode);
+
+        const paperEl = document.getElementById('a4Paper');
+        if (d.a4CustomHtml && document.activeElement !== paperEl) {
+          window.savedA4CustomHtml = d.a4CustomHtml;
+          window.apDungDinhDangA4TuyChinh(d.a4CustomHtml);
+        }
+
+        if (showCursor && d.lastEditorSession && d.lastEditorSession !== window.currentClientSessionId) {
+          const peerName = dinhDangTenDongNghiep(d.lastEditorName, d.lastEditorSession);
+          if (d.lastActiveField) {
+            hienThiConTroDongNghiepTrenO(d.lastActiveField, peerName, d.lastEditorColor);
+          }
+          const fieldSuffix = d.lastActiveFieldLabel ? ` (${d.lastActiveFieldLabel})` : '';
+          capNhatTrangThaiNutAutoCloud(`Live từ ${peerName}${fieldSuffix}`, false);
+        }
+      } finally {
+        dangNapDuLieuDon = false;
+      }
+    }
+
     let dangSuaSPId = null;
     let dangSuaKHId = null;
     let dangSuaBankId = null;
@@ -360,18 +814,20 @@
 
     function thuThapDuLieuDonHangHienTai() {
       const maDon = document.getElementById('inMa')?.value.trim() || 'QUO-2026-001';
+      const rawKhachVal = document.getElementById('inKhach')?.value ?? '';
       return {
         maDon: maDon,
         cheDo: window.cheDoHienTai || 'BG_VN',
         isPI: document.getElementById('chkIsPI')?.checked ?? false,
         titleEN: document.getElementById('inTitleEN')?.value || 'COCONUT QUOTATION',
-        tenKhach: document.getElementById('inKhach')?.value.trim() || 'Khách hàng lẻ',
-        lienHe: document.getElementById('inLienHe')?.value.trim() || '',
+        tenKhach: rawKhachVal.trim() || 'Khách hàng lẻ',
+        tenKhachRaw: rawKhachVal,
+        lienHe: document.getElementById('inLienHe')?.value ?? '',
         ngayLap: document.getElementById('inNgay')?.value.trim() || new Date().toLocaleDateString('vi-VN'),
-        preparedBy: document.getElementById('inPreparedBy')?.value.trim() || '',
-        validUntil: document.getElementById('inValidUntil')?.value.trim() || '',
-        diaDiemXK: document.getElementById('inDiaDiemXK')?.value.trim() || '',
-        bienSoXe: document.getElementById('inBienSoXe')?.value.trim() || '',
+        preparedBy: document.getElementById('inPreparedBy')?.value ?? '',
+        validUntil: document.getElementById('inValidUntil')?.value ?? '',
+        diaDiemXK: document.getElementById('inDiaDiemXK')?.value ?? '',
+        bienSoXe: document.getElementById('inBienSoXe')?.value ?? '',
         dieuKhoan: document.getElementById('inDieuKhoan')?.value || '',
         notesRieng: document.getElementById('inNotesRieng')?.value || '',
         enNote: document.getElementById('inEnNote')?.value || '',
@@ -379,14 +835,33 @@
         bankInfo: document.getElementById('inBankInfo')?.value || '',
         currency: document.getElementById('inCurrency')?.value || 'USD',
         volumeType: document.getElementById('inVolumeType')?.value || '(CTNS/40RF)',
-        emailKhach: document.getElementById('inEmailKhach')?.value.trim() || '',
-        thongTinLienHeMail: document.getElementById('inThongTinLienHeMail')?.value.trim() || '',
+        emailKhach: document.getElementById('inEmailKhach')?.value ?? '',
+        thongTinLienHeMail: document.getElementById('inThongTinLienHeMail')?.value ?? '',
+        emailSubject: document.getElementById('inEmailSubject')?.value || '',
+        emailBody: document.getElementById('inEmailBody')?.value || '',
+        pdfTheme: document.getElementById('pdfThemeSelect')?.value || 'theme-executive',
+        docColor: document.getElementById('liveColorPicker')?.value || '#007a3d',
+        showTotal: document.getElementById('chkShowTotal')?.checked ?? true,
+        showWords: document.getElementById('chkShowWords')?.checked ?? true,
+        showImage: document.getElementById('chkShowImage')?.checked ?? true,
+        draftSp: {
+          maSP: document.getElementById('inMaSPMoi')?.value ?? '',
+          tenSP: document.getElementById('inTenSP')?.value ?? '',
+          dvt: document.getElementById('inDVT')?.value ?? 'CTN',
+          sl: document.getElementById('inSL')?.value ?? '1',
+          gia: document.getElementById('inGia')?.value ?? '0',
+          vat: document.getElementById('inVAT')?.value ?? '8'
+        },
         logoMasterId: window.selectedLogoMasterId || '',
         wmMasterId: window.selectedWmMasterId || '',
         wmOpacity: window.wmOpacityPercent || 20,
         a4CustomHtml: window.thuThapDinhDangA4TuyChinh(),
         gioHang: window.gioHang || [],
         lastEditorSession: window.currentClientSessionId,
+        lastEditorName: layTenHienThiCuaToi(),
+        lastEditorColor: layMauCuaPhien(window.currentClientSessionId),
+        lastActiveField: window.currentActiveFieldId || '',
+        lastActiveFieldLabel: window.currentActiveFieldLabel || '',
         updatedAt: new Date().toISOString()
       };
     }
@@ -406,18 +881,23 @@
       }
     }
 
-    window.tuDongLuuLenCloud = function() {
+    window.tuDongLuuLenCloud = function(customDelayMs) {
       if (dangNapDuLieuDon || !window.autoSaveCloudEnabled || !duLieuDaThayDoiBoiNguoiDung) return;
 
       const khachRaw = document.getElementById('inKhach')?.value.trim() || '';
       const lienHeRaw = document.getElementById('inLienHe')?.value.trim() || '';
       const dkRaw = document.getElementById('inDieuKhoan')?.value.trim() || '';
       const notesRaw = document.getElementById('inNotesRieng')?.value.trim() || '';
-      const coDuLieu = khachRaw || lienHeRaw || dkRaw || notesRaw || (window.gioHang && window.gioHang.length > 0);
+      const tenSpRaw = document.getElementById('inTenSP')?.value.trim() || '';
+      const emailRaw = document.getElementById('inEmailKhach')?.value.trim() || '';
+      const maCurrent = document.getElementById('inMa')?.value.trim() || '';
+      const alreadyOnCloud = Boolean(maCurrent && window.masterCache.orders?.[maCurrent]);
+      const coDuLieu = alreadyOnCloud || khachRaw || lienHeRaw || dkRaw || notesRaw || tenSpRaw || emailRaw || (window.gioHang && window.gioHang.length > 0);
       if (!coDuLieu) return;
 
+      const delay = typeof customDelayMs === 'number' ? customDelayMs : 420;
       clearTimeout(autoSaveCloudTimer);
-      capNhatTrangThaiNutAutoCloud('Đang tự lưu Cloud...', true);
+      capNhatTrangThaiNutAutoCloud('Đang đồng bộ Live...', true);
 
       autoSaveCloudTimer = setTimeout(async () => {
         try {
@@ -426,13 +906,13 @@
           await db.collection("DonHang").doc(orderData.maDon).set(orderData, { merge: true });
           window.masterCache.orders[orderData.maDon] = orderData;
 
-          const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-          capNhatTrangThaiNutAutoCloud(`Đã tự lưu Cloud (${timeStr})`, false);
+          const timeStr = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+          capNhatTrangThaiNutAutoCloud(`Đã lưu Live (${timeStr})`, false);
         } catch (err) {
           console.warn("Lỗi tự động lưu Cloud:", err);
           capNhatTrangThaiNutAutoCloud('Chờ đồng bộ Cloud', false);
         }
-      }, 1100);
+      }, delay);
     };
 
     window.luuDonNháp = async function() {
@@ -440,10 +920,52 @@
       await window.luuVaoAppSheet();
     };
 
-    // Lắng nghe sự kiện người dùng thực sự gõ phím/thay đổi trên Form để kích hoạt cờ Dirty-Check
+    // Theo dõi ô đang nhập & kích hoạt đồng bộ Live ~0.4s kiểu Google Sheets
+    const NON_SYNC_SELECT_IDS = new Set(['savedOrdersSelect', 'khSelect', 'spSelect', 'bankSelect', 'logoMasterSelect', 'wmMasterSelect', 'inMailAppSelect', 'zoomSelectBox']);
+
+    document.addEventListener('focusin', (e) => {
+      const t = e.target;
+      if (!t || dangNapDuLieuDon) return;
+      const id = t.id || (t.closest && t.closest('#a4Paper') ? 'a4Paper' : '');
+      if (id && FIELD_LABELS_VI[id]) {
+        window.currentActiveFieldId = id;
+        window.currentActiveFieldLabel = FIELD_LABELS_VI[id];
+        capNhatPresenceLenCloud(false);
+      }
+    });
+
     document.addEventListener('input', (e) => {
-      if (e.target && e.target.closest('#panelLeftForm')) {
+      const t = e.target;
+      if (!t || dangNapDuLieuDon) return;
+      if (t.closest('#panelLeftForm') || t.closest('.preview-toolbar')) {
+        if (NON_SYNC_SELECT_IDS.has(t.id)) return;
+        if (t.id && FIELD_LABELS_VI[t.id]) {
+          window.currentActiveFieldId = t.id;
+          window.currentActiveFieldLabel = FIELD_LABELS_VI[t.id];
+        }
         duLieuDaThayDoiBoiNguoiDung = true;
+        window.tuDongLuuLenCloud(t.id === 'inMa' ? 1300 : 420);
+        capNhatPresenceLenCloud(false);
+      }
+    });
+
+    document.addEventListener('change', (e) => {
+      const t = e.target;
+      if (!t || dangNapDuLieuDon) return;
+      if ((t.closest('#panelLeftForm') || t.closest('.preview-toolbar')) && !NON_SYNC_SELECT_IDS.has(t.id) && t.type !== 'file') {
+        duLieuDaThayDoiBoiNguoiDung = true;
+        window.tuDongLuuLenCloud(420);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const btnMode = e.target && e.target.closest && e.target.closest('.mode-btn, #sideModeVN, #sideModeEN, #sideModeXK');
+      if (btnMode && !dangNapDuLieuDon) {
+        const curMa = document.getElementById('inMa')?.value.trim();
+        if (curMa && window.masterCache.orders?.[curMa]) {
+          duLieuDaThayDoiBoiNguoiDung = true;
+          window.tuDongLuuLenCloud(420);
+        }
       }
     });
 
@@ -1151,6 +1673,9 @@
       if (paper && themeClass) {
         paper.className = 'a4-paper ' + themeClass;
         try { localStorage.setItem('argon_pdf_theme', themeClass); } catch (e) {}
+        if (!dangNapDuLieuDon && duLieuDaThayDoiBoiNguoiDung) {
+          window.tuDongLuuLenCloud(420);
+        }
       }
     };
 
@@ -1855,10 +2380,13 @@
       if (document.getElementById('inDieuKhoan')) document.getElementById('inDieuKhoan').value = '';
       if (document.getElementById('inNotesRieng')) document.getElementById('inNotesRieng').value = '';
       xoaAnhSpTam();
+      xoaHieuUngConTroDongNghiep();
       renderTable();
       updatePreview();
       dangNapDuLieuDon = false;
       capNhatTrangThaiNutAutoCloud('Tự động lưu Cloud: BẬT', false);
+      capNhatPresenceLenCloud(true);
+      renderGiaoDienCongTacLive();
       hienToast(`✨ Đã tạo đơn mới [${maMoi}]!`);
     };
 
@@ -1893,15 +2421,24 @@
 
     function capNhatGiaoDienDanhSachDon(arr) {
       const sel = document.getElementById('savedOrdersSelect');
+      const peers = layDanhSachDongNghiepDangHoatDong();
+      const liveOrderMap = {};
+      peers.forEach(p => {
+        if (p.activeOrderId && !liveOrderMap[p.activeOrderId]) liveOrderMap[p.activeOrderId] = p;
+      });
+
       if (sel) {
         const curVal = sel.value;
         const opts = ['<option value="">-- Chọn đơn hàng lưu trên Cloud --</option>'];
         arr.forEach(item => {
           const labelMode = item.cheDo === 'BG_EN' ? (item.isPI ? 'PI-EN' : 'Quote-EN') : (item.cheDo === 'XK' ? 'Xuất Kho' : 'BG-VN');
-          opts.push(`<option value="${escapeHtml(item.id)}" ${item.id === curVal ? 'selected' : ''}>[${escapeHtml(item.id)}] ${escapeHtml(item.tenKhach || '...')} (${labelMode})</option>`);
+          const livePeer = liveOrderMap[item.id];
+          const livePrefix = livePeer ? `🟢 [ĐANG NHẬP: ${livePeer.displayName}] ` : '';
+          opts.push(`<option value="${escapeHtml(item.id)}" ${item.id === curVal ? 'selected' : ''}>${escapeHtml(livePrefix)}[${escapeHtml(item.id)}] ${escapeHtml(item.tenKhach || '...')} (${labelMode})</option>`);
         });
         sel.innerHTML = opts.join('');
       }
+      renderGiaoDienCongTacLive();
       renderKapellaDashboard();
     }
 
@@ -1969,9 +2506,20 @@
         if (filtered.length === 0) {
           tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px;">Không có chứng từ nào khớp điều kiện lọc</td></tr>';
         } else {
+          const activePeers = layDanhSachDongNghiepDangHoatDong();
+          const liveOrderPeers = {};
+          activePeers.forEach(p => {
+            if (p.activeOrderId && !liveOrderPeers[p.activeOrderId]) liveOrderPeers[p.activeOrderId] = p;
+          });
+
           const rowsHtml = [];
           filtered.forEach(o => {
             const ma = o.maDon || '';
+            const livePeer = liveOrderPeers[ma];
+            const liveTag = livePeer
+              ? `<div style="margin-top:4px;"><span style="display:inline-flex;align-items:center;gap:5px;background:#ecfdf5;color:#047857;border:1px solid #6ee7b7;padding:2px 7px;border-radius:99px;font-size:10.5px;font-weight:800;"><span class="sap-online-dot" style="width:6px;height:6px;"></span>${escapeHtml(livePeer.displayName)} đang nhập</span></div>`
+              : '';
+
             let badge = `<span class="sap-status-badge sap-status-vn">${taoSapSvgIcon(SAP_PATHS.salesDoc, 'currentColor', '12px')} Báo Giá VN</span>`;
             if (o.cheDo === 'BG_EN') {
               badge = o.isPI
@@ -1983,7 +2531,7 @@
 
             rowsHtml.push(`
               <tr>
-                <td style="font-weight:800;color:var(--sap-brand);font-family:'72Mono','72',sans-serif;font-size:12.5px;">${escapeHtml(ma)}</td>
+                <td style="font-weight:800;color:var(--sap-brand);font-family:'72Mono','72',sans-serif;font-size:12.5px;">${escapeHtml(ma)}${liveTag}</td>
                 <td>${badge}</td>
                 <td>
                   <div style="font-weight:700;color:var(--sap-text);">${escapeHtml(o.tenKhach || '...')}</div>
@@ -1991,8 +2539,8 @@
                 </td>
                 <td style="color:var(--sap-text-secondary);font-weight:600;">${escapeHtml(o.ngayLap || '')}</td>
                 <td style="text-align:right;white-space:nowrap;">
-                  <button onclick="taiDonTuApp('${escapeHtml(ma)}')" class="sap-btn sap-btn-emphasized" style="height:29px;padding:0 11px;font-size:11.5px;margin-right:4px;">
-                    ${taoSapSvgIcon(SAP_PATHS.openFolder, '#ffffff', '12px')} <span>Mở đơn</span>
+                  <button onclick="${livePeer ? `xemTrucTiepDonDangNhap('${escapeHtml(ma)}')` : `taiDonTuApp('${escapeHtml(ma)}')`}" class="sap-btn ${livePeer ? 'sap-btn-accept' : 'sap-btn-emphasized'}" style="height:29px;padding:0 11px;font-size:11.5px;margin-right:4px;">
+                    ${taoSapSvgIcon(SAP_PATHS.openFolder, '#ffffff', '12px')} <span>${livePeer ? 'Xem Live' : 'Mở đơn'}</span>
                   </button>
                   <button onclick="xoaDonTrongApp('${escapeHtml(ma)}')" class="sap-btn sap-btn-reject" style="height:29px;padding:0 10px;font-size:11.5px;">
                     ${taoSapSvgIcon(SAP_PATHS.delete, 'currentColor', '12px')} <span>Xóa</span>
@@ -2054,7 +2602,8 @@
       if (document.getElementById('chkIsPI')) document.getElementById('chkIsPI').checked = !!d.isPI;
       if (document.getElementById('inTitleEN') && d.titleEN) document.getElementById('inTitleEN').value = d.titleEN;
       if (document.getElementById('inMa')) document.getElementById('inMa').value = d.maDon || maDon;
-      if (document.getElementById('inKhach')) document.getElementById('inKhach').value = d.tenKhach || '';
+      const rawKhachLoad = (d.tenKhachRaw !== undefined) ? d.tenKhachRaw : (d.tenKhach === 'Khách hàng lẻ' ? '' : (d.tenKhach || ''));
+      if (document.getElementById('inKhach')) document.getElementById('inKhach').value = rawKhachLoad;
       if (document.getElementById('inLienHe')) document.getElementById('inLienHe').value = d.lienHe || '';
       if (document.getElementById('inNgay')) document.getElementById('inNgay').value = d.ngayLap || '';
       if (document.getElementById('inPreparedBy')) document.getElementById('inPreparedBy').value = d.preparedBy || '';
@@ -2070,6 +2619,28 @@
       if (document.getElementById('inVolumeType') && d.volumeType) document.getElementById('inVolumeType').value = d.volumeType;
       if (document.getElementById('inEmailKhach')) document.getElementById('inEmailKhach').value = d.emailKhach || '';
       if (document.getElementById('inThongTinLienHeMail')) document.getElementById('inThongTinLienHeMail').value = d.thongTinLienHeMail || '';
+      if (document.getElementById('inEmailSubject') && d.emailSubject !== undefined) document.getElementById('inEmailSubject').value = d.emailSubject;
+      if (document.getElementById('inEmailBody') && d.emailBody !== undefined) document.getElementById('inEmailBody').value = d.emailBody;
+      if (typeof d.showTotal === 'boolean' && document.getElementById('chkShowTotal')) document.getElementById('chkShowTotal').checked = d.showTotal;
+      if (typeof d.showWords === 'boolean' && document.getElementById('chkShowWords')) document.getElementById('chkShowWords').checked = d.showWords;
+      if (typeof d.showImage === 'boolean' && document.getElementById('chkShowImage')) document.getElementById('chkShowImage').checked = d.showImage;
+      if (d.pdfTheme && document.getElementById('pdfThemeSelect')) {
+        document.getElementById('pdfThemeSelect').value = d.pdfTheme;
+        window.doiGiaoDienPDF(d.pdfTheme);
+      }
+      if (d.docColor && /^#([0-9A-F]{3}){1,2}$/i.test(d.docColor)) {
+        if (document.getElementById('liveColorPicker')) document.getElementById('liveColorPicker').value = d.docColor;
+        if (document.getElementById('liveColorHex')) document.getElementById('liveColorHex').value = d.docColor.toUpperCase();
+        document.documentElement.style.setProperty('--doc-primary', d.docColor);
+      }
+      if (d.draftSp) {
+        if (document.getElementById('inMaSPMoi')) document.getElementById('inMaSPMoi').value = d.draftSp.maSP || '';
+        if (document.getElementById('inTenSP')) document.getElementById('inTenSP').value = d.draftSp.tenSP || '';
+        if (document.getElementById('inDVT')) document.getElementById('inDVT').value = d.draftSp.dvt || 'CTN';
+        if (document.getElementById('inSL')) document.getElementById('inSL').value = d.draftSp.sl || '1';
+        if (document.getElementById('inGia')) document.getElementById('inGia').value = d.draftSp.gia || '0';
+        if (document.getElementById('inVAT') && d.draftSp.vat) document.getElementById('inVAT').value = d.draftSp.vat;
+      }
 
       window.gioHang = Array.isArray(d.gioHang) ? JSON.parse(JSON.stringify(d.gioHang)) : [];
 
@@ -2102,6 +2673,8 @@
 
       dangNapDuLieuDon = false;
       capNhatTrangThaiNutAutoCloud('Tự động lưu Cloud: BẬT', false);
+      capNhatPresenceLenCloud(true);
+      renderGiaoDienCongTacLive();
 
       // Nhắc nhẹ nếu đơn hàng vừa được phiên khác chỉnh sửa trong vòng 5 phút gần đây
       if (d.lastEditorSession && d.lastEditorSession !== window.currentClientSessionId && d.updatedAt) {
@@ -3035,9 +3608,24 @@
         requestAnimationFrame(() => renderBangWmMaster(snap));
       }, err => console.warn("Realtime Watermark:", err));
 
+      // Lắng nghe Presence thời gian thực của các thành viên đang mở app (như Google Sheets)
+      db.collection("DM_Presence").onSnapshot(snap => {
+        requestAnimationFrame(() => {
+          window.livePeersMap = {};
+          snap.forEach(doc => {
+            const p = doc.data();
+            if (p && p.sessionId) window.livePeersMap[p.sessionId] = p;
+          });
+          renderGiaoDienCongTacLive();
+          if (currentMainTab === 'DASH') renderKapellaDashboard();
+        });
+      }, err => console.warn("Realtime Presence:", err));
+
       let firstDonHangSnapshot = true;
       db.collection("DonHang").onSnapshot(snap => {
-        const modifiedChanges = !firstDonHangSnapshot ? snap.docChanges().filter(c => c.type === 'modified') : [];
+        const incomingChanges = !firstDonHangSnapshot
+          ? snap.docChanges().filter(c => c.type === 'modified' || c.type === 'added')
+          : [];
         firstDonHangSnapshot = false;
 
         requestAnimationFrame(() => {
@@ -3052,19 +3640,20 @@
           arr.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
           capNhatGiaoDienDanhSachDon(arr);
 
-          // Khóa xung đột nhẹ: Cảnh báo nếu phiên khác vừa sửa trùng mã đơn bạn đang mở
+          // Đồng bộ trực tiếp kiểu Google Sheets nếu thành viên khác đang nhập cùng mã đơn đang mở
           const activeMa = document.getElementById('inMa')?.value.trim() || '';
-          if (activeMa && modifiedChanges.length > 0) {
-            modifiedChanges.forEach(change => {
+          if (activeMa && incomingChanges.length > 0) {
+            incomingChanges.forEach(change => {
               if (change.doc.id === activeMa) {
                 const d = change.doc.data() || {};
                 const changeSig = `${activeMa}_${d.updatedAt || ''}`;
-                if (
-                  d.lastEditorSession &&
-                  d.lastEditorSession !== window.currentClientSessionId &&
-                  window.conflictBannerDismissedFor !== changeSig
-                ) {
-                  window.hienCanhBaoXungDotDon(activeMa, d.lastEditorSession, d.updatedAt);
+                if (d.lastEditorSession && d.lastEditorSession !== window.currentClientSessionId) {
+                  if (window.liveFollowModeEnabled) {
+                    apDungDongBoLiveTuCloud(d, true);
+                  } else if (window.conflictBannerDismissedFor !== changeSig) {
+                    const peerLabel = dinhDangTenDongNghiep(d.lastEditorName, d.lastEditorSession);
+                    window.hienCanhBaoXungDotDon(activeMa, peerLabel, d.updatedAt);
+                  }
                 }
               }
             });
@@ -3560,14 +4149,35 @@
         sessionStorage.setItem('argon_active_ma_don', maRieng);
       }
 
-      // 4. Đồng bộ Icon SAP, Logo, Watermark
+      // 4. Đồng bộ Icon SAP, Logo, Watermark & Định danh Live Sync
+      capNhatAvatarNguoiDungTrenShell();
+      const btnLiveInit = document.getElementById('btnToggleLiveSyncMode');
+      const lblLiveInit = document.getElementById('lblLiveSyncMode');
+      if (btnLiveInit) btnLiveInit.classList.toggle('active', window.liveFollowModeEnabled);
+      if (lblLiveInit) lblLiveInit.innerText = window.liveFollowModeEnabled ? 'Live Sync: BẬT' : 'Live Sync: TẮT';
+
       dongBoSapIconsToanHeThong();
       khoiPhucLogoVaWatermarkTuBoNho();
       window.chuyenManHinhKapella('STUDIO');
       window.doiCheDo('BG_VN');
 
-      // 5. Kích hoạt lắng nghe Realtime Firestore cho 4-5 người dùng đồng thời
+      // 5. Kích hoạt lắng nghe Realtime Firestore & Presence kiểu Google Sheets
       kichHoatDongBoRealtimeDaNguoiDung();
+      capNhatPresenceLenCloud(true);
+      if (!presenceHeartbeatInterval) {
+        presenceHeartbeatInterval = setInterval(() => {
+          if (document.visibilityState === 'visible') capNhatPresenceLenCloud(true);
+          renderGiaoDienCongTacLive();
+        }, 25000);
+      }
+      window.addEventListener('beforeunload', () => {
+        try {
+          db.collection('DM_Presence').doc(window.currentClientSessionId).set({
+            lastSeenMs: 0,
+            activeOrderId: ''
+          }, { merge: true }).catch(() => {});
+        } catch (e) {}
+      });
 
       // 6. Tải tỷ giá ngân hàng Việt Nam hôm nay (ưu tiên đọc từ Cloud chung của cả nhóm)
       setTimeout(() => {
