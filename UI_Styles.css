@@ -945,6 +945,11 @@ button, input, select, textarea {
   color: var(--sap-joule);
   border: 1px solid var(--sap-joule-border);
 }
+.sap-status-cn {
+  background: #fff1f2;
+  color: #be123c;
+  border: 1px solid #fecdd3;
+}
 
 /* ==========================================================================
    8. MÀN HÌNH 2: SAP OBJECT PAGE QUOTATION STUDIO (#viewStudio)
@@ -1000,12 +1005,13 @@ button, input, select, textarea {
 }
 
 .mode-switch {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   background: #eef2f6;
   padding: 3px;
   border-radius: 9px;
   border: 1px solid #dce3eb;
-  gap: 3px;
+  gap: 4px;
 }
 .mode-btn {
   flex: 1;
@@ -1214,6 +1220,16 @@ input[type="file"]::file-selector-button:hover {
   color: #ffffff;
   border-color: var(--sap-brand);
 }
+.preset-chip.preset-cn-chip {
+  background: #fff1f2;
+  color: #be123c;
+  border-color: #fecdd3;
+}
+.preset-chip.preset-cn-chip:hover {
+  background: #be123c;
+  color: #ffffff;
+  border-color: #be123c;
+}
 
 /* Banner bật chế độ Proforma Invoice (PI) */
 .pi-switch-banner {
@@ -1222,6 +1238,19 @@ input[type="file"]::file-selector-button:hover {
   padding: 10px 12px;
   border-radius: 9px;
   margin-bottom: 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Banner bật/tắt Thông tin Ngân hàng trên Quote & PI */
+.bank-switch-banner {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  padding: 9px 12px;
+  border-radius: 9px;
+  margin-bottom: 8px;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1687,7 +1716,7 @@ input[type="file"]::file-selector-button:hover {
   border-radius: 4px;
   box-shadow: 0 12px 34px rgba(15, 23, 42, 0.16), 0 0 1px rgba(15, 23, 42, 0.14);
   position: relative;
-  font-family: 'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', Arial, sans-serif;
   color: #0f172a;
   overflow: hidden;
   display: flex;
@@ -1831,6 +1860,8 @@ input[type="file"]::file-selector-button:hover {
   font-weight: 800;
   color: var(--doc-primary);
   text-transform: uppercase;
+  white-space: pre-line;
+  line-height: 1.25;
 }
 .meta-table {
   width: 100%;

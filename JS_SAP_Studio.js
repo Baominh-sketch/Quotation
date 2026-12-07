@@ -172,6 +172,8 @@
       inBienSoXe: 'Biển số xe',
       inTitleEN: 'Tiêu đề báo giá EN',
       chkIsPI: 'Chế độ Proforma Invoice',
+      chkShowBankInfo: 'Hiện Thông tin Ngân hàng',
+      chkShowVolume: 'Hiện cột Volume / SL',
       inDieuKhoan: 'Điều khoản (TERMS)',
       inNotesRieng: 'Ghi chú (NOTES)',
       inEnNote: 'Câu Note liên hệ',
@@ -582,7 +584,10 @@
 
         if (typeof d.showTotal === 'boolean') setIfNotFocused('chkShowTotal', d.showTotal);
         if (typeof d.showWords === 'boolean') setIfNotFocused('chkShowWords', d.showWords);
+        if (typeof d.showVolume === 'boolean') setIfNotFocused('chkShowVolume', d.showVolume);
         if (typeof d.showImage === 'boolean') setIfNotFocused('chkShowImage', d.showImage);
+        const liveShowBank = (typeof d.showBankInfo === 'boolean') ? d.showBankInfo : Boolean(d.isPI && d.bankInfo);
+        setIfNotFocused('chkShowBankInfo', liveShowBank);
 
         if (d.draftSp && dangSuaGioIndex === -1) {
           if (d.draftSp.maSP !== undefined) setIfNotFocused('inMaSPMoi', d.draftSp.maSP);
@@ -638,6 +643,16 @@
         const targetMode = d.cheDo || 'BG_VN';
         const prevIsPI = Boolean(document.getElementById('chkIsPI')?.checked);
         setIfNotFocused('chkIsPI', !!d.isPI);
+        const bankBoxEl = document.getElementById('divBankInfoInput');
+        if (bankBoxEl) {
+          bankBoxEl.style.display = (document.getElementById('chkShowBankInfo')?.checked) ? 'block' : 'none';
+        }
+        const volGrpEl = document.getElementById('colVolumeTypeGroup');
+        if (volGrpEl) {
+          const isVolOn = document.getElementById('chkShowVolume')?.checked ?? true;
+          volGrpEl.style.opacity = isVolOn ? '1' : '0.45';
+          if (document.getElementById('inVolumeType')) document.getElementById('inVolumeType').disabled = !isVolOn;
+        }
         if (targetMode !== window.cheDoHienTai || Boolean(d.isPI) !== prevIsPI) {
           window.doiCheDo(targetMode);
         } else {
@@ -913,7 +928,9 @@
         docColor: document.getElementById('liveColorPicker')?.value || '#007a3d',
         showTotal: document.getElementById('chkShowTotal')?.checked ?? true,
         showWords: document.getElementById('chkShowWords')?.checked ?? true,
+        showVolume: document.getElementById('chkShowVolume')?.checked ?? true,
         showImage: document.getElementById('chkShowImage')?.checked ?? true,
+        showBankInfo: document.getElementById('chkShowBankInfo')?.checked ?? false,
         draftSp: {
           maSP: document.getElementById('inMaSPMoi')?.value ?? '',
           tenSP: document.getElementById('inTenSP')?.value ?? '',
@@ -1093,7 +1110,7 @@
           if (item.gia > 500) item.gia = Number((item.gia / usdRate).toFixed(2));
         });
         if (document.getElementById('inCurrency')) document.getElementById('inCurrency').value = 'USD';
-        window.doiCheDo('BG_EN');
+        window.doiCheDo(window.cheDoHienTai === 'BG_CN' ? 'BG_CN' : 'BG_EN');
         jouleAppendMsg(`✅ Đã quy đổi toàn bộ đơn giá từ <b>VNĐ ➔ USD</b> theo tỷ giá <b>1 USD = ${usdRate.toLocaleString('vi-VN')} đ</b>!`);
       } else if (direction === 'USD_TO_VND') {
         window.gioHang.forEach(item => {
@@ -1107,7 +1124,7 @@
           if (item.gia > 500) item.gia = Number((item.gia / cnyRate).toFixed(2));
         });
         if (document.getElementById('inCurrency')) document.getElementById('inCurrency').value = 'CNY';
-        window.doiCheDo('BG_EN');
+        window.doiCheDo(window.cheDoHienTai === 'BG_EN' ? 'BG_EN' : 'BG_CN');
         jouleAppendMsg(`✅ Đã quy đổi toàn bộ đơn giá sang <b>Nhân dân tệ (CNY)</b> theo tỷ giá <b>1 CNY = ${cnyRate.toLocaleString('vi-VN')} đ</b>!`);
       }
       renderTable();
@@ -1155,17 +1172,22 @@
         }
         jouleAppendMsg(`📌 Đã chèn dòng tỷ giá tham chiếu của <b>${bankName}</b> vào mục Điều khoản & Ghi chú trên tờ A4!`);
       } else if (cmd === 'CLAUSE_50_50') {
+        const isCN = (window.cheDoHienTai === 'BG_CN');
         const isEN = (window.cheDoHienTai === 'BG_EN');
-        const clause = isEN
-          ? `Quality & Loss Allocation: In the event of damaged goods upon arrival verified by joint inspection, Party A and Party B agree to share the loss equally on a 50/50 basis in a spirit of mutual cooperation.`
-          : `Điều khoản rủi ro & Hư hỏng hàng hóa: Trường hợp phát sinh hàng hư hỏng thực tế khi giao nhận, Bên A và Bên B cùng chia nhau 50/50 trên tinh thần chia sẻ hợp tác.`;
+        const clause = isCN
+          ? `Quality & Loss Allocation: In the event of damaged goods upon arrival verified by joint inspection, Party A and Party B agree to share the loss equally on a 50/50 basis.\n货损分担条款：如到港后经双方联合检验确认存在货损，甲乙双方本着互利合作精神按 50/50 比例共同分担损失。`
+          : (isEN
+            ? `Quality & Loss Allocation: In the event of damaged goods upon arrival verified by joint inspection, Party A and Party B agree to share the loss equally on a 50/50 basis in a spirit of mutual cooperation.`
+            : `Điều khoản rủi ro & Hư hỏng hàng hóa: Trường hợp phát sinh hàng hư hỏng thực tế khi giao nhận, Bên A và Bên B cùng chia nhau 50/50 trên tinh thần chia sẻ hợp tác.`);
         if (dkEl) {
           dkEl.value = dkEl.value ? (dkEl.value + '\n' + clause) : clause;
           updatePreview();
         }
         jouleAppendMsg("🤝 Đã chèn điều khoản <b>Chia sẻ tổn thất hư hỏng 50/50</b> vào chứng từ A4!");
       } else if (cmd === 'CLAUSE_PHYTO') {
-        const clause = `Export Documents Provided: Commercial Invoice, Packing List, Bill of Lading (B/L), Certificate of Origin (C/O), and Phytosanitary Certificate issued by Vietnamese competent authorities.`;
+        const clause = (window.cheDoHienTai === 'BG_CN')
+          ? `Export Documents Provided: Commercial Invoice, Packing List, Bill of Lading (B/L), Certificate of Origin (C/O), and Phytosanitary Certificate.\n提供出口单据：商业发票、装箱单、提单 (B/L)、原产地证 (C/O Form E) 及越南官方植物检疫证书。`
+          : `Export Documents Provided: Commercial Invoice, Packing List, Bill of Lading (B/L), Certificate of Origin (C/O), and Phytosanitary Certificate issued by Vietnamese competent authorities.`;
         if (dkEl) {
           dkEl.value = dkEl.value ? (dkEl.value + '\n' + clause) : clause;
           updatePreview();
@@ -1191,8 +1213,8 @@
           if (!it.gia || it.gia <= 0) issues.push(`Dòng #${idx + 1} (<b>${escapeHtml(it.tenSP.split('\n')[0])}</b>) đang có <b>Đơn giá = 0</b>.`);
           if (!it.anh && document.getElementById('chkShowImage')?.checked) issues.push(`Dòng #${idx + 1} đang bật cột Ảnh nhưng <b>chưa tải ảnh SP</b>.`);
         });
-        if (window.cheDoHienTai === 'BG_EN' && document.getElementById('chkIsPI')?.checked && !document.getElementById('inBankInfo')?.value.trim()) {
-          issues.push("Đang bật chế độ <b>Proforma Invoice (PI)</b> nhưng chưa chọn <b>Thông tin Ngân hàng T/T</b>.");
+        if (((window.cheDoHienTai === 'BG_EN' || window.cheDoHienTai === 'BG_CN') && document.getElementById('chkIsPI')?.checked || document.getElementById('chkShowBankInfo')?.checked) && !document.getElementById('inBankInfo')?.value.trim()) {
+          issues.push("Đang bật hiển thị <b>Thông tin Ngân hàng / PI</b> nhưng chưa chọn hoặc nhập <b>Tài khoản Ngân hàng</b>.");
         }
         if (!document.getElementById('inEmailKhach')?.value.trim()) issues.push("Chưa điền <b>Email khách hàng</b> ở Mục 4.");
 
@@ -1247,7 +1269,7 @@
         if (incoMatch && document.getElementById('inDieuKhoan')) {
           const termStr = `The above rates are ${incoMatch[1].toUpperCase()} ${incoMatch[2].trim().toUpperCase()}.`;
           document.getElementById('inDieuKhoan').value = termStr;
-          window.doiCheDo('BG_EN');
+          window.doiCheDo(window.cheDoHienTai === 'BG_CN' ? 'BG_CN' : 'BG_EN');
         }
         updatePreview();
         jouleAppendMsg("✅ Đã tự động điền thông tin <b>Khách hàng & Điều khoản cảng giao hàng</b> lên tờ A4!");
@@ -1890,11 +1912,30 @@
     };
 
     // =====================================================
-    // 3. CHUYỂN ĐỔI 3 CHẾ ĐỘ & HIỂN THỊ WWW.GOLIFRESH.COM DƯỚI ĐỊA CHỈ
+    // 3. CHUYỂN ĐỔI 4 CHẾ ĐỘ (VN / EN / EN-中文 / XK) & CÔNG TẮC BANK / VOLUME
     // =====================================================
+    window.batTatHienThiBankInfo = function() {
+      duLieuDaThayDoiBoiNguoiDung = true;
+      const showBank = document.getElementById('chkShowBankInfo')?.checked ?? false;
+      const bankInputBox = document.getElementById('divBankInfoInput');
+      if (bankInputBox) bankInputBox.style.display = showBank ? 'block' : 'none';
+      updatePreview();
+    };
+
+    window.capNhatTrangThaiCotVolume = function(silent = false) {
+      if (!silent) duLieuDaThayDoiBoiNguoiDung = true;
+      const showVol = document.getElementById('chkShowVolume')?.checked ?? true;
+      const volGrp = document.getElementById('colVolumeTypeGroup');
+      if (volGrp) {
+        volGrp.style.opacity = showVol ? '1' : '0.45';
+        const sel = document.getElementById('inVolumeType');
+        if (sel) sel.disabled = !showVol;
+      }
+    };
+
     window.doiCheDo = function(mode) {
       window.cheDoHienTai = mode;
-      ['btnBG_VN', 'btnBG_EN', 'btnXK', 'sideModeVN', 'sideModeEN', 'sideModeXK'].forEach(id => {
+      ['btnBG_VN', 'btnBG_EN', 'btnBG_CN', 'btnXK', 'sideModeVN', 'sideModeEN', 'sideModeCN', 'sideModeXK'].forEach(id => {
         document.getElementById(id)?.classList.remove('active');
       });
       if (mode === 'BG_VN') {
@@ -1905,39 +1946,53 @@
         document.getElementById('btnBG_EN')?.classList.add('active');
         document.getElementById('sideModeEN')?.classList.add('active');
       }
+      if (mode === 'BG_CN') {
+        document.getElementById('btnBG_CN')?.classList.add('active');
+        document.getElementById('sideModeCN')?.classList.add('active');
+      }
       if (mode === 'XK') {
         document.getElementById('btnXK')?.classList.add('active');
         document.getElementById('sideModeXK')?.classList.add('active');
       }
 
-      const isEN = (mode === 'BG_EN');
+      const isCN = (mode === 'BG_CN');
+      const isExport = (mode === 'BG_EN' || isCN);
       const isXK = (mode === 'XK');
-      const isPI = isEN && (document.getElementById('chkIsPI')?.checked ?? false);
+      const isPI = isExport && (document.getElementById('chkIsPI')?.checked ?? false);
+      const showBank = !isXK && (document.getElementById('chkShowBankInfo')?.checked ?? false);
 
-      document.getElementById('divTitleENSelect').style.display = isEN ? 'block' : 'none';
-      document.getElementById('rowEnExtra').style.display = isEN ? 'flex' : 'none';
-      document.getElementById('divIncotermBuilder').style.display = isEN ? 'block' : 'none';
-      document.getElementById('divEnNoteGroup').style.display = isEN ? 'block' : 'none';
-      document.getElementById('rowEnOptions').style.display = isEN ? 'flex' : 'none';
-      document.getElementById('divBankInfoInput').style.display = (isEN && isPI) ? 'block' : 'none';
-      document.getElementById('divQuoteTitleDropdown').style.display = (isEN && !isPI) ? 'block' : 'none';
+      document.getElementById('divTitleENSelect').style.display = isExport ? 'block' : 'none';
+      document.getElementById('rowEnExtra').style.display = isExport ? 'flex' : 'none';
+      document.getElementById('divIncotermBuilder').style.display = isExport ? 'block' : 'none';
+      document.getElementById('divEnNoteGroup').style.display = isExport ? 'block' : 'none';
+      document.getElementById('rowEnOptions').style.display = isExport ? 'flex' : 'none';
+      document.getElementById('divQuoteTitleDropdown').style.display = (isExport && !isPI) ? 'block' : 'none';
+
+      const bankWrap = document.getElementById('divBankSectionWrap');
+      if (bankWrap) bankWrap.style.display = isXK ? 'none' : 'block';
+      document.getElementById('divBankInfoInput').style.display = showBank ? 'block' : 'none';
+
+      document.querySelectorAll('.preset-cn-chip').forEach(chip => {
+        chip.style.display = isCN ? 'inline-flex' : 'none';
+      });
+      window.capNhatTrangThaiCotVolume(true);
 
       document.getElementById('rowXkExtraFields').style.display = isXK ? 'block' : 'none';
       document.getElementById('divPaymentTermInput').style.display = isXK ? 'none' : 'block';
       document.getElementById('rowPriceAndVat').style.display = isXK ? 'none' : 'flex';
       document.getElementById('divVATGroup').style.display = (mode === 'BG_VN') ? 'block' : 'none';
 
-      document.getElementById('lblToggleTotal').style.display = (!isXK && (!isEN || isPI)) ? 'flex' : 'none';
-      document.getElementById('lblToggleWords').style.display = (!isXK && (!isEN || isPI)) ? 'flex' : 'none';
+      document.getElementById('lblToggleTotal').style.display = (!isXK && (!isExport || isPI)) ? 'flex' : 'none';
+      document.getElementById('lblToggleWords').style.display = (!isXK && (!isExport || isPI)) ? 'flex' : 'none';
 
       document.getElementById('sigXKContainer').style.display = isXK ? 'flex' : 'none';
       document.getElementById('sigSingleContainer').style.display = isXK ? 'none' : 'flex';
 
       const sysTen = document.getElementById('sysTen');
-      if (sysTen) sysTen.innerText = isEN ? 'GOODS LINK JOINT STOCK COMPANY' : 'CÔNG TY CỔ PHẦN GOODS LINK';
+      if (sysTen) sysTen.innerText = isExport ? 'GOODS LINK JOINT STOCK COMPANY' : 'CÔNG TY CỔ PHẦN GOODS LINK';
       const sysDiaChi = document.getElementById('sysDiaChi');
       if (sysDiaChi) {
-        sysDiaChi.innerText = isEN
+        sysDiaChi.innerText = isExport
           ? '157/59/2T2 Duong Ba Trac Street, Chanh Hung Ward, Ho Chi Minh City, Viet Nam'
           : 'Số 157/59/2T2 Dương Bá Trạc, Phường Chánh Hưng, TP. Hồ Chí Minh, Việt Nam';
       }
@@ -1945,8 +2000,12 @@
 
       const signTitle = document.getElementById('signTitleName');
       const signSub = document.getElementById('signSubText');
-      if (signTitle) signTitle.innerText = isEN ? 'AUTHORIZED SIGNATURE' : 'ĐẠI DIỆN CÔNG TY';
-      if (signSub) signSub.innerText = isEN ? '(Signed & Stamped)' : '(Ký, đóng dấu & ghi rõ họ tên)';
+      if (signTitle) {
+        signTitle.innerText = isCN ? 'AUTHORIZED SIGNATURE\n授权签章' : (isExport ? 'AUTHORIZED SIGNATURE' : 'ĐẠI DIỆN CÔNG TY');
+      }
+      if (signSub) {
+        signSub.innerText = isCN ? '(Signed & Stamped / 签字盖章)' : (isExport ? '(Signed & Stamped)' : '(Ký, đóng dấu & ghi rõ họ tên)');
+      }
 
       renderTable();
       updatePreview();
@@ -1954,16 +2013,22 @@
 
     window.batTatCheDoPI = function() {
       duLieuDaThayDoiBoiNguoiDung = true;
-      window.doiCheDo('BG_EN');
+      const isPiChecked = document.getElementById('chkIsPI')?.checked ?? false;
+      if (isPiChecked && document.getElementById('chkShowBankInfo')) {
+        document.getElementById('chkShowBankInfo').checked = true;
+      }
+      const nextMode = (window.cheDoHienTai === 'BG_CN') ? 'BG_CN' : 'BG_EN';
+      window.doiCheDo(nextMode);
     };
 
     window.datLaiNoiDungMacDinh = function(showAlert) {
       const mode = window.cheDoHienTai || 'BG_VN';
-      const isEN = (mode === 'BG_EN');
+      const isCN = (mode === 'BG_CN');
+      const isExport = (mode === 'BG_EN' || isCN);
       const isXK = (mode === 'XK');
-      const isPI = isEN && (document.getElementById('chkIsPI')?.checked ?? false);
+      const isPI = isExport && (document.getElementById('chkIsPI')?.checked ?? false);
 
-      const khach = document.getElementById('inKhach')?.value.trim() || (isEN ? 'Valued Customer / Partner' : 'Quý Khách hàng / Đối tác');
+      const khach = document.getElementById('inKhach')?.value.trim() || (isCN ? 'Valued Partner / 尊敬的合作伙伴' : (isExport ? 'Valued Customer / Partner' : 'Quý Khách hàng / Đối tác'));
       const ma = document.getElementById('inMa')?.value.trim() || 'QUO-2026-001';
       const ngay = document.getElementById('inNgay')?.value.trim() || new Date().toLocaleDateString('vi-VN');
       const lienHe = document.getElementById('inThongTinLienHeMail')?.value.trim() || '';
@@ -1972,7 +2037,12 @@
       const bodyEl = document.getElementById('inEmailBody');
       if (!subEl || !bodyEl) return;
 
-      if (isEN) {
+      if (isCN) {
+        const docTypeEN = isPI ? 'Proforma Invoice' : 'Official Quotation';
+        const docTypeCN = isPI ? '形式发票' : '正式报价单';
+        subEl.value = `[GOODS LINK JSC] ${docTypeEN} / ${docTypeCN} — Ref No: ${ma}`;
+        bodyEl.value = `Dear ${khach},\n\nWarm greetings from Goods Link Joint Stock Company! Please find attached our ${docTypeEN} (Ref No: ${ma}, Date: ${ngay}) in the PDF file for your review.\n\n尊敬的 ${khach} 您好：\n感谢贵司对越南 Goods Link 股份公司产品的关注！现随函附上我司${docTypeCN}（单号：${ma}，日期：${ngay}），敬请查收审阅。如对产品规格、包装或船期条款有任何疑问，欢迎随时与我们联系${lienHe ? ' (' + lienHe + ')' : ''}。\n\nBest regards / 顺颂商祺,\nGOODS LINK JOINT STOCK COMPANY\nWebsite: www.golifresh.com`;
+      } else if (isExport) {
         const docTypeEN = isPI ? 'Proforma Invoice' : 'Official Quotation';
         subEl.value = `[GOODS LINK JSC] ${docTypeEN} — Ref No: ${ma}`;
         bodyEl.value = `Dear ${khach},\n\nWarm greetings from Goods Link Joint Stock Company! Thank you very much for your interest in our products.\n\nWe are pleased to send you our ${docTypeEN} (Ref No: ${ma}, Date: ${ngay}) in the attached PDF file for your review.\n\nShould you have any questions or require any further discussion regarding specifications, packing, or shipment terms, please feel free to contact us${lienHe ? ' via: ' + lienHe : ''}.\n\nWe look forward to hearing from you and establishing a long-term business relationship with your esteemed company.\n\nBest regards,\nGOODS LINK JOINT STOCK COMPANY\nWebsite: www.golifresh.com`;
@@ -1984,7 +2054,9 @@
         bodyEl.value = `Kính gửi: ${khach},\n\nCông ty Cổ phần Goods Link xin gửi lời chào trân trọng và cảm ơn sự quan tâm của Quý khách hàng / Đối tác.\n\nChúng tôi xin gửi kèm theo email này Bảng Báo Giá chi tiết (Mã chứng từ: ${ma}, ngày lập: ${ngay}) trong tệp PDF đính kèm.\n\nNếu cần trao đổi thêm về quy cách, số lượng hoặc điều khoản giao hàng, Quý khách vui lòng phản hồi lại email này${lienHe ? ' hoặc liên hệ trực tiếp: ' + lienHe : ''}.\n\nTrân trọng cảm ơn và rất mong được hợp tác!\nCÔNG TY CỔ PHẦN GOODS LINK\nWebsite: www.golifresh.com`;
       }
 
-      if (showAlert) hienToast(isEN ? "🇬🇧 Đã cập nhật mẫu Email Tiếng Anh!" : "🇻🇳 Đã cập nhật mẫu Email Tiếng Việt!");
+      if (showAlert) {
+        hienToast(isCN ? "🇨🇳 Đã cập nhật mẫu Email Song ngữ Anh - Trung!" : (isExport ? "🇬🇧 Đã cập nhật mẫu Email Tiếng Anh!" : "🇻🇳 Đã cập nhật mẫu Email Tiếng Việt!"));
+      }
     };
 
     window.capNhatLienHeVaoA4 = function() {
@@ -1995,9 +2067,13 @@
 
       const enNote = document.getElementById('inEnNote');
       if (enNote) {
-        enNote.value = info
-          ? `Please contact us via information: ${info} for further discussion and information.`
-          : '';
+        if (!info) {
+          enNote.value = '';
+        } else if (window.cheDoHienTai === 'BG_CN') {
+          enNote.value = `Please contact us via information: ${info} for further discussion.\n如需进一步沟通洽谈，欢迎随时联系我们：${info}。`;
+        } else {
+          enNote.value = `Please contact us via information: ${info} for further discussion and information.`;
+        }
       }
       updatePreview();
     };
@@ -2105,9 +2181,10 @@
       if (!miniBody || !preTable || !headerRow) return;
 
       const mode = window.cheDoHienTai || 'BG_VN';
-      const isEN = (mode === 'BG_EN');
+      const isCN = (mode === 'BG_CN');
+      const isExport = (mode === 'BG_EN' || isCN);
       const isXK = (mode === 'XK');
-      const isPI = isEN && (document.getElementById('chkIsPI')?.checked ?? false);
+      const isPI = isExport && (document.getElementById('chkIsPI')?.checked ?? false);
 
       const cartBadge = document.getElementById('cartCountBadge');
       if (cartBadge) {
@@ -2140,6 +2217,7 @@
       }
 
       const showImage = document.getElementById('chkShowImage')?.checked ?? true;
+      const showVolume = document.getElementById('chkShowVolume')?.checked ?? true;
       const showTotal = document.getElementById('chkShowTotal')?.checked ?? true;
       const showWords = document.getElementById('chkShowWords')?.checked ?? true;
       const currency = document.getElementById('inCurrency')?.value || 'USD';
@@ -2153,14 +2231,14 @@
           <th width="34">STT</th>
           <th>TÊN SẢN PHẨM / QUY CÁCH</th>
           <th width="46">ĐVT</th>
-          <th width="46">SL</th>
+          ${showVolume ? '<th width="46">SL</th>' : ''}
           <th width="80">ĐƠN GIÁ</th>
           <th width="48">VAT</th>
           <th width="90">THÀNH TIỀN</th>
           ${showImage ? '<th width="175">HÌNH ẢNH</th>' : ''}
         `;
 
-        const colSpanEmpty = showImage ? 8 : 7;
+        const colSpanEmpty = 6 + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
         if (window.gioHang.length === 0) {
           tableRows.push(`<tr><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">Chưa có sản phẩm trong bảng báo giá</td></tr>`);
         } else {
@@ -2175,7 +2253,7 @@
                 <td style="text-align:center;font-weight:700;vertical-align:middle;">${idx + 1}</td>
                 <td style="white-space:pre-line;font-weight:600;color:#0f172a;text-align:left;vertical-align:middle;">${escapeHtml(item.tenSP)}</td>
                 <td style="text-align:center;vertical-align:middle;">${escapeHtml(item.dvt)}</td>
-                <td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('vi-VN')}</td>
+                ${showVolume ? `<td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('vi-VN')}</td>` : ''}
                 <td style="text-align:right;vertical-align:middle;">${item.gia.toLocaleString('vi-VN')}</td>
                 <td style="text-align:center;vertical-align:middle;">${item.vat === 'KKKNT' ? 'KKKNT' : item.vat + '%'}</td>
                 <td style="text-align:right;font-weight:700;vertical-align:middle;">${Math.round(thanhTien).toLocaleString('vi-VN')}</td>
@@ -2186,7 +2264,7 @@
           if (showTotal) {
             tableRows.push(`
               <tr style="background:#f8fafc; font-weight:800;">
-                <td colspan="6" style="text-align:right; padding-right:12px;">TỔNG CỘNG THANH TOÁN (ĐÃ GỒM VAT):</td>
+                <td colspan="${showVolume ? 6 : 5}" style="text-align:right; padding-right:12px;">TỔNG CỘNG THANH TOÁN (ĐÃ GỒM VAT):</td>
                 <td colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:13.5px;">${Math.round(tongTien).toLocaleString('vi-VN')} VNĐ</td>
               </tr>`);
           }
@@ -2205,29 +2283,29 @@
             boxWords.style.display = 'none';
           }
         }
-      } else if (mode === 'BG_EN') {
+      } else if (isExport) {
         if (isPI) {
           headerRow.innerHTML = `
-            <th width="36">NO.</th>
-            <th>DESCRIPTION OF GOODS</th>
-            <th width="75">QTY (CTN)</th>
-            <th width="90">UNIT PRICE<br>(${currency}/CTN)</th>
-            <th width="95">AMOUNT (${currency})</th>
-            ${showImage ? '<th width="175">PHOTO</th>' : ''}
+            <th width="${isCN ? '42' : '36'}">${isCN ? 'NO.<br>序号' : 'NO.'}</th>
+            <th>${isCN ? 'DESCRIPTION OF GOODS<br>货物名称及规格' : 'DESCRIPTION OF GOODS'}</th>
+            ${showVolume ? `<th width="${isCN ? '85' : '75'}">${isCN ? 'QTY (CTN)<br>数量 (箱)' : 'QTY (CTN)'}</th>` : ''}
+            <th width="${isCN ? '105' : '90'}">${isCN ? `UNIT PRICE<br>单价 (${currency}/CTN)` : `UNIT PRICE<br>(${currency}/CTN)`}</th>
+            <th width="${isCN ? '105' : '95'}">${isCN ? `AMOUNT<br>金额 (${currency})` : `AMOUNT (${currency})`}</th>
+            ${showImage ? `<th width="175">${isCN ? 'PHOTO<br>产品图片' : 'PHOTO'}</th>` : ''}
           `;
         } else {
           headerRow.innerHTML = `
-            <th width="38">NO.</th>
-            <th>DESCRIPTION</th>
-            <th width="105">VOLUME<br>${escapeHtml(volType)}</th>
-            <th width="105">PRICE<br>(${currency}/CTN)</th>
-            ${showImage ? '<th width="175">PHOTO</th>' : ''}
+            <th width="${isCN ? '42' : '38'}">${isCN ? 'NO.<br>序号' : 'NO.'}</th>
+            <th>${isCN ? 'DESCRIPTION<br>产品名称及规格' : 'DESCRIPTION'}</th>
+            ${showVolume ? `<th width="${isCN ? '115' : '105'}">${isCN ? `VOLUME / 数量<br>${escapeHtml(volType)}` : `VOLUME<br>${escapeHtml(volType)}`}</th>` : ''}
+            <th width="${isCN ? '112' : '105'}">${isCN ? `PRICE / 单价<br>(${currency}/CTN)` : `PRICE<br>(${currency}/CTN)`}</th>
+            ${showImage ? `<th width="175">${isCN ? 'PHOTO<br>产品图片' : 'PHOTO'}</th>` : ''}
           `;
         }
 
-        const colSpanEmpty = isPI ? (showImage ? 6 : 5) : (showImage ? 5 : 4);
+        const colSpanEmpty = (isPI ? 4 : 3) + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
         if (window.gioHang.length === 0) {
-          tableRows.push(`<tr><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">No items added yet</td></tr>`);
+          tableRows.push(`<tr><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">${isCN ? 'No items added yet / 暂无产品明细' : 'No items added yet'}</td></tr>`);
         } else {
           window.gioHang.forEach((item, idx) => {
             const amount = item.sl * item.gia;
@@ -2238,7 +2316,7 @@
                 <tr>
                   <td style="text-align:center;font-weight:700;vertical-align:middle;">${idx + 1}</td>
                   <td style="white-space:pre-line;font-weight:600;color:#0f172a;text-align:left;vertical-align:middle;">${escapeHtml(item.tenSP)}</td>
-                  <td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('en-US')}</td>
+                  ${showVolume ? `<td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('en-US')}</td>` : ''}
                   <td style="text-align:center;font-weight:700;vertical-align:middle;">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                   <td style="text-align:right;font-weight:700;vertical-align:middle;">${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                   ${showImage ? `<td style="text-align:center;vertical-align:middle;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
@@ -2248,7 +2326,7 @@
                 <tr>
                   <td style="text-align:center;font-weight:700;vertical-align:middle;">${idx + 1}</td>
                   <td style="white-space:pre-line;font-weight:600;color:#0f172a;text-align:left;vertical-align:middle;">${escapeHtml(item.tenSP)}</td>
-                  <td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('en-US')}</td>
+                  ${showVolume ? `<td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('en-US')}</td>` : ''}
                   <td style="text-align:center;font-weight:700;font-size:13.5px;vertical-align:middle;">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
                   ${showImage ? `<td style="text-align:center;vertical-align:middle;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
                 </tr>`);
@@ -2258,7 +2336,7 @@
           if (isPI && showTotal) {
             tableRows.push(`
               <tr style="background:#f8fafc; font-weight:800;">
-                <td colspan="4" style="text-align:right; padding-right:12px;">TOTAL AMOUNT (${currency}):</td>
+                <td colspan="${showVolume ? 4 : 3}" style="text-align:right; padding-right:12px;">${isCN ? `TOTAL AMOUNT / 总金额 (${currency}):` : `TOTAL AMOUNT (${currency}):`}</td>
                 <td colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:14px;">${tongTien.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</td>
               </tr>`);
           }
@@ -2267,7 +2345,7 @@
         if (boxWords) {
           if (isPI && showWords && tongTien > 0) {
             boxWords.style.display = 'block';
-            if (lblWordsPrefix) lblWordsPrefix.innerText = 'Say total: ';
+            if (lblWordsPrefix) lblWordsPrefix.innerText = isCN ? 'Say Total / 大写金额: ' : 'Say total: ';
             if (preWords) {
               preWords.innerText = (typeof docSoTiengAnh === 'function')
                 ? docSoTiengAnh(tongTien, currency)
@@ -2282,11 +2360,11 @@
           <th width="40">STT</th>
           <th>TÊN HÀNG HÓA / QUY CÁCH BAO BÌ</th>
           <th width="65">ĐVT</th>
-          <th width="85">SỐ LƯỢNG</th>
+          ${showVolume ? '<th width="85">SỐ LƯỢNG</th>' : ''}
           ${showImage ? '<th width="175">HÌNH ẢNH</th>' : ''}
         `;
 
-        const colSpanEmpty = showImage ? 5 : 4;
+        const colSpanEmpty = 3 + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
         if (window.gioHang.length === 0) {
           tableRows.push(`<tr><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">Chưa có hàng hóa xuất kho</td></tr>`);
         } else {
@@ -2298,15 +2376,17 @@
                 <td style="text-align:center;font-weight:700;vertical-align:middle;">${idx + 1}</td>
                 <td style="white-space:pre-line;font-weight:600;color:#0f172a;text-align:left;vertical-align:middle;">${escapeHtml(item.tenSP)}</td>
                 <td style="text-align:center;vertical-align:middle;">${escapeHtml(item.dvt)}</td>
-                <td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('vi-VN')}</td>
+                ${showVolume ? `<td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('vi-VN')}</td>` : ''}
                 ${showImage ? `<td style="text-align:center;vertical-align:middle;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
               </tr>`);
           });
-          tableRows.push(`
-            <tr style="background:#f8fafc; font-weight:800;">
-              <td colspan="3" style="text-align:right; padding-right:12px;">TỔNG SỐ LƯỢNG XUẤT:</td>
-              <td colspan="${showImage ? 2 : 1}" style="text-align:center; color:var(--doc-primary); font-size:14px;">${tongSL.toLocaleString('vi-VN')}</td>
-            </tr>`);
+          if (showVolume) {
+            tableRows.push(`
+              <tr style="background:#f8fafc; font-weight:800;">
+                <td colspan="3" style="text-align:right; padding-right:12px;">TỔNG SỐ LƯỢNG XUẤT:</td>
+                <td colspan="${showImage ? 2 : 1}" style="text-align:center; color:var(--doc-primary); font-size:14px;">${tongSL.toLocaleString('vi-VN')}</td>
+              </tr>`);
+          }
         }
         if (boxWords) boxWords.style.display = 'none';
       }
@@ -2321,24 +2401,51 @@
 
     window.updatePreview = function() {
       const mode = window.cheDoHienTai || 'BG_VN';
-      const isEN = (mode === 'BG_EN');
+      const isCN = (mode === 'BG_CN');
+      const isExport = (mode === 'BG_EN' || isCN);
       const isXK = (mode === 'XK');
-      const isPI = isEN && (document.getElementById('chkIsPI')?.checked ?? false);
+      const isPI = isExport && (document.getElementById('chkIsPI')?.checked ?? false);
+      const showBank = !isXK && (document.getElementById('chkShowBankInfo')?.checked ?? false);
 
       damBaoHienThiWebsiteCongTy();
 
       const docTitle = document.getElementById('docTitleMain');
       if (docTitle) {
-        if (isXK) docTitle.innerText = 'PHIẾU XUẤT KHO';
-        else if (isEN) docTitle.innerText = isPI ? 'PROFORMA INVOICE' : (document.getElementById('inTitleEN')?.value || 'COCONUT QUOTATION');
-        else docTitle.innerText = 'BẢNG BÁO GIÁ';
+        if (isXK) {
+          docTitle.innerText = 'PHIẾU XUẤT KHO';
+        } else if (isCN) {
+          if (isPI) {
+            docTitle.innerText = 'PROFORMA INVOICE\n形式发票';
+          } else {
+            const rawEnTitle = document.getElementById('inTitleEN')?.value || 'COCONUT QUOTATION';
+            docTitle.innerText = (rawEnTitle === 'COCONUT QUOTATION')
+              ? 'COCONUT QUOTATION\n椰子报价单'
+              : 'QUOTATION\n报价单';
+          }
+        } else if (isExport) {
+          docTitle.innerText = isPI ? 'PROFORMA INVOICE' : (document.getElementById('inTitleEN')?.value || 'COCONUT QUOTATION');
+        } else {
+          docTitle.innerText = 'BẢNG BÁO GIÁ';
+        }
       }
 
-      document.getElementById('lblKhachTitle').innerText = isEN ? 'TO:' : (isXK ? 'ĐƠN VỊ / NGƯỜI NHẬN HÀNG:' : 'KÍNH GỬI KHÁCH HÀNG:');
-      document.getElementById('lblTelPrefix').innerText = isEN ? 'ATTN / TEL: ' : 'LIÊN HỆ: ';
-      document.getElementById('lblMaType').innerText = isEN ? (isPI ? 'PI No:' : 'Quote No:') : (isXK ? 'Số phiếu:' : 'Mã số:');
-      document.getElementById('lblNgayType').innerText = isEN ? 'Date:' : (isXK ? 'Ngày xuất:' : 'Ngày lập:');
-      document.getElementById('preGreeting').style.display = isEN ? 'block' : 'none';
+      document.getElementById('lblKhachTitle').innerText = isCN ? 'TO / 致客户:' : (isExport ? 'TO:' : (isXK ? 'ĐƠN VỊ / NGƯỜI NHẬN HÀNG:' : 'KÍNH GỬI KHÁCH HÀNG:'));
+      document.getElementById('lblTelPrefix').innerText = isCN ? 'ATTN / 联系人: ' : (isExport ? 'ATTN / TEL: ' : 'LIÊN HỆ: ');
+      document.getElementById('lblMaType').innerText = isCN
+        ? (isPI ? 'PI No. / 发票号:' : 'Quote No. / 报价单号:')
+        : (isExport ? (isPI ? 'PI No:' : 'Quote No:') : (isXK ? 'Số phiếu:' : 'Mã số:'));
+      document.getElementById('lblNgayType').innerText = isCN ? 'Date / 日期:' : (isExport ? 'Date:' : (isXK ? 'Ngày xuất:' : 'Ngày lập:'));
+
+      const lblValidMeta = document.getElementById('lblValidUntilMeta');
+      if (lblValidMeta) lblValidMeta.innerText = isCN ? 'Valid until / 有效期至:' : 'Valid until:';
+      const lblPrepMeta = document.getElementById('lblPreparedByMeta');
+      if (lblPrepMeta) lblPrepMeta.innerText = isCN ? 'Prepared by / 制单人:' : 'Prepared by:';
+
+      const preGreeting = document.getElementById('preGreeting');
+      if (preGreeting) {
+        preGreeting.style.display = isExport ? 'block' : 'none';
+        preGreeting.innerText = isCN ? 'We are pleased to quote as follows / 兹荣幸报价如下:' : 'We are pleased to quote as follows:';
+      }
 
       capNhatTextGiuDinhDang('preKhach', document.getElementById('inKhach')?.value || '...');
       const lienHeVal = document.getElementById('inLienHe')?.value.trim() || '';
@@ -2366,67 +2473,73 @@
 
       const validVal = document.getElementById('inValidUntil')?.value.trim() || '';
       const prepVal = document.getElementById('inPreparedBy')?.value.trim() || '';
-      document.getElementById('boxValidUntil').style.display = (isEN && validVal) ? 'table-row' : 'none';
+      document.getElementById('boxValidUntil').style.display = (isExport && validVal) ? 'table-row' : 'none';
       document.getElementById('preValidUntil').innerText = validVal;
-      document.getElementById('boxPreparedBy').style.display = (isEN && prepVal) ? 'table-row' : 'none';
+      document.getElementById('boxPreparedBy').style.display = (isExport && prepVal) ? 'table-row' : 'none';
       document.getElementById('prePreparedBy').innerText = prepVal;
 
       const dieuKhoanVal = document.getElementById('inDieuKhoan')?.value.trim() || '';
-  const notesVal = document.getElementById('inNotesRieng')?.value.trim() || '';
-  const payVal = (!isXK) ? (document.getElementById('inPaymentTerm')?.value.trim() || '') : '';
-  const bankVal = (isEN && isPI) ? (document.getElementById('inBankInfo')?.value.trim() || '') : '';
+      const notesVal = document.getElementById('inNotesRieng')?.value.trim() || '';
+      const payVal = (!isXK) ? (document.getElementById('inPaymentTerm')?.value.trim() || '') : '';
+      const bankVal = showBank ? (document.getElementById('inBankInfo')?.value.trim() || '') : '';
 
-  document.getElementById('lblNotesHeader').innerText = isEN ? 'TERMS:' : (isXK ? 'ĐIỀU KHOẢN XUẤT KHO:' : 'ĐIỀU KHOẢN THƯƠNG MẠI:');
-  const lblSeparateNotes = document.getElementById('lblSeparateNotesHeader');
-  if (lblSeparateNotes) lblSeparateNotes.innerText = isEN ? 'NOTES:' : 'GHI CHÚ:';
-  document.getElementById('lblPaymentHeader').innerText = isEN ? 'PAYMENT TERMS:' : 'PHƯƠNG THỨC THANH TOÁN:';
+      document.getElementById('lblNotesHeader').innerText = isCN ? 'TERMS / 贸易条款:' : (isExport ? 'TERMS:' : (isXK ? 'ĐIỀU KHOẢN XUẤT KHO:' : 'ĐIỀU KHOẢN THƯƠNG MẠI:'));
+      const lblSeparateNotes = document.getElementById('lblSeparateNotesHeader');
+      if (lblSeparateNotes) lblSeparateNotes.innerText = isCN ? 'NOTES / 备注:' : (isExport ? 'NOTES:' : 'GHI CHÚ:');
+      document.getElementById('lblPaymentHeader').innerText = isCN ? 'PAYMENT TERMS / 付款方式:' : (isExport ? 'PAYMENT TERMS:' : 'PHƯƠNG THỨC THANH TOÁN:');
+      const lblBankHdr = document.getElementById('lblBankHeader');
+      if (lblBankHdr) {
+        lblBankHdr.innerText = isCN
+          ? 'BANKING INFORMATION / 银行账户信息:'
+          : (isExport ? 'BANKING INFORMATION FOR T/T:' : 'THÔNG TIN TÀI KHOẢN NGÂN HÀNG:');
+      }
 
-  const termsBox = document.getElementById('termsSectionBox');
-  if (dieuKhoanVal || notesVal || payVal || bankVal) {
-    termsBox.style.display = 'block';
+      const termsBox = document.getElementById('termsSectionBox');
+      if (dieuKhoanVal || notesVal || payVal || bankVal) {
+        termsBox.style.display = 'block';
 
-    // 1. Hiển thị mục TERMS
-    document.getElementById('boxNotesSection').style.display = dieuKhoanVal ? 'block' : 'none';
-    capNhatTextGiuDinhDang('preDieuKhoan', dieuKhoanVal);
+        // 1. Hiển thị mục TERMS
+        document.getElementById('boxNotesSection').style.display = dieuKhoanVal ? 'block' : 'none';
+        capNhatTextGiuDinhDang('preDieuKhoan', dieuKhoanVal);
 
-    // 2. Hiển thị mục NOTES riêng
-    const boxNotesRieng = document.getElementById('boxSeparateNotesSection');
-    const preNotesRieng = document.getElementById('preNotesRieng');
-    if (boxNotesRieng) {
-      boxNotesRieng.style.display = notesVal ? 'block' : 'none';
-      boxNotesRieng.style.borderTop = dieuKhoanVal ? '1px dashed #cbd5e1' : 'none';
-      boxNotesRieng.style.paddingTop = dieuKhoanVal ? '8px' : '0';
-      boxNotesRieng.style.marginTop = dieuKhoanVal ? '8px' : '0';
-    }
-    if (preNotesRieng) capNhatTextGiuDinhDang(preNotesRieng, notesVal);
+        // 2. Hiển thị mục NOTES riêng
+        const boxNotesRieng = document.getElementById('boxSeparateNotesSection');
+        const preNotesRieng = document.getElementById('preNotesRieng');
+        if (boxNotesRieng) {
+          boxNotesRieng.style.display = notesVal ? 'block' : 'none';
+          boxNotesRieng.style.borderTop = dieuKhoanVal ? '1px dashed #cbd5e1' : 'none';
+          boxNotesRieng.style.paddingTop = dieuKhoanVal ? '8px' : '0';
+          boxNotesRieng.style.marginTop = dieuKhoanVal ? '8px' : '0';
+        }
+        if (preNotesRieng) capNhatTextGiuDinhDang(preNotesRieng, notesVal);
 
-    // 3. Hiển thị mục PAYMENT TERMS
-    const boxPayEl = document.getElementById('boxPaymentTermPre');
-    if (boxPayEl) {
-      const hasAbovePay = Boolean(dieuKhoanVal || notesVal);
-      boxPayEl.style.display = payVal ? 'block' : 'none';
-      boxPayEl.style.borderTop = hasAbovePay ? '1px dashed #cbd5e1' : 'none';
-      boxPayEl.style.paddingTop = hasAbovePay ? '8px' : '0';
-      boxPayEl.style.marginTop = hasAbovePay ? '8px' : '0';
-    }
-    capNhatTextGiuDinhDang('prePaymentTerm', payVal);
+        // 3. Hiển thị mục PAYMENT TERMS
+        const boxPayEl = document.getElementById('boxPaymentTermPre');
+        if (boxPayEl) {
+          const hasAbovePay = Boolean(dieuKhoanVal || notesVal);
+          boxPayEl.style.display = payVal ? 'block' : 'none';
+          boxPayEl.style.borderTop = hasAbovePay ? '1px dashed #cbd5e1' : 'none';
+          boxPayEl.style.paddingTop = hasAbovePay ? '8px' : '0';
+          boxPayEl.style.marginTop = hasAbovePay ? '8px' : '0';
+        }
+        capNhatTextGiuDinhDang('prePaymentTerm', payVal);
 
-    // 4. Hiển thị mục BANKING INFO
-    const boxBankEl = document.getElementById('boxBankInfoPre');
-    if (boxBankEl) {
-      const hasAboveBank = Boolean(dieuKhoanVal || notesVal || payVal);
-      boxBankEl.style.display = bankVal ? 'block' : 'none';
-      boxBankEl.style.borderTop = hasAboveBank ? '1px dashed #cbd5e1' : 'none';
-      boxBankEl.style.paddingTop = hasAboveBank ? '8px' : '0';
-      boxBankEl.style.marginTop = hasAboveBank ? '8px' : '0';
-    }
-    capNhatTextGiuDinhDang('preBankInfo', bankVal);
-  } else {
-    termsBox.style.display = 'none';
-  }
+        // 4. Hiển thị mục BANKING INFO (Cho cả Quote lẫn PI khi bật công tắc)
+        const boxBankEl = document.getElementById('boxBankInfoPre');
+        if (boxBankEl) {
+          const hasAboveBank = Boolean(dieuKhoanVal || notesVal || payVal);
+          boxBankEl.style.display = bankVal ? 'block' : 'none';
+          boxBankEl.style.borderTop = hasAboveBank ? '1px dashed #cbd5e1' : 'none';
+          boxBankEl.style.paddingTop = hasAboveBank ? '8px' : '0';
+          boxBankEl.style.marginTop = hasAboveBank ? '8px' : '0';
+        }
+        capNhatTextGiuDinhDang('preBankInfo', bankVal);
+      } else {
+        termsBox.style.display = 'none';
+      }
 
       const enNoteVal = document.getElementById('inEnNote')?.value.trim() || '';
-      document.getElementById('boxEnNotePre').style.display = (isEN && enNoteVal) ? 'block' : 'none';
+      document.getElementById('boxEnNotePre').style.display = (isExport && enNoteVal) ? 'block' : 'none';
       capNhatTextGiuDinhDang('preEnNote', enNoteVal);
 
       window.datLaiNoiDungMacDinh(false);
@@ -2438,8 +2551,15 @@
       const inc = document.getElementById('selIncoterm')?.value || 'FOB';
       const port = (document.getElementById('inPortName')?.value.trim() || 'HO CHI MINH CITY').toUpperCase();
       const lead = document.getElementById('inLeadTime')?.value.trim();
-      let line = `The above rates are ${inc} ${port}.`;
-      if (lead) line += `\nEstimated Lead Time: ${lead}.`;
+      const isCN = (window.cheDoHienTai === 'BG_CN');
+      let line = isCN
+        ? `The above rates are ${inc} ${port}.\n以上报价贸易条款为：${inc} ${port}。`
+        : `The above rates are ${inc} ${port}.`;
+      if (lead) {
+        line += isCN
+          ? `\nEstimated Lead Time: ${lead}.\n预计交货期：${lead}。`
+          : `\nEstimated Lead Time: ${lead}.`;
+      }
       const area = document.getElementById('inDieuKhoan');
       if (area) {
         area.value = area.value ? (area.value + '\n' + line) : line;
@@ -2516,7 +2636,9 @@
         const curVal = sel.value;
         const opts = ['<option value="">-- Chọn đơn hàng lưu trên Cloud --</option>'];
         arr.forEach(item => {
-          const labelMode = item.cheDo === 'BG_EN' ? (item.isPI ? 'PI-EN' : 'Quote-EN') : (item.cheDo === 'XK' ? 'Xuất Kho' : 'BG-VN');
+          const labelMode = item.cheDo === 'BG_CN'
+            ? (item.isPI ? 'PI EN-中文' : 'Quote EN-中文')
+            : (item.cheDo === 'BG_EN' ? (item.isPI ? 'PI-EN' : 'Quote-EN') : (item.cheDo === 'XK' ? 'Xuất Kho' : 'BG-VN'));
           const livePeer = liveOrderMap[item.id];
           const livePrefix = livePeer ? `🟢 [ĐANG NHẬP: ${livePeer.displayName}] ` : '';
           opts.push(`<option value="${escapeHtml(item.id)}" ${item.id === curVal ? 'selected' : ''}>${escapeHtml(livePrefix)}[${escapeHtml(item.id)}] ${escapeHtml(item.tenKhach || '...')} (${labelMode})</option>`);
@@ -2550,7 +2672,7 @@
     window.currentDashboardModeFilter = 'ALL';
     window.locDonDashboardTheoLoai = function(mode = 'ALL') {
       window.currentDashboardModeFilter = mode;
-      ['ALL', 'BG_VN', 'BG_EN', 'XK'].forEach(k => {
+      ['ALL', 'BG_VN', 'BG_EN', 'BG_CN', 'XK'].forEach(k => {
         document.getElementById('kpFilter_' + k)?.classList.toggle('active', k === mode);
       });
       window.renderKapellaDashboard();
@@ -2562,8 +2684,10 @@
       allOrders.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')));
 
       const total = allOrders.length;
-      const countEN = allOrders.filter(o => o.cheDo === 'BG_EN').length;
-      const countVN = allOrders.filter(o => o.cheDo !== 'BG_EN').length;
+      const countOnlyEN = allOrders.filter(o => o.cheDo === 'BG_EN').length;
+      const countCN = allOrders.filter(o => o.cheDo === 'BG_CN').length;
+      const countEN = countOnlyEN + countCN;
+      const countVN = allOrders.filter(o => o.cheDo !== 'BG_EN' && o.cheDo !== 'BG_CN').length;
       const countXK = allOrders.filter(o => o.cheDo === 'XK').length;
       const countBGVN = allOrders.filter(o => o.cheDo === 'BG_VN' || !o.cheDo).length;
 
@@ -2606,7 +2730,9 @@
               : '';
 
             let badge = `<span class="sap-status-badge sap-status-vn">${taoSapSvgIcon(SAP_PATHS.salesDoc, 'currentColor', '12px')} Báo Giá VN</span>`;
-            if (o.cheDo === 'BG_EN') {
+            if (o.cheDo === 'BG_CN') {
+              badge = `<span class="sap-status-badge sap-status-cn">${taoSapSvgIcon(SAP_PATHS.translate, 'currentColor', '12px')} ${o.isPI ? 'PI (EN-中文)' : 'Quote (EN-中文)'}</span>`;
+            } else if (o.cheDo === 'BG_EN') {
               badge = o.isPI
                 ? `<span class="sap-status-badge sap-status-pi">${taoSapSvgIcon(SAP_PATHS.globe, 'currentColor', '12px')} Proforma Invoice</span>`
                 : `<span class="sap-status-badge sap-status-en">${taoSapSvgIcon(SAP_PATHS.globe, 'currentColor', '12px')} Quotation EN</span>`;
@@ -2644,10 +2770,10 @@
           window.kpChartInstance = new Chart(ctx, {
             type: 'doughnut',
             data: {
-              labels: ['Quốc Tế (Quote/PI)', 'Báo Giá Nội Địa (VN)', 'Phiếu Xuất Kho'],
+              labels: ['Quote/PI (EN)', 'Quote/PI (EN-中文)', 'Báo Giá Nội Địa (VN)', 'Phiếu Xuất Kho'],
               datasets: [{
-                data: (total === 0) ? [1, 1, 1] : [countEN, countBGVN, countXK],
-                backgroundColor: ['#256f3a', '#0070f2', '#e76500'],
+                data: (total === 0) ? [1, 1, 1, 1] : [countOnlyEN, countCN, countBGVN, countXK],
+                backgroundColor: ['#256f3a', '#be123c', '#0070f2', '#e76500'],
                 borderWidth: 2,
                 borderColor: '#ffffff'
               }]
@@ -2708,7 +2834,13 @@
       if (document.getElementById('inEmailBody') && d.emailBody !== undefined) document.getElementById('inEmailBody').value = d.emailBody;
       if (typeof d.showTotal === 'boolean' && document.getElementById('chkShowTotal')) document.getElementById('chkShowTotal').checked = d.showTotal;
       if (typeof d.showWords === 'boolean' && document.getElementById('chkShowWords')) document.getElementById('chkShowWords').checked = d.showWords;
+      if (document.getElementById('chkShowVolume')) {
+        document.getElementById('chkShowVolume').checked = (typeof d.showVolume === 'boolean') ? d.showVolume : true;
+      }
       if (typeof d.showImage === 'boolean' && document.getElementById('chkShowImage')) document.getElementById('chkShowImage').checked = d.showImage;
+      if (document.getElementById('chkShowBankInfo')) {
+        document.getElementById('chkShowBankInfo').checked = (typeof d.showBankInfo === 'boolean') ? d.showBankInfo : Boolean(d.isPI && d.bankInfo);
+      }
       if (d.pdfTheme && document.getElementById('pdfThemeSelect')) {
         document.getElementById('pdfThemeSelect').value = d.pdfTheme;
         window.doiGiaoDienPDF(d.pdfTheme);
@@ -3842,11 +3974,29 @@
       if (!b) return;
       duLieuDaThayDoiBoiNguoiDung = true;
 
+      if (document.getElementById('chkShowBankInfo') && !document.getElementById('chkShowBankInfo').checked) {
+        document.getElementById('chkShowBankInfo').checked = true;
+        if (document.getElementById('divBankInfoInput')) document.getElementById('divBankInfoInput').style.display = 'block';
+      }
+
+      const mode = window.cheDoHienTai || 'BG_VN';
       const lines = [];
-      if (b.bankName) lines.push(`Bank Name: ${b.bankName}`);
-      if (b.accName) lines.push(`Beneficiary: ${b.accName}`);
-      if (b.accNo) lines.push(`Account No: ${b.accNo}`);
-      if (b.swift) lines.push(`SWIFT Code: ${b.swift}`);
+      if (mode === 'BG_CN') {
+        if (b.bankName) lines.push(`Bank Name / 开户银行: ${b.bankName}`);
+        if (b.accName) lines.push(`Beneficiary / 收款人: ${b.accName}`);
+        if (b.accNo) lines.push(`Account No / 银行账号: ${b.accNo}`);
+        if (b.swift) lines.push(`SWIFT Code / SWIFT代码: ${b.swift}`);
+      } else if (mode === 'BG_VN') {
+        if (b.bankName) lines.push(`Ngân hàng: ${b.bankName}`);
+        if (b.accName) lines.push(`Chủ tài khoản: ${b.accName}`);
+        if (b.accNo) lines.push(`Số tài khoản: ${b.accNo}`);
+        if (b.swift) lines.push(`SWIFT Code: ${b.swift}`);
+      } else {
+        if (b.bankName) lines.push(`Bank Name: ${b.bankName}`);
+        if (b.accName) lines.push(`Beneficiary: ${b.accName}`);
+        if (b.accNo) lines.push(`Account No: ${b.accNo}`);
+        if (b.swift) lines.push(`SWIFT Code: ${b.swift}`);
+      }
 
       if (document.getElementById('inBankInfo')) {
         document.getElementById('inBankInfo').value = lines.join('\n');
@@ -4217,6 +4367,7 @@
       openFolder: "M5.146 2.015c.144.028.279.1.384.205L6.811 3.5l4.621.009c.883.09 1.572.835 1.572 1.741V6h1.244a1.75 1.75 0 0 1 1.706 2.144l-1.038 4.5A1.752 1.752 0 0 1 13.209 14H2.959a1.751 1.751 0 0 1-1.75-1.71L.018 3.999A1.75 1.75 0 0 1 1.751 2l3.394.015ZM3.826 7.5a.251.251 0 0 0-.247.203l-.867 4.5a.25.25 0 0 0 .247.297h10.25a.25.25 0 0 0 .244-.193l1.039-4.5a.25.25 0 0 0-.244-.307H3.825Z",
       delete: "M10.25 0C11.216 0 12 .784 12 1.75V3.5h2.25a.75.75 0 0 1 0 1.5h-.75v9.25A1.75 1.75 0 0 1 11.75 16h-7.5a1.75 1.75 0 0 1-1.741-1.571L2.5 5h-.75a.75.75 0 0 1 0-1.5H4V1.75C4 .784 4.784 0 5.75 0h4.5ZM4.005 14.3a.25.25 0 0 0 .245.2h7.5a.25.25 0 0 0 .25-.25V5H4l.005 9.3Z",
       globe: "M9.18.087A8.001 8.001 0 0 1 8 16 8 8 0 0 1 3.16 1.632C4.421.612 6.014 0 7.84 0c.449 0 .895.021 1.34.087ZM1.696 6.41A6.501 6.501 0 0 0 7 14.423v-1.839c-1.025-.325-1.777-1.267-1.894-2.33L1.696 6.41ZM10 3.25a.75.75 0 0 1-.75.75H7v1.25a.75.75 0 0 1-.75.75H4.646l1.737 2H9.25a.75.75 0 0 1 .75.75V11c1.096 0 2.1.682 2.455 1.73A6.48 6.48 0 0 0 14.5 8 6.502 6.502 0 0 0 10 1.814V3.25Z",
+      translate: "M12.5 6a.75.75 0 0 1 .704.492l2.75 7.5a.75.75 0 0 1-1.408.516L13.9 12.75h-2.8l-.645 1.758a.75.75 0 0 1-1.408-.516l2.799-7.606A.75.75 0 0 1 12.5 6ZM5.75 1a.75.75 0 0 1 .75.75v.75h3.75a.75.75 0 0 1 0 1.5H8.871a9.72 9.72 0 0 1-2.084 4.175l1.876 1.449c.352.272.44.692.213 1.038a.75.75 0 0 1-1.038.214s-.143-.075-.574-.403a90.163 90.163 0 0 1-1.51-1.207l-3.467 3.507v.002a.751.751 0 0 1-1.072-1.05L4.668 8.23c-.623-.65-1.212-1.385-1.59-2.148a.75.75 0 1 1 1.344-.666c.285.575.749 1.164 1.275 1.72A8.2 8.2 0 0 0 7.324 4H.75a.75.75 0 0 1 0-1.5H5v-.75A.75.75 0 0 1 5.75 1Zm5.898 10.25h1.704L12.5 8.928l-.852 2.322Z",
       shipping: "M9.75 1c.966 0 1.75.784 1.75 1.75V3h1.795c.74 0 1.4.465 1.648 1.161l.955 2.674c.068.189.102.388.102.588v2.827A1.75 1.75 0 0 1 14.25 12c-.04 0-.219.012-.298.012.097.484.047.987-.142 1.444A2.524 2.524 0 0 1 11.5 15c-1 0-1.927-.62-2.31-1.544A2.51 2.51 0 0 1 9.05 12c-.707 0-1.948 0-2.123.012.096.484.047.987-.142 1.444A2.524 2.524 0 0 1 4.475 15c-1 0-1.927-.62-2.31-1.544A2.542 2.542 0 0 1 2.022 12H1.75A1.75 1.75 0 0 1 0 10.25v-7.5C0 1.784.784 1 1.75 1h8Z",
       salesDoc: "M11.25 0C12.216 0 13 .784 13 1.75v2.5a.75.75 0 0 1-1.5 0v-2.5a.25.25 0 0 0-.25-.25H6.71a.25.25 0 0 0-.19.087L6 2.193V5.25a.75.75 0 0 1-.75.75H2.738l-.238.37v7.88c0 .138.112.25.25.25h4.5a.75.75 0 0 1 0 1.5h-4.5A1.75 1.75 0 0 1 1 14.25V6.37c0-.417.15-.821.42-1.139L5.38.611A1.751 1.751 0 0 1 6.71 0h4.54Z",
       fx: "M7 9c.381 0 .712.271.782.643l.262 1.313 1.313.262c.372.07.643.4.643.782a.796.796 0 0 1-.643.782l-1.313.262-.262 1.313A.796.796 0 0 1 7 15a.796.796 0 0 1-.782-.643l-.262-1.313-1.313-.262A.796.796 0 0 1 4 12c0-.381.271-.712.643-.782l1.313-.262.262-1.313A.796.796 0 0 1 7 9Zm6.25-8A2.75 2.75 0 0 1 16 3.75v7.5A2.75 2.75 0 0 1 13.25 14h-.5a.75.75 0 0 1 0-1.5h.5c.69 0 1.25-.56 1.25-1.25V5.5h-13v5.75c0 .777.58 1.25 1.375 1.25a.75.75 0 0 1 0 1.5C1.289 14 0 12.846 0 11.25v-7.5A2.75 2.75 0 0 1 2.75 1h10.5Z"
