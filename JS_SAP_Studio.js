@@ -2226,16 +2226,28 @@
       const tableRows = [];
       let tongTien = 0;
 
+      const renderMoTaHangHoaA4 = (rawTen) => {
+        const lines = String(rawTen || '')
+          .replace(/\r\n/g, '\n')
+          .trim()
+          .split('\n')
+          .map(l => l.trim());
+        if (lines.length === 0 || (lines.length === 1 && !lines[0])) return '';
+        return '<div class="a4-desc-list">' + lines.map((line, i) =>
+          `<div class="${i === 0 ? 'a4-desc-title' : 'a4-desc-spec'}">${line ? escapeHtml(line) : '&nbsp;'}</div>`
+        ).join('') + '</div>';
+      };
+
       if (mode === 'BG_VN') {
         headerRow.innerHTML = `
-          <th width="34">STT</th>
+          <th width="36">STT</th>
           <th>TÊN SẢN PHẨM / QUY CÁCH</th>
-          <th width="46">ĐVT</th>
-          ${showVolume ? '<th width="46">SL</th>' : ''}
-          <th width="80">ĐƠN GIÁ</th>
+          <th width="48">ĐVT</th>
+          ${showVolume ? '<th width="50">SL</th>' : ''}
+          <th width="84">ĐƠN GIÁ</th>
           <th width="48">VAT</th>
-          <th width="90">THÀNH TIỀN</th>
-          ${showImage ? '<th width="175">HÌNH ẢNH</th>' : ''}
+          <th width="94">THÀNH TIỀN</th>
+          ${showImage ? '<th width="174">HÌNH ẢNH</th>' : ''}
         `;
 
         const colSpanEmpty = 6 + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
@@ -2250,22 +2262,22 @@
 
             tableRows.push(`
               <tr>
-                <td style="text-align:center;font-weight:700;vertical-align:middle;">${idx + 1}</td>
-                <td style="white-space:pre-line;font-weight:600;color:#0f172a;text-align:left;vertical-align:middle;">${escapeHtml(item.tenSP)}</td>
-                <td style="text-align:center;vertical-align:middle;">${escapeHtml(item.dvt)}</td>
-                ${showVolume ? `<td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('vi-VN')}</td>` : ''}
-                <td style="text-align:right;vertical-align:middle;">${item.gia.toLocaleString('vi-VN')}</td>
-                <td style="text-align:center;vertical-align:middle;">${item.vat === 'KKKNT' ? 'KKKNT' : item.vat + '%'}</td>
-                <td style="text-align:right;font-weight:700;vertical-align:middle;">${Math.round(thanhTien).toLocaleString('vi-VN')}</td>
-                ${showImage ? `<td style="text-align:center;vertical-align:middle;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
+                <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
+                <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
+                <td style="text-align:center;"><div class="a4-cell-val">${escapeHtml(item.dvt)}</div></td>
+                ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('vi-VN')}</div></td>` : ''}
+                <td style="text-align:right;"><div class="a4-cell-val">${item.gia.toLocaleString('vi-VN')}</div></td>
+                <td style="text-align:center;"><div class="a4-cell-val">${item.vat === 'KKKNT' ? 'KKKNT' : item.vat + '%'}</div></td>
+                <td style="text-align:right;font-weight:700;"><div class="a4-cell-val">${Math.round(thanhTien).toLocaleString('vi-VN')}</div></td>
+                ${showImage ? `<td style="text-align:center;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
               </tr>`);
           });
 
           if (showTotal) {
             tableRows.push(`
               <tr style="background:#f8fafc; font-weight:800;">
-                <td colspan="${showVolume ? 6 : 5}" style="text-align:right; padding-right:12px;">TỔNG CỘNG THANH TOÁN (ĐÃ GỒM VAT):</td>
-                <td colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:13.5px;">${Math.round(tongTien).toLocaleString('vi-VN')} VNĐ</td>
+                <td colspan="${showVolume ? 6 : 5}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">TỔNG CỘNG THANH TOÁN (ĐÃ GỒM VAT):</div></td>
+                <td colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:13.5px;"><div class="a4-cell-val">${Math.round(tongTien).toLocaleString('vi-VN')} VNĐ</div></td>
               </tr>`);
           }
         }
@@ -2285,21 +2297,34 @@
         }
       } else if (isExport) {
         if (isPI) {
-          headerRow.innerHTML = `
-            <th width="${isCN ? '42' : '36'}">${isCN ? 'NO.<br>序号' : 'NO.'}</th>
-            <th>${isCN ? 'DESCRIPTION OF GOODS<br>货物名称及规格' : 'DESCRIPTION OF GOODS'}</th>
-            ${showVolume ? `<th width="${isCN ? '85' : '75'}">${isCN ? 'QTY (CTN)<br>数量 (箱)' : 'QTY (CTN)'}</th>` : ''}
-            <th width="${isCN ? '105' : '90'}">${isCN ? `UNIT PRICE<br>单价 (${currency}/CTN)` : `UNIT PRICE<br>(${currency}/CTN)`}</th>
-            <th width="${isCN ? '105' : '95'}">${isCN ? `AMOUNT<br>金额 (${currency})` : `AMOUNT (${currency})`}</th>
-            ${showImage ? `<th width="175">${isCN ? 'PHOTO<br>产品图片' : 'PHOTO'}</th>` : ''}
+          headerRow.innerHTML = isCN ? `
+            <th width="42"><span class="th-en">NO.</span><span class="th-sub-cn">序号</span></th>
+            <th><span class="th-en">DESCRIPTION OF GOODS</span><span class="th-sub-cn">货物名称及规格</span></th>
+            ${showVolume ? '<th width="86"><span class="th-en">QTY (CTN)</span><span class="th-sub-cn">数量 (箱)</span></th>' : ''}
+            <th width="112"><span class="th-en">UNIT PRICE (${currency})</span><span class="th-sub-cn">单价 (${currency}/箱)</span></th>
+            <th width="106"><span class="th-en">AMOUNT (${currency})</span><span class="th-sub-cn">金额 (${currency})</span></th>
+            ${showImage ? '<th width="174"><span class="th-en">PHOTO</span><span class="th-sub-cn">产品图片</span></th>' : ''}
+          ` : `
+            <th width="38">NO.</th>
+            <th>DESCRIPTION OF GOODS</th>
+            ${showVolume ? '<th width="78">QTY (CTN)</th>' : ''}
+            <th width="96">UNIT PRICE<br>(${currency}/CTN)</th>
+            <th width="98">AMOUNT (${currency})</th>
+            ${showImage ? '<th width="174">PHOTO</th>' : ''}
           `;
         } else {
-          headerRow.innerHTML = `
-            <th width="${isCN ? '42' : '38'}">${isCN ? 'NO.<br>序号' : 'NO.'}</th>
-            <th>${isCN ? 'DESCRIPTION<br>产品名称及规格' : 'DESCRIPTION'}</th>
-            ${showVolume ? `<th width="${isCN ? '115' : '105'}">${isCN ? `VOLUME / 数量<br>${escapeHtml(volType)}` : `VOLUME<br>${escapeHtml(volType)}`}</th>` : ''}
-            <th width="${isCN ? '112' : '105'}">${isCN ? `PRICE / 单价<br>(${currency}/CTN)` : `PRICE<br>(${currency}/CTN)`}</th>
-            ${showImage ? `<th width="175">${isCN ? 'PHOTO<br>产品图片' : 'PHOTO'}</th>` : ''}
+          headerRow.innerHTML = isCN ? `
+            <th width="44"><span class="th-en">NO.</span><span class="th-sub-cn">序号</span></th>
+            <th><span class="th-en">DESCRIPTION</span><span class="th-sub-cn">产品名称及规格</span></th>
+            ${showVolume ? `<th width="130"><span class="th-en">VOLUME ${escapeHtml(volType)}</span><span class="th-sub-cn">数量 / 柜量</span></th>` : ''}
+            <th width="118"><span class="th-en">PRICE (${currency}/CTN)</span><span class="th-sub-cn">单价 (${currency}/箱)</span></th>
+            ${showImage ? '<th width="174"><span class="th-en">PHOTO</span><span class="th-sub-cn">产品图片</span></th>' : ''}
+          ` : `
+            <th width="40">NO.</th>
+            <th>DESCRIPTION</th>
+            ${showVolume ? `<th width="108">VOLUME<br>${escapeHtml(volType)}</th>` : ''}
+            <th width="108">PRICE<br>(${currency}/CTN)</th>
+            ${showImage ? '<th width="174">PHOTO</th>' : ''}
           `;
         }
 
@@ -2314,21 +2339,21 @@
             if (isPI) {
               tableRows.push(`
                 <tr>
-                  <td style="text-align:center;font-weight:700;vertical-align:middle;">${idx + 1}</td>
-                  <td style="white-space:pre-line;font-weight:600;color:#0f172a;text-align:left;vertical-align:middle;">${escapeHtml(item.tenSP)}</td>
-                  ${showVolume ? `<td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('en-US')}</td>` : ''}
-                  <td style="text-align:center;font-weight:700;vertical-align:middle;">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                  <td style="text-align:right;font-weight:700;vertical-align:middle;">${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                  ${showImage ? `<td style="text-align:center;vertical-align:middle;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
+                  <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
+                  <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
+                  ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('en-US')}</div></td>` : ''}
+                  <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></td>
+                  <td style="text-align:right;font-weight:700;"><div class="a4-cell-val">${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></td>
+                  ${showImage ? `<td style="text-align:center;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
                 </tr>`);
             } else {
               tableRows.push(`
                 <tr>
-                  <td style="text-align:center;font-weight:700;vertical-align:middle;">${idx + 1}</td>
-                  <td style="white-space:pre-line;font-weight:600;color:#0f172a;text-align:left;vertical-align:middle;">${escapeHtml(item.tenSP)}</td>
-                  ${showVolume ? `<td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('en-US')}</td>` : ''}
-                  <td style="text-align:center;font-weight:700;font-size:13.5px;vertical-align:middle;">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-                  ${showImage ? `<td style="text-align:center;vertical-align:middle;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
+                  <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
+                  <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
+                  ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('en-US')}</div></td>` : ''}
+                  <td style="text-align:center;font-weight:700;font-size:13px;"><div class="a4-cell-val">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></td>
+                  ${showImage ? `<td style="text-align:center;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
                 </tr>`);
             }
           });
@@ -2336,8 +2361,8 @@
           if (isPI && showTotal) {
             tableRows.push(`
               <tr style="background:#f8fafc; font-weight:800;">
-                <td colspan="${showVolume ? 4 : 3}" style="text-align:right; padding-right:12px;">${isCN ? `TOTAL AMOUNT / 总金额 (${currency}):` : `TOTAL AMOUNT (${currency}):`}</td>
-                <td colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:14px;">${tongTien.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</td>
+                <td colspan="${showVolume ? 4 : 3}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">${isCN ? `TOTAL AMOUNT / 总金额 (${currency}):` : `TOTAL AMOUNT (${currency}):`}</div></td>
+                <td colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:14px;"><div class="a4-cell-val">${tongTien.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</div></td>
               </tr>`);
           }
         }
@@ -2357,11 +2382,11 @@
         }
       } else if (mode === 'XK') {
         headerRow.innerHTML = `
-          <th width="40">STT</th>
+          <th width="42">STT</th>
           <th>TÊN HÀNG HÓA / QUY CÁCH BAO BÌ</th>
-          <th width="65">ĐVT</th>
-          ${showVolume ? '<th width="85">SỐ LƯỢNG</th>' : ''}
-          ${showImage ? '<th width="175">HÌNH ẢNH</th>' : ''}
+          <th width="68">ĐVT</th>
+          ${showVolume ? '<th width="90">SỐ LƯỢNG</th>' : ''}
+          ${showImage ? '<th width="174">HÌNH ẢNH</th>' : ''}
         `;
 
         const colSpanEmpty = 3 + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
@@ -2373,18 +2398,18 @@
             tongSL += Number(item.sl) || 0;
             tableRows.push(`
               <tr>
-                <td style="text-align:center;font-weight:700;vertical-align:middle;">${idx + 1}</td>
-                <td style="white-space:pre-line;font-weight:600;color:#0f172a;text-align:left;vertical-align:middle;">${escapeHtml(item.tenSP)}</td>
-                <td style="text-align:center;vertical-align:middle;">${escapeHtml(item.dvt)}</td>
-                ${showVolume ? `<td style="text-align:center;font-weight:700;vertical-align:middle;">${item.sl.toLocaleString('vi-VN')}</td>` : ''}
-                ${showImage ? `<td style="text-align:center;vertical-align:middle;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
+                <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
+                <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
+                <td style="text-align:center;"><div class="a4-cell-val">${escapeHtml(item.dvt)}</div></td>
+                ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('vi-VN')}</div></td>` : ''}
+                ${showImage ? `<td style="text-align:center;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
               </tr>`);
           });
           if (showVolume) {
             tableRows.push(`
               <tr style="background:#f8fafc; font-weight:800;">
-                <td colspan="3" style="text-align:right; padding-right:12px;">TỔNG SỐ LƯỢNG XUẤT:</td>
-                <td colspan="${showImage ? 2 : 1}" style="text-align:center; color:var(--doc-primary); font-size:14px;">${tongSL.toLocaleString('vi-VN')}</td>
+                <td colspan="3" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">TỔNG SỐ LƯỢNG XUẤT:</div></td>
+                <td colspan="${showImage ? 2 : 1}" style="text-align:center; color:var(--doc-primary); font-size:14px;"><div class="a4-cell-val">${tongSL.toLocaleString('vi-VN')}</div></td>
               </tr>`);
           }
         }
@@ -2432,12 +2457,12 @@
       document.getElementById('lblKhachTitle').innerText = isCN ? 'TO / 致客户:' : (isExport ? 'TO:' : (isXK ? 'ĐƠN VỊ / NGƯỜI NHẬN HÀNG:' : 'KÍNH GỬI KHÁCH HÀNG:'));
       document.getElementById('lblTelPrefix').innerText = isCN ? 'ATTN / 联系人: ' : (isExport ? 'ATTN / TEL: ' : 'LIÊN HỆ: ');
       document.getElementById('lblMaType').innerText = isCN
-        ? (isPI ? 'PI No. / 发票号:' : 'Quote No. / 报价单号:')
+        ? (isPI ? 'PI No. / 发票号:' : 'Quote No. / 单号:')
         : (isExport ? (isPI ? 'PI No:' : 'Quote No:') : (isXK ? 'Số phiếu:' : 'Mã số:'));
       document.getElementById('lblNgayType').innerText = isCN ? 'Date / 日期:' : (isExport ? 'Date:' : (isXK ? 'Ngày xuất:' : 'Ngày lập:'));
 
       const lblValidMeta = document.getElementById('lblValidUntilMeta');
-      if (lblValidMeta) lblValidMeta.innerText = isCN ? 'Valid until / 有效期至:' : 'Valid until:';
+      if (lblValidMeta) lblValidMeta.innerText = isCN ? 'Valid until / 有效期:' : 'Valid until:';
       const lblPrepMeta = document.getElementById('lblPreparedByMeta');
       if (lblPrepMeta) lblPrepMeta.innerText = isCN ? 'Prepared by / 制单人:' : 'Prepared by:';
 
@@ -3019,15 +3044,18 @@
       }
 
       const maDon = document.getElementById('inMa')?.value.trim() || 'BAO-GIA';
-      const fileName = `${maDon}.pdf`;
+      const safeFileBase = maDon.replace(/[\\/:*?"<>|]+/g, '_');
+      const fileName = `${safeFileBase}.pdf`;
 
+      document.body.classList.add('pdf-fontmetrics-fix');
       const tempStage = document.createElement('div');
-      tempStage.style.cssText = 'position:fixed; top:0; left:0; width:794px; background:#ffffff; z-index:99990; margin:0; padding:0; overflow:visible; pointer-events:none;';
+      tempStage.id = 'sapPdfExportTempStage';
+      tempStage.style.cssText = 'position:fixed; top:0; left:0; width:794px; background:#ffffff; z-index:99990; margin:0; padding:0; overflow:visible; pointer-events:none; line-height:normal;';
 
       const clonePaper = paper.cloneNode(true);
       clonePaper.removeAttribute('contenteditable');
       clonePaper.classList.add('pdf-exporting-mode');
-      clonePaper.style.cssText = 'width:794px !important; min-width:794px !important; max-width:794px !important; min-height:1122px !important; height:auto !important; overflow:visible !important; margin:0 !important; transform:none !important; box-shadow:none !important; position:relative !important; left:0 !important; top:0 !important; background:#ffffff !important;';
+      clonePaper.style.cssText = 'width:794px !important; min-width:794px !important; max-width:794px !important; min-height:1120px !important; height:auto !important; overflow:visible !important; margin:0 !important; transform:none !important; box-shadow:none !important; position:relative !important; left:0 !important; top:0 !important; background:#ffffff !important;';
 
       const cloneWm = clonePaper.querySelector('#watermarkImg');
       if (cloneWm) cloneWm.style.setProperty('display', 'none', 'important');
@@ -3037,6 +3065,9 @@
 
       // Chống méo / bóp ảnh khi html2canvas chụp PDF (giữ tỷ lệ chuẩn 100% giống web)
       await chuanHoaAnhKhongMeoChoPDF(clonePaper);
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (e) {}
+      }
       await new Promise(r => setTimeout(r, 100));
 
       try {
@@ -3058,7 +3089,21 @@
             scrollX: 0,
             scrollY: 0,
             width: 794,
-            windowWidth: 794
+            windowWidth: 794,
+            onclone: function(clonedDoc) {
+              if (clonedDoc && clonedDoc.documentElement) {
+                clonedDoc.documentElement.style.setProperty('height', 'auto', 'important');
+                clonedDoc.documentElement.style.setProperty('overflow', 'visible', 'important');
+                clonedDoc.documentElement.style.setProperty('line-height', 'normal', 'important');
+              }
+              if (clonedDoc && clonedDoc.body) {
+                clonedDoc.body.style.setProperty('display', 'block', 'important');
+                clonedDoc.body.style.setProperty('height', 'auto', 'important');
+                clonedDoc.body.style.setProperty('overflow', 'visible', 'important');
+                clonedDoc.body.style.setProperty('line-height', 'normal', 'important');
+                clonedDoc.body.style.setProperty('background', '#ffffff', 'important');
+              }
+            }
           },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
         };
@@ -3104,6 +3149,7 @@
         hienToast("❌ Lỗi khi tải PDF: " + err.message);
         return null;
       } finally {
+        document.body.classList.remove('pdf-fontmetrics-fix');
         if (tempStage && tempStage.parentNode) {
           tempStage.parentNode.removeChild(tempStage);
         }
@@ -3126,7 +3172,7 @@
       const subject = document.getElementById('inEmailSubject')?.value.trim() || 'Official Quotation';
       const bodyMsg = document.getElementById('inEmailBody')?.value.trim() || '';
       const maDon = document.getElementById('inMa')?.value.trim() || 'BAO-GIA';
-      const fileName = `${maDon}.pdf`;
+      const fileName = `${maDon.replace(/[\\/:*?"<>|]+/g, '_')}.pdf`;
       const selectedApp = document.getElementById('inMailAppSelect')?.value || 'SHARE_PDF';
 
       await window.copyTextToClipboard(email);
