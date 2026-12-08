@@ -421,7 +421,7 @@
                 <label style="color:var(--sap-brand);font-weight:800;font-size:11.5px;margin-bottom:6px;display:block;">Tạo nhanh Incoterms &amp; Logistics</label>
                 <div class="row" style="gap:6px;margin-bottom:6px;">
                   <select id="selIncoterm" style="width:34%;padding:6px 8px;font-size:12px;"><option value="EXW">EXW</option><option value="FOB">FOB</option><option value="CNF">CFR</option><option value="CIF">CIF</option><option value="DDP">DDP</option></select>
-                  <input type="text" id="inPortName" placeholder="Cảng đích (VD: SHANGHAI)" style="width:66%;padding:6px 9px;font-size:12px;">
+                  <input type="text" id="inPortName" placeholder="Cảng đích (VD: SHANGHAI)" oninput="dongBoPortVaoNoteGiaCuoc(true)" style="width:66%;padding:6px 9px;font-size:12px;">
                 </div>
                 <div class="row" style="gap:6px;">
                   <input type="text" id="inLeadTime" placeholder="Lead time (VD: 7 days)" style="width:70%;padding:6px 9px;font-size:12px;">
@@ -439,13 +439,15 @@
                   <span class="preset-chip preset-cn-chip" style="display:none;" onclick="chenMauNhanh('inDieuKhoan', 'The above rates are CNF SHANGHAI, CHINA.\n以上价格为中国上海港成本加运费价 (CNF SHANGHAI)。')">+ CNF SHANGHAI (EN-中)</span>
                   <span class="preset-chip" onclick="chenMauNhanh('inDieuKhoan', 'Giao hàng trong vòng 3 ngày kể từ khi nhận cọc.')">+ Giao nhanh 3 ngày</span>
                 </div>
-                <textarea id="inDieuKhoan" rows="2" placeholder="Nhập điều kiện giao hàng (Terms)..." oninput="updatePreview()"></textarea>
+                <textarea id="inDieuKhoan" rows="2" placeholder="Nhập điều kiện giao hàng (Terms)..." oninput="dongBoPortVaoNoteGiaCuoc(false); updatePreview()"></textarea>
               </div>
 
               <!-- 2. GHI CHÚ (NOTES RIÊNG) -->
               <div class="form-group">
                 <label id="lblNotesInputTitle" style="color:var(--sap-warning);font-weight:800;">Ghi chú (NOTES)</label>
                 <div class="preset-bar">
+                  <span class="preset-chip" id="chipNoteFreightEN" onclick="chenNoteGiaGomCuocCang('EN')" title="Tự động điền tên cảng đích theo mục TERMS">+ Giá gồm cước cảng (EN)</span>
+                  <span class="preset-chip preset-cn-chip" id="chipNoteFreightCN" style="display:none;" onclick="chenNoteGiaGomCuocCang('CN')" title="Tự động điền tên cảng đích song ngữ theo mục TERMS">+ Giá gồm cước cảng (EN-中)</span>
                   <span class="preset-chip" onclick="chenMauNhanh('inNotesRieng', 'This quotation is applied for no brand name outer film.\nIn case Buyer wants to use their brand name on the outer film, the cost for private printing will be added USD80/color\n(Example: There are 4 colors on the outer film, the cost will be 4 x 80USD)')">+ Note màng in ($80/color)</span>
                   <span class="preset-chip" onclick="chenMauNhanh('inNotesRieng', 'In the event of damaged goods upon arrival verified by joint inspection, Party A and Party B agree to share the loss equally on a 50/50 basis.')">+ Chia sẻ 50/50 (EN)</span>
                   <span class="preset-chip preset-cn-chip" style="display:none;" onclick="chenMauNhanh('inNotesRieng', 'This quotation is applied for no brand name outer film. Private brand printing adds USD 80/color.\n本报价适用于无品牌外膜；如需定制客户品牌外膜，每色加收 80 美元制版印刷费。')">+ Note màng in $80 (EN-中)</span>

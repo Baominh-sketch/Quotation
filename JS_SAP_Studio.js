@@ -1269,6 +1269,7 @@
         if (incoMatch && document.getElementById('inDieuKhoan')) {
           const termStr = `The above rates are ${incoMatch[1].toUpperCase()} ${incoMatch[2].trim().toUpperCase()}.`;
           document.getElementById('inDieuKhoan').value = termStr;
+          if (typeof window.dongBoPortVaoNoteGiaCuoc === 'function') window.dongBoPortVaoNoteGiaCuoc(false);
           window.doiCheDo(window.cheDoHienTai === 'BG_CN' ? 'BG_CN' : 'BG_EN');
         }
         updatePreview();
@@ -2571,6 +2572,157 @@
       window.tuDongLuuLenCloud();
     };
 
+    const PORT_CN_MAP = {
+      'SHANGHAI': '上海港',
+      'TIANJIN': '天津港',
+      'XINGANG': '天津新港',
+      'TIANJIN XINGANG': '天津新港',
+      'QINGDAO': '青岛港',
+      'NINGBO': '宁波港',
+      'XIAMEN': '厦门港',
+      'SHENZHEN': '深圳港',
+      'SHEKOU': '蛇口港',
+      'YANTIAN': '盐田港',
+      'CHIWAN': '赤湾港',
+      'GUANGZHOU': '广州港',
+      'NANSHA': '南沙港',
+      'HUANGPU': '黄埔港',
+      'DALIAN': '大连港',
+      'QINZHOU': '钦州港',
+      'FANGCHENGGANG': '防城港',
+      'ZHANJIANG': '湛江港',
+      'HAIKOU': '海口港',
+      'FUZHOU': '福州港',
+      'LIANYUNGANG': '连云港',
+      'YANTAI': '烟台港',
+      'RIZHAO': '日照港',
+      'NANJING': '南京港',
+      'WUHAN': '武汉港',
+      'CHONGQING': '重庆港',
+      'HONG KONG': '香港港',
+      'HONGKONG': '香港港',
+      'KAOHSIUNG': '高雄港',
+      'KEELUNG': '基隆港',
+      'TAICHUNG': '台中港',
+      'SINGAPORE': '新加坡港',
+      'PORT KLANG': '巴生港',
+      'BUSAN': '釜山港',
+      'INCHEON': '仁川港',
+      'TOKYO': '东京港',
+      'YOKOHAMA': '横滨港',
+      'OSAKA': '大阪港',
+      'KOBE': '神户港',
+      'BANGKOK': '曼谷港',
+      'LAEM CHABANG': '林查班港',
+      'JAKARTA': '雅加达港',
+      'MANILA': '马尼拉港'
+    };
+
+    function chuanHoaTenCangDich(rawPort) {
+      let clean = String(rawPort || '')
+        .replace(/[\r\n]+/g, ' ')
+        .replace(/\s*\([^)]*\)/g, '')
+        .split(',')[0]
+        .replace(/[.;:!?]+$/g, '')
+        .trim();
+      clean = clean.replace(/\s+(?:SEA\s*)?PORT$/i, '').trim();
+      if (!clean) return null;
+
+      const upper = clean.toUpperCase().replace(/\s+/g, ' ');
+      const portEn = upper
+        .toLowerCase()
+        .replace(/(?:^|[\s.\-])([a-z])/g, (m, c) => m.slice(0, -1) + c.toUpperCase());
+      const portCn = PORT_CN_MAP[upper] || `${upper} 港`;
+      return { upper, portEn, portCn };
+    }
+
+    function layThongTinCangDichTuTerms() {
+      const termsTxt = document.getElementById('inDieuKhoan')?.value || '';
+      const portInputTxt = document.getElementById('inPortName')?.value || '';
+      const originSet = new Set(['HO CHI MINH CITY', 'HO CHI MINH', 'HCMC', 'CAT LAI', 'SAI GON', 'SAIGON', 'VIET NAM', 'VIETNAM']);
+
+      // 1. Ưu tiên bóc tách cảng đích từ mục TERMS (#inDieuKhoan)
+      const incoRegex = /\b(CNF|CFR|CIF|CIP|CPT|DAP|DPU|DDP|FCA|FOB|EXW)[ \t]*:?[ \t]*([A-Za-z][A-Za-z \t.\-]{0,38})/gi;
+      let match;
+      let foundFromTerms = null;
+      while ((match = incoRegex.exec(termsTxt)) !== null) {
+        const inco = match[1].toUpperCase();
+        const parsed = chuanHoaTenCangDich(match[2]);
+        if (!parsed) continue;
+        if ((inco === 'FOB' || inco === 'EXW' || inco === 'FCA') && originSet.has(parsed.upper)) {
+          continue; // Cảng xuất tại VN, chưa phải cảng đích tính cước biển
+        }
+        foundFromTerms = parsed;
+      }
+      if (foundFromTerms) return foundFromTerms;
+
+      // 2. Dự phòng lấy từ ô Cảng đích (#inPortName) trên khung tạo nhanh Incoterms
+      const parsedFromInput = chuanHoaTenCangDich(portInputTxt);
+      if (parsedFromInput && !originSet.has(parsedFromInput.upper)) {
+        return parsedFromInput;
+      }
+
+      return { upper: '', portEn: '.....', portCn: '.....港' };
+    }
+
+    window.dongBoPortVaoNoteGiaCuoc = function(goiUpdatePreview = true) {
+      const notesEl = document.getElementById('inNotesRieng');
+      if (!notesEl || !notesEl.value) return;
+
+      const { portEn, portCn } = layThongTinCangDichTuTerms();
+      const enPattern = /(Price includes cartons, labels, straws, trucking & export customs clearance at (?:Ho Chi Minh City|HCMC) port, and freight to )([^\r\n]+?)( Port\.)/gi;
+      const cnPattern = /(价格已包含纸箱、标签、吸管、至胡志明港的内陆运费、胡志明港出口报关费以及至)([^\r\n]+?)(的海运费。)/g;
+
+      let nextVal = notesEl.value;
+      let changed = false;
+
+      if (enPattern.test(nextVal)) {
+        nextVal = nextVal.replace(enPattern, `$1${portEn}$3`);
+        changed = true;
+      }
+      if (cnPattern.test(nextVal)) {
+        nextVal = nextVal.replace(cnPattern, `$1${portCn}$3`);
+        changed = true;
+      }
+
+      if (changed && nextVal !== notesEl.value) {
+        notesEl.value = nextVal;
+        if (goiUpdatePreview) updatePreview();
+      }
+    };
+
+    window.chenNoteGiaGomCuocCang = function(langMode) {
+      const notesEl = document.getElementById('inNotesRieng');
+      if (!notesEl) return;
+
+      duLieuDaThayDoiBoiNguoiDung = true;
+      window.currentActiveFieldId = 'inNotesRieng';
+      window.currentActiveFieldLabel = FIELD_LABELS_VI.inNotesRieng || 'Ghi chú (NOTES)';
+
+      const isCN = (langMode === 'CN') || (!langMode && window.cheDoHienTai === 'BG_CN');
+      const { portEn, portCn } = layThongTinCangDichTuTerms();
+      const lineEn = `Price includes cartons, labels, straws, trucking & export customs clearance at Ho Chi Minh City port, and freight to ${portEn} Port.`;
+      const lineCn = `价格已包含纸箱、标签、吸管、至胡志明港的内陆运费、胡志明港出口报关费以及至${portCn}的海运费。`;
+      const fullBlock = isCN ? `${lineEn}\n${lineCn}` : lineEn;
+
+      const enRegex = /Price includes cartons, labels, straws, trucking & export customs clearance at (?:Ho Chi Minh City|HCMC) port, and freight to [^\r\n]+? Port\./i;
+      const cnRegex = /\n?价格已包含纸箱、标签、吸管、至胡志明港的内陆运费、胡志明港出口报关费以及至[^\r\n]+?的海运费。/;
+
+      let cur = notesEl.value.trim();
+      if (enRegex.test(cur)) {
+        cur = cur.replace(cnRegex, '').replace(enRegex, fullBlock);
+        notesEl.value = cur;
+      } else {
+        notesEl.value = cur ? `${cur}\n${fullBlock}` : fullBlock;
+      }
+
+      notesEl.dispatchEvent(new Event('input', { bubbles: true }));
+      updatePreview();
+      hienToast(portEn === '.....'
+        ? "📌 Đã chèn Note cước cảng (Tên cảng sẽ tự nhảy ngay khi bạn chọn Port ở TERMS)!"
+        : `🚢 Đã chèn Note giá gồm cước đi cảng ${portEn} Port!`);
+    };
+
     window.chenIncotermThongMinh = function() {
       duLieuDaThayDoiBoiNguoiDung = true;
       const inc = document.getElementById('selIncoterm')?.value || 'FOB';
@@ -2588,6 +2740,7 @@
       const area = document.getElementById('inDieuKhoan');
       if (area) {
         area.value = area.value ? (area.value + '\n' + line) : line;
+        window.dongBoPortVaoNoteGiaCuoc(false);
         updatePreview();
       }
     };
@@ -4087,6 +4240,9 @@
         window.currentActiveFieldId = elementId;
         window.currentActiveFieldLabel = FIELD_LABELS_VI[elementId] || '';
         el.value = text;
+        if (elementId === 'inDieuKhoan' && typeof window.dongBoPortVaoNoteGiaCuoc === 'function') {
+          window.dongBoPortVaoNoteGiaCuoc(false);
+        }
         el.dispatchEvent(new Event('input', { bubbles: true }));
         updatePreview();
       }
