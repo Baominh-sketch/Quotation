@@ -575,7 +575,10 @@
         setIfNotFocused('inEnNote', d.enNote ?? '');
         setIfNotFocused('inPaymentTerm', d.paymentTerm ?? '');
         setIfNotFocused('inBankInfo', d.bankInfo ?? '');
-        if (d.currency) setIfNotFocused('inCurrency', d.currency);
+        if (d.currency) {
+          setIfNotFocused('inCurrency', d.currency);
+          window.lastSelectedCurrency = d.currency;
+        }
         if (d.volumeType) setIfNotFocused('inVolumeType', d.volumeType);
         setIfNotFocused('inEmailKhach', d.emailKhach ?? '');
         setIfNotFocused('inThongTinLienHeMail', d.thongTinLienHeMail ?? '');
@@ -1096,39 +1099,9 @@
     };
 
     window.jouleQuyDoiTienTeGioHang = function(direction) {
-      if (!window.gioHang || window.gioHang.length === 0) {
-        jouleAppendMsg("⚠️ Giỏ hàng đang trống! Hãy thêm sản phẩm trước khi quy đổi tiền tệ.");
-        return;
-      }
-      duLieuDaThayDoiBoiNguoiDung = true;
-      const rates = window.currentExchangeRates || { USD: 25809, CNY: 3889, EUR: 28531, GBP: 34481 };
-      const usdRate = Number(rates.USD) || 25809;
-      const cnyRate = Number(rates.CNY) || 3889;
-
-      if (direction === 'VND_TO_USD') {
-        window.gioHang.forEach(item => {
-          if (item.gia > 500) item.gia = Number((item.gia / usdRate).toFixed(2));
-        });
-        if (document.getElementById('inCurrency')) document.getElementById('inCurrency').value = 'USD';
-        window.doiCheDo(window.cheDoHienTai === 'BG_CN' ? 'BG_CN' : 'BG_EN');
-        jouleAppendMsg(`✅ Đã quy đổi toàn bộ đơn giá từ <b>VNĐ ➔ USD</b> theo tỷ giá <b>1 USD = ${usdRate.toLocaleString('vi-VN')} đ</b>!`);
-      } else if (direction === 'USD_TO_VND') {
-        window.gioHang.forEach(item => {
-          if (item.gia < 5000) item.gia = Math.round(item.gia * usdRate);
-        });
-        if (document.getElementById('inCurrency')) document.getElementById('inCurrency').value = 'VND';
-        window.doiCheDo('BG_VN');
-        jouleAppendMsg(`✅ Đã quy đổi toàn bộ đơn giá từ <b>USD ➔ VNĐ</b> theo tỷ giá <b>1 USD = ${usdRate.toLocaleString('vi-VN')} đ</b>!`);
-      } else if (direction === 'VND_TO_CNY') {
-        window.gioHang.forEach(item => {
-          if (item.gia > 500) item.gia = Number((item.gia / cnyRate).toFixed(2));
-        });
-        if (document.getElementById('inCurrency')) document.getElementById('inCurrency').value = 'CNY';
-        window.doiCheDo(window.cheDoHienTai === 'BG_EN' ? 'BG_EN' : 'BG_CN');
-        jouleAppendMsg(`✅ Đã quy đổi toàn bộ đơn giá sang <b>Nhân dân tệ (CNY)</b> theo tỷ giá <b>1 CNY = ${cnyRate.toLocaleString('vi-VN')} đ</b>!`);
-      }
-      renderTable();
-      updatePreview();
+      const parts = String(direction || '').split('_TO_');
+      if (parts.length !== 2) return;
+      window.quyDoiTienTeDonHang(parts[0], parts[1], true);
     };
 
     window.jouleCongCuocVaoDonGia = function() {
@@ -1164,13 +1137,19 @@
 
       if (cmd === 'INSERT_RATE_NOTE') {
         const r = window.currentExchangeRates || {};
-        const bankName = DANH_SACH_NGAN_HANG_VN?.[window.currentBankCode]?.name || 'Vietcombank';
-        const noteLine = `Tỷ giá tham chiếu (${bankName} - ${new Date().toLocaleDateString('vi-VN')}): 1 USD = ${Math.round(r.USD || 25800).toLocaleString('vi-VN')} VNĐ | 1 CNY = ${Math.round(r.CNY || 3889).toLocaleString('vi-VN')} VNĐ.`;
+        const bankInfo = DANH_SACH_NGAN_HANG_VN?.[window.currentBankCode] || { shortName: 'Vietcombank', name: 'Vietcombank (VCB)' };
+        const rateTypeMap = { sell: 'Bán ra', transfer: 'Mua CK', buy: 'Mua CK', cash: 'Mua TM' };
+        const rateColName = rateTypeMap[window.currentRateType] || 'Bán ra';
+        const fmtRate = (v) => (typeof dinhDangSoTyGiaVN === 'function') ? dinhDangSoTyGiaVN(v) : Math.round(v || 0).toLocaleString('vi-VN');
+        const dateStr = new Date().toLocaleDateString('vi-VN');
+        const noteLine = (window.cheDoHienTai === 'BG_CN')
+          ? `Reference Exchange Rate (${bankInfo.shortName} - ${rateColName} - ${dateStr}): 1 USD = ${fmtRate(r.USD)} VND | 1 CNY = ${fmtRate(r.CNY)} VND.\n参考汇率（越南${bankInfo.shortName}银行 - ${dateStr}）：1 USD = ${fmtRate(r.USD)} VND | 1 CNY = ${fmtRate(r.CNY)} VND。`
+          : `Tỷ giá tham chiếu (${bankInfo.shortName} - ${rateColName} - ${dateStr}): 1 USD = ${fmtRate(r.USD)} VNĐ | 1 CNY = ${fmtRate(r.CNY)} VNĐ.`;
         if (dkEl) {
           dkEl.value = dkEl.value ? (dkEl.value + '\n' + noteLine) : noteLine;
           updatePreview();
         }
-        jouleAppendMsg(`📌 Đã chèn dòng tỷ giá tham chiếu của <b>${bankName}</b> vào mục Điều khoản & Ghi chú trên tờ A4!`);
+        jouleAppendMsg(`📌 Đã chèn dòng tỷ giá thực tế của <b>${bankInfo.shortName} (${rateColName})</b> vào mục Điều khoản trên tờ A4!`);
       } else if (cmd === 'CLAUSE_50_50') {
         const isCN = (window.cheDoHienTai === 'BG_CN');
         const isEN = (window.cheDoHienTai === 'BG_EN');
@@ -3004,7 +2983,10 @@
       if (document.getElementById('inEnNote')) document.getElementById('inEnNote').value = d.enNote || '';
       if (document.getElementById('inPaymentTerm')) document.getElementById('inPaymentTerm').value = d.paymentTerm || '';
       if (document.getElementById('inBankInfo')) document.getElementById('inBankInfo').value = d.bankInfo || '';
-      if (document.getElementById('inCurrency') && d.currency) document.getElementById('inCurrency').value = d.currency;
+      if (document.getElementById('inCurrency') && d.currency) {
+        document.getElementById('inCurrency').value = d.currency;
+        window.lastSelectedCurrency = d.currency;
+      }
       if (document.getElementById('inVolumeType') && d.volumeType) document.getElementById('inVolumeType').value = d.volumeType;
       if (document.getElementById('inEmailKhach')) document.getElementById('inEmailKhach').value = d.emailKhach || '';
       if (document.getElementById('inThongTinLienHeMail')) document.getElementById('inThongTinLienHeMail').value = d.thongTinLienHeMail || '';
@@ -4273,20 +4255,67 @@
     }
 
     // =====================================================
-    // 8. TỶ GIÁ NGÂN HÀNG VIỆT NAM TỰ ĐỘNG THEO NGÀY
+    // 8. TỶ GIÁ THỰC TẾ BIG4 VIỆT NAM (VCB, BIDV, VIETINBANK, AGRIBANK) + TECHCOMBANK
     // =====================================================
-    window.currentExchangeRates = { USD: 25990, CNY: 3890, EUR: 29625, GBP: 35185, VND: 1 };
+    window.currentExchangeRates = { USD: 26230, CNY: 3966.01, EUR: 29016.70, GBP: 34520, VND: 1 };
     window.exchangeRatesUpdateDate = '';
-    window.currentBankCode = 'vietcombank';
-    window.currentRateType = 'sell';
+    window.currentBankCode = localStorage.getItem('argon_pref_bank_code') || 'vietcombank';
+    window.currentRateType = localStorage.getItem('argon_pref_rate_type') || 'sell';
+    if (window.currentRateType === 'buy') window.currentRateType = 'transfer';
     window.allBanksDailyRates = {};
+    window.lastRateSourceLabel = 'Đang đồng bộ...';
+    window.lastSelectedCurrency = 'USD';
 
     const DANH_SACH_NGAN_HANG_VN = {
-      vietcombank: { name: 'Vietcombank (VCB)', slug: 'vietcombank', spread: 1.000 },
-      techcombank: { name: 'Techcombank (TCB)', slug: 'techcombank', spread: 1.0005 },
-      bidv:        { name: 'BIDV',              slug: 'bidv',        spread: 0.9998 },
-      vietinbank:  { name: 'VietinBank (CTG)',  slug: 'vietinbank',  spread: 0.9996 },
-      agribank:    { name: 'Agribank',          slug: 'agribank',    spread: 0.9995 }
+      vietcombank: { name: 'Vietcombank (VCB) — Big4', shortName: 'Vietcombank', slug: 'vietcombank', vapi: 'vcb' },
+      bidv:        { name: 'BIDV — Big4',              shortName: 'BIDV',        slug: 'bidv',        vapi: 'bid' },
+      vietinbank:  { name: 'VietinBank (CTG) — Big4',  shortName: 'VietinBank',  slug: 'vietinbank',  vapi: 'ctg' },
+      agribank:    { name: 'Agribank — Big4',          shortName: 'Agribank',    slug: 'agribank',    vapi: ''    },
+      techcombank: { name: 'Techcombank (TCB)',        shortName: 'Techcombank', slug: 'techcombank', vapi: 'tcb' }
+    };
+
+    if (!DANH_SACH_NGAN_HANG_VN[window.currentBankCode]) {
+      window.currentBankCode = 'vietcombank';
+    }
+
+    const BIEN_DO_TY_GIA_HOP_LE = {
+      USD: { min: 22000, max: 32000 },
+      CNY: { min: 2800,  max: 5200  },
+      EUR: { min: 24000, max: 36000 },
+      GBP: { min: 28000, max: 43000 }
+    };
+
+    const TY_GIA_NIEM_YET_DU_PHONG = {
+      vietcombank: {
+        USD: { cash: 25820,   transfer: 25850,   sell: 26230   },
+        CNY: { cash: 3804.45, transfer: 3842.88, sell: 3966.01 },
+        EUR: { cash: 27563.13, transfer: 27841.54, sell: 29016.70 },
+        GBP: { cash: 33080,   transfer: 33415,   sell: 34495   }
+      },
+      bidv: {
+        USD: { cash: 25808, transfer: 25808, sell: 26188 },
+        CNY: { cash: 0,     transfer: 3824,  sell: 3971, noCash: true },
+        EUR: { cash: 27620, transfer: 27835, sell: 29010 },
+        GBP: { cash: 33090, transfer: 33380, sell: 34460 }
+      },
+      vietinbank: {
+        USD: { cash: 25650, transfer: 25650, sell: 26190 },
+        CNY: { cash: 0,     transfer: 3817,  sell: 3967, noCash: true },
+        EUR: { cash: 27610, transfer: 27825, sell: 29020 },
+        GBP: { cash: 33060, transfer: 33390, sell: 34470 }
+      },
+      agribank: {
+        USD: { cash: 25790, transfer: 25820, sell: 26200 },
+        CNY: { cash: 3804.45, transfer: 3842.88, sell: 3966.01, refBank: 'VCB' },
+        EUR: { cash: 27672, transfer: 27811, sell: 29045 },
+        GBP: { cash: 33115, transfer: 33290, sell: 34380 }
+      },
+      techcombank: {
+        USD: { cash: 25811, transfer: 25825, sell: 26200 },
+        CNY: { cash: 0,     transfer: 3855,  sell: 3980, noCash: true },
+        EUR: { cash: 27607, transfer: 27820, sell: 28906 },
+        GBP: { cash: 33030, transfer: 33416, sell: 34358 }
+      }
     };
 
     function layMaNgayHomNay() {
@@ -4294,197 +4323,575 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
 
-    function docSoTyGiaVN(str) {
-      if (!str || str === '-') return 0;
-      const clean = String(str).trim().replace(/[^\d.,]/g, '');
-      if (!clean) return 0;
-      let normalized = clean;
-      if (clean.includes('.') && clean.includes(',')) {
-        normalized = clean.replace(/\./g, '').replace(',', '.');
-      } else if (clean.includes(',')) {
-        const parts = clean.split(',');
-        normalized = (parts[parts.length - 1].length === 3) ? clean.replace(/,/g, '') : clean.replace(',', '.');
-      } else if (clean.includes('.')) {
-        const parts = clean.split('.');
-        normalized = (parts[parts.length - 1].length === 3) ? clean.replace(/\./g, '') : clean;
-      }
-      const val = parseFloat(normalized);
-      return isNaN(val) ? 0 : val;
+    function dinhDangSoTyGiaVN(num) {
+      const n = Number(num) || 0;
+      const hasDec = Math.abs(n - Math.round(n)) >= 0.005;
+      return n.toLocaleString('vi-VN', {
+        minimumFractionDigits: hasDec ? 2 : 0,
+        maximumFractionDigits: 2
+      });
     }
 
-    async function fetchQuaCorsProxy(targetUrl) {
-      const proxies = [
-        (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}&t=${Date.now()}`,
-        (u) => `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(u)}`,
-        (u) => `https://corsproxy.io/?url=${encodeURIComponent(u)}`
-      ];
+    function kiemTraTyGiaHopLe(code, val) {
+      const range = BIEN_DO_TY_GIA_HOP_LE[code];
+      if (!range) return val > 0;
+      return typeof val === 'number' && !isNaN(val) && val >= range.min && val <= range.max;
+    }
 
-      for (const buildUrl of proxies) {
+    // Đọc chuẩn xác 100% cả định dạng quốc tế (25,850.00) lẫn định dạng VN (25.850,00 / 25.850)
+    function docSoTyGiaVN(str) {
+      if (str === null || str === undefined) return 0;
+      if (typeof str === 'number') return isNaN(str) ? 0 : Math.round(str * 100) / 100;
+      const raw = String(str).trim();
+      if (!raw || raw === '-' || raw === '—' || raw === '---' || /N\/A/i.test(raw)) return 0;
+
+      const tokenMatch = raw.match(/\d[\d.,]*/);
+      if (!tokenMatch) return 0;
+      const clean = tokenMatch[0].replace(/[.,]+$/, '');
+      if (!clean) return 0;
+
+      let normalized = clean;
+      const hasDot = clean.includes('.');
+      const hasComma = clean.includes(',');
+
+      if (hasDot && hasComma) {
+        if (clean.lastIndexOf('.') > clean.lastIndexOf(',')) {
+          // Định dạng chuẩn Anh/Mỹ: 25,850.00 hoặc 3,842.88
+          normalized = clean.replace(/,/g, '');
+        } else {
+          // Định dạng chuẩn Việt/Âu: 25.850,00 hoặc 3.842,88
+          normalized = clean.replace(/\./g, '').replace(',', '.');
+        }
+      } else if (hasComma) {
+        if (/^\d{1,3}(,\d{3})+$/.test(clean)) {
+          normalized = clean.replace(/,/g, '');
+        } else {
+          normalized = clean.replace(',', '.');
+        }
+      } else if (hasDot) {
+        // Với USD/EUR/GBP/CNY quy ra VNĐ (luôn > 2.500 đ), cụm kiểu 25.850 hoặc 3.855 là dấu chấm hàng nghìn
+        if (/^\d{1,2}\.\d{3}$/.test(clean) || /^\d{1,3}(\.\d{3}){2,}$/.test(clean)) {
+          normalized = clean.replace(/\./g, '');
+        } else {
+          normalized = clean;
+        }
+      }
+
+      const val = parseFloat(normalized);
+      return isNaN(val) ? 0 : Math.round(val * 100) / 100;
+    }
+
+    function chuanHoaDoiTuongTyGia(entry, code) {
+      const cash = kiemTraTyGiaHopLe(code, entry?.cash) ? entry.cash : 0;
+      const transfer = kiemTraTyGiaHopLe(code, entry?.transfer) ? entry.transfer : (kiemTraTyGiaHopLe(code, entry?.buy) ? entry.buy : cash);
+      const sell = kiemTraTyGiaHopLe(code, entry?.sell) ? entry.sell : transfer;
+      return {
+        cash: cash || transfer,
+        rawCash: cash,
+        noCash: cash === 0 && transfer > 0,
+        transfer: transfer || sell,
+        buy: transfer || cash || sell,
+        sell: sell,
+        refBank: entry?.refBank || ''
+      };
+    }
+
+    // Nguồn 1: VNAppMob Open Banking API v2 (CORS trực tiếp cho VCB, BIDV, VietinBank, Techcombank)
+    async function layTokenVnAppMob(forceNew = false) {
+      const storageKey = 'argon_vnappmob_jwt_v2';
+      if (!forceNew) {
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 5500);
-          const res = await fetch(buildUrl(targetUrl), { signal: controller.signal });
-          clearTimeout(timer);
-          if (res.ok) {
-            const text = await res.text();
-            if (text && text.length > 200) return text;
+          const saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+          if (saved && saved.token && saved.expMs > Date.now()) {
+            return saved.token;
           }
         } catch (e) {}
       }
-      throw new Error("Tất cả CORS Proxy đều phản hồi chậm.");
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch('https://vapi.vnappmob.com/api/request_api_key?scope=exchange_rate', {
+        signal: controller.signal
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('Không lấy được key VNAppMob');
+      const data = await res.json();
+      const token = data?.results;
+      if (!token || typeof token !== 'string') throw new Error('Key VNAppMob rỗng');
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({
+          token,
+          expMs: Date.now() + 12 * 24 * 3600 * 1000
+        }));
+      } catch (e) {}
+      return token;
     }
 
-    function bocTachBangWebGia(htmlText) {
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlText, 'text/html');
-      const rows = doc.querySelectorAll('table tr');
-      const kq = {
-        USD: { buy: 0, sell: 0 },
-        CNY: { buy: 0, sell: 0 },
-        EUR: { buy: 0, sell: 0 },
-        GBP: { buy: 0, sell: 0 }
-      };
+    async function layTyGiaTuVnAppMob(vapiCode, retryAuth = true) {
+      if (!vapiCode) return null;
+      const token = await layTokenVnAppMob(false);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(`https://vapi.vnappmob.com/api/v2/exchange_rate/${vapiCode}`, {
+        headers: {
+          'Accept': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        signal: controller.signal
+      });
+      clearTimeout(timer);
 
-      const minValid = { USD: 20000, CNY: 2500, EUR: 22000, GBP: 26000 };
+      if ((res.status === 401 || res.status === 403) && retryAuth) {
+        await layTokenVnAppMob(true);
+        return layTyGiaTuVnAppMob(vapiCode, false);
+      }
+      if (!res.ok) throw new Error(`VNAppMob HTTP ${res.status}`);
 
-      rows.forEach(tr => {
-        const cells = Array.from(tr.querySelectorAll('td, th')).map(c => c.textContent.trim());
-        if (cells.length < 3) return;
-        const firstCol = cells[0].toUpperCase();
+      const json = await res.json();
+      const list = Array.isArray(json?.results) ? json.results : [];
+      if (list.length === 0) return null;
 
+      const kq = {};
+      list.forEach(row => {
+        const rawCur = String(row.currency || '').trim().toUpperCase();
         ['USD', 'CNY', 'EUR', 'GBP'].forEach(code => {
-          if (firstCol === code || firstCol.startsWith(code + ' ') || firstCol.startsWith(code + '(')) {
-            const nums = cells.slice(1).map(docSoTyGiaVN).filter(n => n >= minValid[code]);
-            if (nums.length > 0) {
-              const sellRate = Math.max(...nums);
-              const buyRate = nums.length > 1 ? nums[Math.min(1, nums.length - 2)] : nums[0];
-              if (sellRate > kq[code].sell) {
-                kq[code] = { buy: Math.round(buyRate), sell: Math.round(sellRate) };
-              }
+          if (rawCur === code || rawCur.startsWith(code + ' ') || rawCur.startsWith(code + '(') || rawCur.startsWith(code + '_')) {
+            const cash = docSoTyGiaVN(row.buy_cash);
+            const transfer = docSoTyGiaVN(row.buy_transfer ?? row.buy);
+            const sell = docSoTyGiaVN(row.sell);
+            if (!kiemTraTyGiaHopLe(code, sell)) return;
+            // Ưu tiên mệnh giá chuẩn lớn nhất (VD: USD 50-100 luôn cao hơn USD 1-2)
+            if (!kq[code] || sell > kq[code].sell || (sell === kq[code].sell && transfer > kq[code].transfer)) {
+              kq[code] = chuanHoaDoiTuongTyGia({ cash, transfer, sell }, code);
             }
           }
         });
       });
 
-      if (kq.USD.sell > 20000 && kq.EUR.sell > 22000) return kq;
+      if (kq.USD?.sell && kq.EUR?.sell) return kq;
       return null;
     }
 
-    async function layTyGiaBienDongDuPhong(bankKey) {
-      const res = await fetch(`https://open.er-api.com/v6/latest/USD?t=${Date.now()}`);
-      const data = await res.json();
-      const r = data?.rates || {};
-      const spread = DANH_SACH_NGAN_HANG_VN[bankKey]?.spread || 1.0;
-
-      const vndBase = (r.VND || 25600) * 1.0145 * spread;
-      const cnySell = r.CNY ? (vndBase / r.CNY) * 1.012 : 3890;
-      const eurSell = r.EUR ? (vndBase / r.EUR) * 1.015 : 29625;
-      const gbpSell = r.GBP ? (vndBase / r.GBP) * 1.015 : 35185;
-
-      return {
-        USD: { buy: Math.round(vndBase - 380), sell: Math.round(vndBase) },
-        CNY: { buy: Math.round(cnySell - 85),  sell: Math.round(cnySell) },
-        EUR: { buy: Math.round(eurSell - 1150), sell: Math.round(eurSell) },
-        GBP: { buy: Math.round(gbpSell - 1100), sell: Math.round(gbpSell) }
+    // Nguồn 2: Đua song song nhiều cổng CORS Proxy tốc độ cao cho WebGia & API Vietcombank chính thức
+    async function fetchQuaCorsProxy(targetUrl) {
+      const fetchOne = async (proxyUrl, isJsonWrapper = false) => {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
+        try {
+          const res = await fetch(proxyUrl, { signal: controller.signal });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          if (isJsonWrapper) {
+            const j = await res.json();
+            if (j && typeof j.contents === 'string' && j.contents.length > 180) return j.contents;
+            throw new Error('Empty JSON contents');
+          }
+          const txt = await res.text();
+          if (txt && txt.length > 180) return txt;
+          throw new Error('Response too short');
+        } finally {
+          clearTimeout(timer);
+        }
       };
+
+      const jobs = [
+        fetchOne(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}&_=${Date.now()}`, true),
+        fetchOne(`https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(targetUrl)}`, false),
+        fetchOne(`https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}&_=${Date.now()}`, false)
+      ];
+
+      if (typeof Promise.any === 'function') {
+        return await Promise.any(jobs);
+      }
+      for (const job of jobs) {
+        try { return await job; } catch (e) {}
+      }
+      throw new Error('Các cổng đồng bộ tỷ giá đang bận');
     }
 
-    window.taiTyGiaNgoaiTeClient = async function(forceRefresh = false) {
-      const bankKey = window.currentBankCode || 'vietcombank';
-      const bankInfo = DANH_SACH_NGAN_HANG_VN[bankKey];
-      const todayKey = layMaNgayHomNay();
-      const cacheKey = `argon_rates_${bankKey}_${todayKey}`;
+    // Bóc tách trực tiếp API JSON chính thức của Vietcombank
+    async function layTyGiaTrucTiepVietcombankJson(todayKey) {
+      const vcbApiUrl = `https://www.vietcombank.com.vn/api/exchangerates?date=${todayKey}`;
+      let rawText = '';
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 3500);
+        const directRes = await fetch(vcbApiUrl, { signal: ctrl.signal });
+        clearTimeout(t);
+        if (directRes.ok) rawText = await directRes.text();
+      } catch (e) {}
 
-      const statusEl = document.getElementById('lblRateSyncStatus');
-      if (statusEl) statusEl.innerText = '⏳ Đang đồng bộ tỷ giá hôm nay...';
+      if (!rawText) {
+        rawText = await fetchQuaCorsProxy(vcbApiUrl);
+      }
+      const data = JSON.parse(rawText);
+      const arr = Array.isArray(data?.Data) ? data.Data : [];
+      if (arr.length === 0) return null;
 
-      let bankRates = null;
-      let sourceLabel = 'WebGia Live';
-
-      if (!forceRefresh) {
-        try {
-          const cached = localStorage.getItem(cacheKey);
-          if (cached) {
-            const parsed = JSON.parse(cached);
-            if (parsed && parsed.USD?.sell > 20000) {
-              bankRates = parsed;
-              sourceLabel = 'Đã đồng bộ hôm nay';
-            }
+      const kq = {};
+      arr.forEach(item => {
+        const code = String(item.currencyCode || '').trim().toUpperCase();
+        if (['USD', 'CNY', 'EUR', 'GBP'].includes(code)) {
+          const cash = docSoTyGiaVN(item.cash);
+          const transfer = docSoTyGiaVN(item.transfer);
+          const sell = docSoTyGiaVN(item.sell);
+          if (kiemTraTyGiaHopLe(code, sell)) {
+            kq[code] = chuanHoaDoiTuongTyGia({ cash, transfer, sell }, code);
           }
+        }
+      });
+
+      if (kq.USD?.sell && kq.EUR?.sell) return kq;
+      return null;
+    }
+
+    // Bóc tách bảng HTML niêm yết của từng ngân hàng trên WebGia (Hỗ trợ đủ 3 hoặc 4 cột Mua TM / Mua CK / Bán)
+    function bocTachBangWebGia(htmlText) {
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlText, 'text/html');
+      const rows = doc.querySelectorAll('table tr');
+      const kq = {};
+
+      rows.forEach(tr => {
+        const cells = Array.from(tr.querySelectorAll('td, th')).map(c => c.textContent.replace(/\s+/g, ' ').trim());
+        if (cells.length < 3) return;
+        const headText = (cells[0] + ' ' + (cells[1] || '')).toUpperCase();
+
+        ['USD', 'CNY', 'EUR', 'GBP'].forEach(code => {
+          const c0 = cells[0].toUpperCase();
+          const isMatch =
+            c0 === code ||
+            c0.startsWith(code + ' ') ||
+            c0.startsWith(code + '(') ||
+            c0.startsWith(code + ',') ||
+            (c0.length <= 16 && new RegExp(`\\b${code}\\b`).test(headText) && !/USDT|USDC/.test(headText));
+          if (!isMatch) return;
+
+          const validNums = cells.map(docSoTyGiaVN).filter(n => kiemTraTyGiaHopLe(code, n));
+          if (validNums.length < 2) return;
+
+          let cash = 0, transfer = 0, sell = 0;
+          if (validNums.length >= 4) {
+            // Bảng 4 cột: Mua TM | Mua CK | Bán TM | Bán CK (như Techcombank, VietinBank)
+            cash = validNums[0];
+            transfer = validNums[1];
+            sell = Math.max(validNums[2], validNums[3]);
+          } else if (validNums.length === 3) {
+            // Bảng 3 cột chuẩn: Mua TM | Mua CK | Bán ra
+            cash = validNums[0];
+            transfer = validNums[1];
+            sell = validNums[2];
+          } else {
+            // Bảng 2 số (Ngân hàng không mua tiền mặt đồng này, ví dụ CNY tại BIDV/TCB/CTG: '-' | Mua CK | Bán ra)
+            cash = 0;
+            transfer = Math.min(validNums[0], validNums[1]);
+            sell = Math.max(validNums[0], validNums[1]);
+          }
+
+          if (!kq[code] || sell > kq[code].sell || (sell === kq[code].sell && transfer > kq[code].transfer)) {
+            kq[code] = chuanHoaDoiTuongTyGia({ cash, transfer, sell }, code);
+          }
+        });
+      });
+
+      if (kq.USD?.sell && kq.EUR?.sell) return kq;
+      return null;
+    }
+
+    async function taiTyGiaThucTeMotBank(bankKey, todayKey) {
+      const bankInfo = DANH_SACH_NGAN_HANG_VN[bankKey] || DANH_SACH_NGAN_HANG_VN.vietcombank;
+      let parsed = null;
+      let label = '';
+
+      // 1. Ưu tiên nguồn API JSON trực tiếp
+      if (bankKey === 'vietcombank') {
+        try {
+          parsed = await layTyGiaTrucTiepVietcombankJson(todayKey);
+          if (parsed) label = 'VCB Chính thức';
         } catch (e) {}
       }
 
-      if (!bankRates) {
+      // 2. Nguồn VNAppMob Open Banking API v2 (VCB, BIDV, VietinBank, Techcombank)
+      if (!parsed && bankInfo.vapi) {
         try {
-          if (typeof db !== 'undefined') {
-            const snap = await db.collection("DM_TyGia").doc(`VN_${bankKey}`).get();
-            if (snap.exists && snap.data()?.date === todayKey && snap.data()?.rates) {
-              bankRates = snap.data().rates;
-              sourceLabel = 'Cloud Hôm nay';
-              try { localStorage.setItem(cacheKey, JSON.stringify(bankRates)); } catch (e) {}
-            }
-          }
+          parsed = await layTyGiaTuVnAppMob(bankInfo.vapi);
+          if (parsed) label = `${bankInfo.shortName} Thực tế`;
         } catch (e) {}
       }
 
-      if (!bankRates) {
+      // 3. Nguồn bảng niêm yết WebGia của từng ngân hàng (Nguồn chính cho Agribank & dự phòng tức thời)
+      if (!parsed) {
         try {
           const url = `https://webgia.com/ty-gia/${bankInfo.slug}/`;
           const html = await fetchQuaCorsProxy(url);
-          const parsed = bocTachBangWebGia(html);
-          if (parsed) {
-            bankRates = parsed;
-            sourceLabel = 'Trực tiếp WebGia';
-            try { localStorage.setItem(cacheKey, JSON.stringify(bankRates)); } catch (e) {}
-            if (typeof db !== 'undefined') {
-              db.collection("DM_TyGia").doc(`VN_${bankKey}`).set({
-                date: todayKey,
-                bank: bankInfo.name,
-                rates: bankRates,
-                updatedAt: new Date().toISOString()
-              }, { merge: true }).catch(() => {});
+          parsed = bocTachBangWebGia(html);
+          if (parsed) label = `${bankInfo.shortName} Thực tế`;
+        } catch (e) {}
+      }
+
+      if (!parsed) return null;
+
+      // Bổ sung CNY tham chiếu từ Vietcombank nếu ngân hàng (như Agribank Hội sở) không niêm yết CNY trực tuyến
+      if (!parsed.CNY || !kiemTraTyGiaHopLe('CNY', parsed.CNY.sell)) {
+        let vcbRef = window.allBanksDailyRates?.vietcombank;
+        if (!vcbRef?.CNY?.sell) {
+          try {
+            vcbRef = await layTyGiaTuVnAppMob('vcb') || await layTyGiaTrucTiepVietcombankJson(todayKey);
+          } catch (e) {}
+        }
+        const fallbackCny = vcbRef?.CNY || TY_GIA_NIEM_YET_DU_PHONG.vietcombank.CNY;
+        parsed.CNY = {
+          ...chuanHoaDoiTuongTyGia(fallbackCny, 'CNY'),
+          refBank: 'VCB'
+        };
+      }
+
+      // Đảm bảo GBP luôn đầy đủ
+      if (!parsed.GBP || !kiemTraTyGiaHopLe('GBP', parsed.GBP.sell)) {
+        parsed.GBP = chuanHoaDoiTuongTyGia(TY_GIA_NIEM_YET_DU_PHONG[bankKey]?.GBP || TY_GIA_NIEM_YET_DU_PHONG.vietcombank.GBP, 'GBP');
+      }
+
+      return { rates: parsed, sourceLabel: label };
+    }
+
+    window.taiTyGiaNgoaiTeClient = async function(forceRefresh = false) {
+      const bankKey = DANH_SACH_NGAN_HANG_VN[window.currentBankCode] ? window.currentBankCode : 'vietcombank';
+      window.currentBankCode = bankKey;
+      try { localStorage.setItem('argon_pref_bank_code', bankKey); } catch (e) {}
+
+      const bankInfo = DANH_SACH_NGAN_HANG_VN[bankKey];
+      const todayKey = layMaNgayHomNay();
+      const cacheKey = `argon_rates_v2_${bankKey}_${todayKey}`;
+
+      const statusEl = document.getElementById('lblRateSyncStatus');
+      if (statusEl) statusEl.innerText = `⏳ Đang lấy giá ${bankInfo.shortName}...`;
+
+      let bankRates = null;
+      let sourceLabel = '';
+
+      // 1. Đọc từ bộ nhớ phiên hôm nay (chỉ nhận dữ liệu ngân hàng thực tế v2)
+      if (!forceRefresh) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+          if (cached && cached.isRealBank && cached.rates?.USD?.sell > 22000) {
+            bankRates = cached.rates;
+            sourceLabel = cached.sourceLabel || `${bankInfo.shortName} Hôm nay`;
+          }
+        } catch (e) {}
+      }
+
+      // 2. Đọc từ Cloud Firestore dùng chung trong nhóm (DM_TyGia/VN_V2_<bank>)
+      if (!bankRates && !forceRefresh) {
+        try {
+          if (typeof db !== 'undefined') {
+            const snap = await db.collection("DM_TyGia").doc(`VN_V2_${bankKey}`).get();
+            const d = snap.exists ? snap.data() : null;
+            if (d && d.date === todayKey && d.isRealBank && d.rates?.USD?.sell > 22000) {
+              bankRates = d.rates;
+              sourceLabel = `${bankInfo.shortName} (Cloud)`;
+              try {
+                localStorage.setItem(cacheKey, JSON.stringify({ isRealBank: true, rates: bankRates, sourceLabel }));
+              } catch (e) {}
             }
           }
-        } catch (err) {
-          console.warn(`⚠️ Proxy WebGia (${bankKey}) phản hồi chậm, chuyển sang Live API:`, err.message);
+        } catch (e) {}
+      }
+
+      // 3. Kéo trực tiếp tỷ giá niêm yết thực tế của ngân hàng
+      if (!bankRates) {
+        const liveRes = await taiTyGiaThucTeMotBank(bankKey, todayKey);
+        if (liveRes && liveRes.rates) {
+          bankRates = liveRes.rates;
+          sourceLabel = liveRes.sourceLabel;
+          try {
+            localStorage.setItem(cacheKey, JSON.stringify({ isRealBank: true, rates: bankRates, sourceLabel }));
+          } catch (e) {}
+          if (typeof db !== 'undefined') {
+            db.collection("DM_TyGia").doc(`VN_V2_${bankKey}`).set({
+              date: todayKey,
+              bank: bankInfo.name,
+              isRealBank: true,
+              sourceLabel: sourceLabel,
+              rates: bankRates,
+              updatedAt: new Date().toISOString()
+            }, { merge: true }).catch(() => {});
+          }
         }
       }
 
+      // 4. Dự phòng ngoại tuyến theo đúng biểu niêm yết riêng của từng ngân hàng (không ghi đè cache thực)
       if (!bankRates) {
-        try {
-          bankRates = await layTyGiaBienDongDuPhong(bankKey);
-          sourceLabel = 'Live Market VN';
-          try { localStorage.setItem(cacheKey, JSON.stringify(bankRates)); } catch (e) {}
-        } catch (e) {
-          bankRates = {
-            USD: { buy: 25580, sell: 25990 },
-            CNY: { buy: 3805,  sell: 3890 },
-            EUR: { buy: 28425, sell: 29625 },
-            GBP: { buy: 34093, sell: 35185 }
-          };
-          sourceLabel = 'Mặc định';
-        }
+        const fb = TY_GIA_NIEM_YET_DU_PHONG[bankKey] || TY_GIA_NIEM_YET_DU_PHONG.vietcombank;
+        bankRates = {
+          USD: chuanHoaDoiTuongTyGia(fb.USD, 'USD'),
+          CNY: chuanHoaDoiTuongTyGia(fb.CNY, 'CNY'),
+          EUR: chuanHoaDoiTuongTyGia(fb.EUR, 'EUR'),
+          GBP: chuanHoaDoiTuongTyGia(fb.GBP, 'GBP')
+        };
+        sourceLabel = `${bankInfo.shortName} (Dự phòng)`;
       }
 
       window.allBanksDailyRates[bankKey] = bankRates;
       apDungTyGiaHienHanh(bankRates, sourceLabel);
     };
 
+    function layGiaTheoCotHienTai(rateObj, rateMode) {
+      if (!rateObj) return 0;
+      if (rateMode === 'cash') return rateObj.cash || rateObj.transfer || rateObj.sell || 0;
+      if (rateMode === 'transfer' || rateMode === 'buy') return rateObj.transfer || rateObj.buy || rateObj.cash || rateObj.sell || 0;
+      return rateObj.sell || rateObj.transfer || 0;
+    }
+
     function apDungTyGiaHienHanh(bankRates, sourceLabel = '') {
-      const mode = window.currentRateType || 'sell';
+      if (!bankRates) return;
+      let mode = window.currentRateType || 'sell';
+      if (mode === 'buy') mode = 'transfer';
+      window.currentRateType = mode;
+      try { localStorage.setItem('argon_pref_rate_type', mode); } catch (e) {}
+
+      if (sourceLabel) window.lastRateSourceLabel = sourceLabel;
+
       window.currentExchangeRates = {
-        USD: bankRates.USD?.[mode] || 25990,
-        CNY: bankRates.CNY?.[mode] || 3890,
-        EUR: bankRates.EUR?.[mode] || 29625,
-        GBP: bankRates.GBP?.[mode] || 35185,
+        USD: layGiaTheoCotHienTai(bankRates.USD, mode) || 26230,
+        CNY: layGiaTheoCotHienTai(bankRates.CNY, mode) || 3966.01,
+        EUR: layGiaTheoCotHienTai(bankRates.EUR, mode) || 29016.70,
+        GBP: layGiaTheoCotHienTai(bankRates.GBP, mode) || 34495,
         VND: 1
       };
       window.exchangeRatesUpdateDate = new Date().toLocaleDateString('vi-VN');
-      hienThiWidgetTyGiaTrenStudio(sourceLabel);
-      if (typeof renderTable === 'function') renderTable();
+      hienThiWidgetTyGiaTrenStudio(window.lastRateSourceLabel);
     }
 
-    window.hienThiWidgetTyGiaTrenStudio = function(sourceLabel = 'Hôm nay') {
+    // Cho phép sửa tay trực tiếp trên ô tỷ giá nếu kế toán/sales chốt được tỷ giá ưu đãi Treasury với ngân hàng
+    window.capNhatTyGiaThuCongTuO = function(code, rawInput) {
+      const val = docSoTyGiaVN(rawInput);
+      const bankKey = window.currentBankCode || 'vietcombank';
+      const curRates = window.allBanksDailyRates[bankKey];
+      if (!kiemTraTyGiaHopLe(code, val)) {
+        hienThiWidgetTyGiaTrenStudio(window.lastRateSourceLabel);
+        hienToast(`⚠️ Tỷ giá ${code} không nằm trong biên độ hợp lệ!`);
+        return;
+      }
+      const mode = window.currentRateType || 'sell';
+      if (curRates && curRates[code]) {
+        curRates[code][mode] = val;
+        if (mode === 'transfer') curRates[code].buy = val;
+      }
+      window.currentExchangeRates[code] = val;
+      window.lastRateSourceLabel = 'Tỷ giá chốt tay';
+      hienThiWidgetTyGiaTrenStudio('Tỷ giá chốt tay');
+      hienToast(`✏️ Đã áp dụng tỷ giá chốt ${code} = ${dinhDangSoTyGiaVN(val)} đ!`);
+    };
+
+    // Công thức quy đổi ngoại tệ chuẩn kế toán ngân hàng đa chiều (VND <-> USD <-> CNY <-> EUR <-> GBP)
+    window.quyDoiTienTeDonHang = function(fromCur, toCur, fromJoule = false) {
+      const src = String(fromCur || '').toUpperCase();
+      const dst = String(toCur || '').toUpperCase();
+      if (!src || !dst || src === dst) {
+        hienToast('⚠️ Vui lòng chọn 2 loại tiền tệ khác nhau để quy đổi!');
+        return;
+      }
+
+      const rates = window.currentExchangeRates || { USD: 26230, CNY: 3966.01, EUR: 29016.70, GBP: 34495, VND: 1 };
+      const srcVnd = (src === 'VND') ? 1 : Number(rates[src]);
+      const dstVnd = (dst === 'VND') ? 1 : Number(rates[dst]);
+      if (!srcVnd || !dstVnd) {
+        hienToast('❌ Không tìm thấy dữ liệu tỷ giá để quy đổi!');
+        return;
+      }
+
+      const draftGiaEl = document.getElementById('inGia');
+      const draftGiaVal = parseFloat(draftGiaEl?.value) || 0;
+      if ((!window.gioHang || window.gioHang.length === 0) && draftGiaVal <= 0) {
+        const msgEmpty = '⚠️ Chưa có sản phẩm trong đơn hoặc ô Đơn giá đang bằng 0!';
+        if (fromJoule) jouleAppendMsg(msgEmpty);
+        else hienToast(msgEmpty);
+        return;
+      }
+
+      duLieuDaThayDoiBoiNguoiDung = true;
+      const ratio = srcVnd / dstVnd;
+
+      if (window.gioHang && window.gioHang.length > 0) {
+        window.gioHang.forEach(item => {
+          const oldPrice = Number(item.gia) || 0;
+          const converted = oldPrice * ratio;
+          item.gia = (dst === 'VND') ? Math.round(converted) : Number(converted.toFixed(2));
+        });
+      }
+      if (draftGiaEl && draftGiaVal > 0) {
+        const convertedDraft = draftGiaVal * ratio;
+        draftGiaEl.value = (dst === 'VND') ? String(Math.round(convertedDraft)) : convertedDraft.toFixed(2);
+      }
+
+      window.lastSelectedCurrency = dst;
+      if (document.getElementById('inCurrency')) {
+        document.getElementById('inCurrency').value = dst;
+      }
+
+      if (dst === 'VND') {
+        window.doiCheDo('BG_VN');
+      } else if (dst === 'CNY') {
+        window.doiCheDo(window.cheDoHienTai === 'BG_EN' ? 'BG_EN' : 'BG_CN');
+      } else {
+        window.doiCheDo(window.cheDoHienTai === 'BG_CN' ? 'BG_CN' : 'BG_EN');
+      }
+
+      renderTable();
+      updatePreview();
+      hienThiWidgetTyGiaTrenStudio(window.lastRateSourceLabel);
+
+      const bankShort = DANH_SACH_NGAN_HANG_VN[window.currentBankCode]?.shortName || 'Ngân hàng';
+      const colLabel = { sell: 'Bán ra', transfer: 'Mua CK', cash: 'Mua TM' }[window.currentRateType] || 'Bán ra';
+      let rateExplain = '';
+      if (src === 'VND') {
+        rateExplain = `1 ${dst} = ${dinhDangSoTyGiaVN(dstVnd)} đ`;
+      } else if (dst === 'VND') {
+        rateExplain = `1 ${src} = ${dinhDangSoTyGiaVN(srcVnd)} đ`;
+      } else {
+        rateExplain = `1 ${src} = ${ratio.toLocaleString('vi-VN', { minimumFractionDigits: 4, maximumFractionDigits: 4 })} ${dst} (${dinhDangSoTyGiaVN(srcVnd)} / ${dinhDangSoTyGiaVN(dstVnd)})`;
+      }
+
+      const summaryToast = `✅ Đã đổi đơn giá ${src} ➔ ${dst} theo ${bankShort} (${colLabel}: ${rateExplain})`;
+      hienToast(summaryToast);
+      if (fromJoule) {
+        jouleAppendMsg(`✅ Đã quy đổi đơn giá từ <b>${src} ➔ ${dst}</b> theo tỷ giá thực tế <b>${bankShort} (${colLabel})</b>:<br>• Tỷ lệ áp dụng: <b>${rateExplain}</b>`);
+      }
+    };
+
+    window.thucHienQuyDoiTuWidget = function() {
+      const fromCur = document.getElementById('fxConvertFrom')?.value || 'VND';
+      const toCur = document.getElementById('fxConvertTo')?.value || 'USD';
+      window.quyDoiTienTeDonHang(fromCur, toCur, false);
+    };
+
+    window.doiTienTeBaoGia = function(newCur) {
+      const nextCur = String(newCur || 'USD').toUpperCase();
+      const prevCur = String(window.lastSelectedCurrency || 'USD').toUpperCase();
+      if (dangNapDuLieuDon) {
+        window.lastSelectedCurrency = nextCur;
+        renderTable();
+        return;
+      }
+
+      if (prevCur !== nextCur && window.gioHang && window.gioHang.length > 0) {
+        const bankShort = DANH_SACH_NGAN_HANG_VN[window.currentBankCode]?.shortName || 'Ngân hàng';
+        const colLabel = { sell: 'Bán ra', transfer: 'Mua CK', cash: 'Mua TM' }[window.currentRateType] || 'Bán ra';
+        window.lastSelectedCurrency = nextCur;
+        renderTable();
+        window.hienHopThoaiXacNhan(
+          `Bạn vừa chuyển đơn vị tiền tệ từ ${prevCur} sang ${nextCur}. Bạn có muốn tự động quy đổi luôn đơn giá của ${window.gioHang.length} sản phẩm trong đơn theo tỷ giá ${bankShort} (${colLabel}) hiện tại không?`,
+          function() {
+            window.quyDoiTienTeDonHang(prevCur, nextCur, false);
+          }
+        );
+        return;
+      }
+
+      window.lastSelectedCurrency = nextCur;
+      renderTable();
+      hienThiWidgetTyGiaTrenStudio(window.lastRateSourceLabel);
+    };
+
+    window.hienThiWidgetTyGiaTrenStudio = function(sourceLabel = '') {
       let widget = document.getElementById('sapExchangeRateWidget');
       if (!widget) {
         const targetContainer = document.getElementById('rowEnOptions');
@@ -4496,55 +4903,86 @@
         targetContainer.parentNode.insertBefore(widget, targetContainer);
       }
 
-      const r = window.currentExchangeRates;
-      const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('vi-VN');
+      const prevFrom = document.getElementById('fxConvertFrom')?.value || ((window.cheDoHienTai === 'BG_VN') ? 'VND' : (window.lastSelectedCurrency || 'USD'));
+      const defaultTo = (prevFrom === 'VND') ? (window.cheDoHienTai === 'BG_CN' ? 'CNY' : 'USD') : (prevFrom === 'USD' ? 'CNY' : 'USD');
+      const prevTo = document.getElementById('fxConvertTo')?.value || defaultTo;
+
+      const r = window.currentExchangeRates || {};
+      const bankData = window.allBanksDailyRates?.[window.currentBankCode] || {};
+      const curRateType = window.currentRateType || 'sell';
 
       let bankOpts = '';
       for (const [k, info] of Object.entries(DANH_SACH_NGAN_HANG_VN)) {
         bankOpts += `<option value="${k}" ${k === window.currentBankCode ? 'selected' : ''}>${info.name}</option>`;
       }
 
+      const curList = ['VND', 'USD', 'CNY', 'EUR', 'GBP'];
+      const buildCurOpts = (selected) => curList.map(c => `<option value="${c}" ${c === selected ? 'selected' : ''}>${c}</option>`).join('');
+
+      const buildRateTile = (code, colorCss) => {
+        const item = bankData[code];
+        const subTag = item?.refBank
+          ? `<span style="font-size:9.5px;color:#64748b;font-weight:600;" title="Agribank Hội sở không niêm yết CNY trực tuyến nên tham chiếu tỷ giá Vietcombank">(${item.refBank})</span>`
+          : ((curRateType === 'cash' && item?.noCash) ? `<span style="font-size:9.5px;color:#64748b;font-weight:600;" title="Ngân hàng chỉ mua chuyển khoản đồng này">(CK)</span>` : '');
+        return `
+          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; gap:4px;">
+            <span style="font-weight:700; color:var(--sap-text-secondary); white-space:nowrap;">${code} ${subTag}</span>
+            <div style="display:inline-flex; align-items:center; gap:2px; min-width:0;">
+              <input type="text" value="${dinhDangSoTyGiaVN(r[code])}"
+                title="Chạm để nhập tỷ giá chốt tay ưu đãi nếu cần"
+                onblur="capNhatTyGiaThuCongTuO('${code}', this.value)"
+                onkeydown="if(event.key==='Enter') this.blur()"
+                style="width:74px; text-align:right; border:none; background:transparent; padding:1px 2px; font-size:12px; font-weight:800; color:${colorCss}; font-variant-numeric:tabular-nums; outline:none;">
+              <span style="font-weight:700; color:${colorCss}; font-size:11px;">đ</span>
+            </div>
+          </div>`;
+      };
+
+      const badgeText = sourceLabel || window.lastRateSourceLabel || 'Đã cập nhật';
+      const isFallback = /Dự phòng/.test(badgeText);
+
       widget.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
           <span style="font-weight:800; color:var(--sap-brand, #0070f2); display:inline-flex; align-items:center; gap:6px;">
             ${taoSapSvgIcon(SAP_PATHS.fx, 'currentColor', '14px')}
-            <span>Tỷ giá Ngân hàng VN (${window.exchangeRatesUpdateDate || new Date().toLocaleDateString('vi-VN')})</span>
+            <span>Tỷ giá Big4 &amp; TCB (${window.exchangeRatesUpdateDate || new Date().toLocaleDateString('vi-VN')})</span>
           </span>
-          <span id="lblRateSyncStatus" style="font-size:10.5px; font-weight:700; color:var(--sap-success, #256f3a); background:#f1fdf6; padding:2px 8px; border-radius:99px; border:1px solid #9be1b0;">
-            ${sourceLabel || 'Đã cập nhật'}
+          <span id="lblRateSyncStatus" style="font-size:10.5px; font-weight:700; color:${isFallback ? 'var(--sap-warning, #c35500)' : 'var(--sap-success, #256f3a)'}; background:${isFallback ? '#fff8eb' : '#f1fdf6'}; padding:2px 8px; border-radius:99px; border:1px solid ${isFallback ? '#f8c978' : '#9be1b0'};">
+            ${badgeText}
           </span>
         </div>
 
-        <div style="display:flex; gap:6px; align-items:center;">
-          <select onchange="window.currentBankCode=this.value; taiTyGiaNgoaiTeClient(false);" style="flex:1.35; padding:5px 8px; font-weight:700; font-size:11.5px; border-radius:7px;">
+        <div style="display:flex; gap:5px; align-items:center;">
+          <select onchange="window.currentBankCode=this.value; taiTyGiaNgoaiTeClient(false);" style="flex:1.45; padding:5px 7px; font-weight:700; font-size:11.5px; border-radius:7px;">
             ${bankOpts}
           </select>
-          <select onchange="window.currentRateType=this.value; apDungTyGiaHienHanh(window.allBanksDailyRates[window.currentBankCode]);" style="flex:0.95; padding:5px 6px; font-weight:700; font-size:11.5px; border-radius:7px;">
-            <option value="sell" ${window.currentRateType === 'sell' ? 'selected' : ''}>Bán ra</option>
-            <option value="buy" ${window.currentRateType === 'buy' ? 'selected' : ''}>Mua CK</option>
+          <select onchange="window.currentRateType=this.value; apDungTyGiaHienHanh(window.allBanksDailyRates[window.currentBankCode]);" style="flex:0.95; padding:5px 6px; font-weight:700; font-size:11.5px; border-radius:7px;" title="Chọn cột tỷ giá niêm yết của ngân hàng">
+            <option value="sell" ${curRateType === 'sell' ? 'selected' : ''}>Bán ra</option>
+            <option value="transfer" ${curRateType === 'transfer' ? 'selected' : ''}>Mua CK</option>
+            <option value="cash" ${curRateType === 'cash' ? 'selected' : ''}>Mua TM</option>
           </select>
-          <button type="button" onclick="taiTyGiaNgoaiTeClient(true); hienToast('Đang tải lại tỷ giá mới nhất...');" class="sap-btn" style="height:29px; padding:0 10px; font-size:11px;">
+          <button type="button" onclick="taiTyGiaNgoaiTeClient(true); hienToast('🔄 Đang cập nhật tỷ giá niêm yết mới nhất từ ngân hàng...');" class="sap-btn" style="height:29px; padding:0 9px; font-size:11px; flex-shrink:0;">
             ${taoSapSvgIcon(SAP_PATHS.refresh, 'currentColor', '11.5px')} <span>Làm mới</span>
           </button>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-top:2px;">
-          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:700; color:var(--sap-text-secondary);">USD</span>
-            <span style="font-weight:800; color:var(--sap-brand); font-variant-numeric:tabular-nums;">${fmt(r.USD)} đ</span>
-          </div>
-          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:700; color:var(--sap-text-secondary);">CNY</span>
-            <span style="font-weight:800; color:var(--sap-warning); font-variant-numeric:tabular-nums;">${fmt(r.CNY)} đ</span>
-          </div>
-          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:700; color:var(--sap-text-secondary);">EUR</span>
-            <span style="font-weight:800; color:var(--sap-success); font-variant-numeric:tabular-nums;">${fmt(r.EUR)} đ</span>
-          </div>
-          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:6px 9px; display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-weight:700; color:var(--sap-text-secondary);">GBP</span>
-            <span style="font-weight:800; color:var(--sap-joule); font-variant-numeric:tabular-nums;">${fmt(r.GBP)} đ</span>
-          </div>
+        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-top:1px;">
+          ${buildRateTile('USD', 'var(--sap-brand)')}
+          ${buildRateTile('CNY', 'var(--sap-warning)')}
+          ${buildRateTile('EUR', 'var(--sap-success)')}
+          ${buildRateTile('GBP', 'var(--sap-joule)')}
+        </div>
+
+        <div style="display:flex; align-items:center; gap:5px; padding-top:6px; border-top:1px dashed #bdd8f7;">
+          <span style="font-size:11px; font-weight:700; color:#354a5f; white-space:nowrap;">Quy đổi giá:</span>
+          <select id="fxConvertFrom" style="flex:1; padding:4px 6px; font-size:11.5px; font-weight:700; border-radius:6px;">
+            ${buildCurOpts(prevFrom)}
+          </select>
+          <span style="font-weight:800; color:var(--sap-brand);">➔</span>
+          <select id="fxConvertTo" style="flex:1; padding:4px 6px; font-size:11.5px; font-weight:700; border-radius:6px;">
+            ${buildCurOpts(prevTo === prevFrom ? (prevFrom === 'USD' ? 'CNY' : 'USD') : prevTo)}
+          </select>
+          <button type="button" class="sap-btn sap-btn-emphasized" onclick="thucHienQuyDoiTuWidget()" style="height:27px; padding:0 10px; font-size:11px; flex-shrink:0;">Đổi giá</button>
         </div>
       `;
     };

@@ -515,7 +515,7 @@
                 </div>
                 <div class="form-group col">
                   <label>Tiền tệ</label>
-                  <select id="inCurrency" onchange="renderTable()">
+                  <select id="inCurrency" onchange="doiTienTeBaoGia(this.value)">
                     <option value="USD">USD ($)</option><option value="EUR">EUR (€)</option><option value="GBP">GBP (£)</option><option value="CNY">CNY (¥)</option><option value="VND">VNĐ</option>
                   </select>
                 </div>
@@ -1039,6 +1039,8 @@
           <button class="joule-chip" onclick="jouleQuyDoiTienTeGioHang('VND_TO_USD')">VNĐ ➔ USD</button>
           <button class="joule-chip" onclick="jouleQuyDoiTienTeGioHang('USD_TO_VND')">USD ➔ VNĐ</button>
           <button class="joule-chip" onclick="jouleQuyDoiTienTeGioHang('VND_TO_CNY')">VNĐ ➔ CNY</button>
+          <button class="joule-chip" onclick="jouleQuyDoiTienTeGioHang('USD_TO_CNY')">USD ➔ CNY</button>
+          <button class="joule-chip" onclick="jouleQuyDoiTienTeGioHang('CNY_TO_USD')">CNY ➔ USD</button>
           <button class="joule-chip" onclick="jouleThucThiLenh('INSERT_RATE_NOTE')">Chèn tỷ giá vào A4</button>
         </div>
 
