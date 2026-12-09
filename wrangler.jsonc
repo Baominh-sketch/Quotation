@@ -1,0 +1,9 @@
+{
+  "name": "quotation",
+  "main": "worker.js",
+  "compatibility_date": "2025-05-01",
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  }
+}

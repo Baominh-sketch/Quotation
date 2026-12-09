@@ -1,0 +1,17 @@
+# Không đưa file backend Worker, cấu hình và tài liệu nội bộ ra thư mục tĩnh công khai
+worker.js
+wrangler.jsonc
+.assetsignore
+.git
+.vscode
+.clasp.json
+appsscript.json
+Argon.code-workspace
+1_Config_Init.js
+2_Data_Service.js
+3_Order_Service.js
+4_Drive_PDF.js
+5_Router_Menu.js
+*.xls
+*.xlsx
+*.pdf

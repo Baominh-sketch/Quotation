@@ -4267,11 +4267,41 @@
     window.lastSelectedCurrency = 'USD';
 
     const DANH_SACH_NGAN_HANG_VN = {
-      vietcombank: { name: 'Vietcombank (VCB) — Big4', shortName: 'Vietcombank', slug: 'vietcombank', vapi: 'vcb' },
-      bidv:        { name: 'BIDV — Big4',              shortName: 'BIDV',        slug: 'bidv',        vapi: 'bid' },
-      vietinbank:  { name: 'VietinBank (CTG) — Big4',  shortName: 'VietinBank',  slug: 'vietinbank',  vapi: 'ctg' },
-      agribank:    { name: 'Agribank — Big4',          shortName: 'Agribank',    slug: 'agribank',    vapi: ''    },
-      techcombank: { name: 'Techcombank (TCB)',        shortName: 'Techcombank', slug: 'techcombank', vapi: 'tcb' }
+      vietcombank: {
+        name: 'Vietcombank (VCB) — Big4',
+        shortName: 'Vietcombank',
+        slug: 'vietcombank',
+        vapi: 'vcb',
+        officialUrl: 'https://www.vietcombank.com.vn/vi-VN/KHCN/Cong-cu-Tien-ich/Ty-gia'
+      },
+      techcombank: {
+        name: 'Techcombank (TCB)',
+        shortName: 'Techcombank',
+        slug: 'techcombank',
+        vapi: 'tcb',
+        officialUrl: 'https://techcombank.com/cong-cu-tien-ich/ty-gia'
+      },
+      bidv: {
+        name: 'BIDV — Big4',
+        shortName: 'BIDV',
+        slug: 'bidv',
+        vapi: 'bid',
+        officialUrl: 'https://bidv.com.vn/vn/ty-gia-ngoai-te'
+      },
+      vietinbank: {
+        name: 'VietinBank (CTG) — Big4',
+        shortName: 'VietinBank',
+        slug: 'vietinbank',
+        vapi: 'ctg',
+        officialUrl: 'https://www.vietinbank.vn/ca-nhan/ty-gia-khcn'
+      },
+      agribank: {
+        name: 'Agribank — Big4',
+        shortName: 'Agribank',
+        slug: 'agribank',
+        vapi: '',
+        officialUrl: 'https://www.agribank.com.vn/vn/ty-gia'
+      }
     };
 
     if (!DANH_SACH_NGAN_HANG_VN[window.currentBankCode]) {
@@ -4287,16 +4317,22 @@
 
     const TY_GIA_NIEM_YET_DU_PHONG = {
       vietcombank: {
-        USD: { cash: 25820,   transfer: 25850,   sell: 26230   },
-        CNY: { cash: 3804.45, transfer: 3842.88, sell: 3966.01 },
-        EUR: { cash: 27563.13, transfer: 27841.54, sell: 29016.70 },
-        GBP: { cash: 33080,   transfer: 33415,   sell: 34495   }
+        USD: { cash: 25770,    transfer: 25800,    sell: 26180    },
+        CNY: { cash: 3794.87,  transfer: 3833.20,  sell: 3956.03  },
+        EUR: { cash: 27515.23, transfer: 27793.16, sell: 28966.36 },
+        GBP: { cash: 32965.09, transfer: 33298.07, sell: 34365.08 }
+      },
+      techcombank: {
+        USD: { cash: 25794, transfer: 25808, sell: 26175, sellCash: 26191 },
+        CNY: { cash: 0,     transfer: 3851,  sell: 3947,  noCash: true },
+        EUR: { cash: 27588, transfer: 27802, sell: 28878, sellCash: 28946 },
+        GBP: { cash: 32998, transfer: 33384, sell: 34317, sellCash: 34342 }
       },
       bidv: {
-        USD: { cash: 25808, transfer: 25808, sell: 26188 },
-        CNY: { cash: 0,     transfer: 3824,  sell: 3971, noCash: true },
-        EUR: { cash: 27620, transfer: 27835, sell: 29010 },
-        GBP: { cash: 33090, transfer: 33380, sell: 34460 }
+        USD: { cash: 25793, transfer: 25793, sell: 26173 },
+        CNY: { cash: 0,     transfer: 3817,  sell: 3964, noCash: true },
+        EUR: { cash: 27759, transfer: 27781, sell: 28961 },
+        GBP: { cash: 33333, transfer: 33423, sell: 34353 }
       },
       vietinbank: {
         USD: { cash: 25650, transfer: 25650, sell: 26190 },
@@ -4306,15 +4342,9 @@
       },
       agribank: {
         USD: { cash: 25790, transfer: 25820, sell: 26200 },
-        CNY: { cash: 3804.45, transfer: 3842.88, sell: 3966.01, refBank: 'VCB' },
+        CNY: { cash: 3794.87, transfer: 3833.20, sell: 3956.03, refBank: 'VCB' },
         EUR: { cash: 27672, transfer: 27811, sell: 29045 },
         GBP: { cash: 33115, transfer: 33290, sell: 34380 }
-      },
-      techcombank: {
-        USD: { cash: 25811, transfer: 25825, sell: 26200 },
-        CNY: { cash: 0,     transfer: 3855,  sell: 3980, noCash: true },
-        EUR: { cash: 27607, transfer: 27820, sell: 28906 },
-        GBP: { cash: 33030, transfer: 33416, sell: 34358 }
       }
     };
 
@@ -4596,20 +4626,64 @@
       return null;
     }
 
+    // Nguồn 0 (Ưu tiên số 1): Gọi trực tiếp Backend Cloudflare Worker /api/ty-gia của chính hệ thống
+    // Không bao giờ bị chặn CORS — lấy thẳng JSON chính thức từ vietcombank.com.vn & techcombank.com
+    async function layTyGiaTuWorkerChinhThuc(bankKey) {
+      const endpoints = [];
+      if (typeof location !== 'undefined' && /^https?:$/i.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/i.test(location.hostname)) {
+        endpoints.push(`/api/ty-gia?bank=${encodeURIComponent(bankKey)}&_=${Date.now()}`);
+      }
+      endpoints.push(`https://quotation.work-baominh.workers.dev/api/ty-gia?bank=${encodeURIComponent(bankKey)}&_=${Date.now()}`);
+
+      for (const ep of endpoints) {
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 7500);
+          const res = await fetch(ep, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+          const json = await res.json();
+          if (json && json.ok && json.rates?.USD?.sell > 22000) {
+            const clockPart = json.updatedDisplay ? json.updatedDisplay.split(' ')[0] : '';
+            const label = clockPart
+              ? `${json.sourceLabel || 'Chính thức'} • ${clockPart}`
+              : (json.sourceLabel || 'Chính thức');
+            return {
+              rates: json.rates,
+              sourceLabel: label,
+              updatedDisplay: json.updatedDisplay || ''
+            };
+          }
+        } catch (e) {}
+      }
+      return null;
+    }
+
     async function taiTyGiaThucTeMotBank(bankKey, todayKey) {
       const bankInfo = DANH_SACH_NGAN_HANG_VN[bankKey] || DANH_SACH_NGAN_HANG_VN.vietcombank;
       let parsed = null;
       let label = '';
+      let updatedDisplay = '';
 
-      // 1. Ưu tiên nguồn API JSON trực tiếp
-      if (bankKey === 'vietcombank') {
+      // 0. Ưu tiên tuyệt đối: Backend Cloudflare Worker (/api/ty-gia) kéo thẳng từ Vietcombank & Techcombank gốc
+      try {
+        const workerRes = await layTyGiaTuWorkerChinhThuc(bankKey);
+        if (workerRes && workerRes.rates) {
+          parsed = workerRes.rates;
+          label = workerRes.sourceLabel;
+          updatedDisplay = workerRes.updatedDisplay || '';
+        }
+      } catch (e) {}
+
+      // 1. Dự phòng: API JSON trực tiếp Vietcombank
+      if (!parsed && bankKey === 'vietcombank') {
         try {
           parsed = await layTyGiaTrucTiepVietcombankJson(todayKey);
           if (parsed) label = 'VCB Chính thức';
         } catch (e) {}
       }
 
-      // 2. Nguồn VNAppMob Open Banking API v2 (VCB, BIDV, VietinBank, Techcombank)
+      // 2. Dự phòng: VNAppMob Open Banking API v2 (CORS trực tiếp cho Techcombank & BIDV)
       if (!parsed && bankInfo.vapi) {
         try {
           parsed = await layTyGiaTuVnAppMob(bankInfo.vapi);
@@ -4617,7 +4691,7 @@
         } catch (e) {}
       }
 
-      // 3. Nguồn bảng niêm yết WebGia của từng ngân hàng (Nguồn chính cho Agribank & dự phòng tức thời)
+      // 3. Dự phòng: Bảng niêm yết WebGia
       if (!parsed) {
         try {
           const url = `https://webgia.com/ty-gia/${bankInfo.slug}/`;
@@ -4634,7 +4708,8 @@
         let vcbRef = window.allBanksDailyRates?.vietcombank;
         if (!vcbRef?.CNY?.sell) {
           try {
-            vcbRef = await layTyGiaTuVnAppMob('vcb') || await layTyGiaTrucTiepVietcombankJson(todayKey);
+            const wVcb = await layTyGiaTuWorkerChinhThuc('vietcombank');
+            vcbRef = wVcb?.rates || await layTyGiaTrucTiepVietcombankJson(todayKey);
           } catch (e) {}
         }
         const fallbackCny = vcbRef?.CNY || TY_GIA_NIEM_YET_DU_PHONG.vietcombank.CNY;
@@ -4649,7 +4724,7 @@
         parsed.GBP = chuanHoaDoiTuongTyGia(TY_GIA_NIEM_YET_DU_PHONG[bankKey]?.GBP || TY_GIA_NIEM_YET_DU_PHONG.vietcombank.GBP, 'GBP');
       }
 
-      return { rates: parsed, sourceLabel: label };
+      return { rates: parsed, sourceLabel: label, updatedDisplay };
     }
 
     window.taiTyGiaNgoaiTeClient = async function(forceRefresh = false) {
@@ -4659,7 +4734,8 @@
 
       const bankInfo = DANH_SACH_NGAN_HANG_VN[bankKey];
       const todayKey = layMaNgayHomNay();
-      const cacheKey = `argon_rates_v2_${bankKey}_${todayKey}`;
+      const cacheKey = `argon_rates_v3_${bankKey}_${todayKey}`;
+      const FRESH_TTL_MS = 15 * 60 * 1000; // Tự động làm mới mỗi 15 phút trong ngày (bắt kịp biến động sáng/chiều)
 
       const statusEl = document.getElementById('lblRateSyncStatus');
       if (statusEl) statusEl.innerText = `⏳ Đang lấy giá ${bankInfo.shortName}...`;
@@ -4667,57 +4743,56 @@
       let bankRates = null;
       let sourceLabel = '';
 
-      // 1. Đọc từ bộ nhớ phiên hôm nay (chỉ nhận dữ liệu ngân hàng thực tế v2)
+      // 1. Đọc từ bộ nhớ phiên (còn mới trong vòng 15 phút)
       if (!forceRefresh) {
         try {
           const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
-          if (cached && cached.isRealBank && cached.rates?.USD?.sell > 22000) {
+          if (cached && cached.isRealBank && cached.rates?.USD?.sell > 22000 && (Date.now() - (cached.savedAtMs || 0) < FRESH_TTL_MS)) {
             bankRates = cached.rates;
-            sourceLabel = cached.sourceLabel || `${bankInfo.shortName} Hôm nay`;
+            sourceLabel = cached.sourceLabel || `${bankInfo.shortName} Chính thức`;
           }
         } catch (e) {}
       }
 
-      // 2. Đọc từ Cloud Firestore dùng chung trong nhóm (DM_TyGia/VN_V2_<bank>)
-      if (!bankRates && !forceRefresh) {
-        try {
-          if (typeof db !== 'undefined') {
-            const snap = await db.collection("DM_TyGia").doc(`VN_V2_${bankKey}`).get();
-            const d = snap.exists ? snap.data() : null;
-            if (d && d.date === todayKey && d.isRealBank && d.rates?.USD?.sell > 22000) {
-              bankRates = d.rates;
-              sourceLabel = `${bankInfo.shortName} (Cloud)`;
-              try {
-                localStorage.setItem(cacheKey, JSON.stringify({ isRealBank: true, rates: bankRates, sourceLabel }));
-              } catch (e) {}
-            }
-          }
-        } catch (e) {}
-      }
-
-      // 3. Kéo trực tiếp tỷ giá niêm yết thực tế của ngân hàng
+      // 2. Kéo trực tiếp tỷ giá chính thức mới nhất từ Worker / Ngân hàng (ưu tiên nguồn thực tế trực tiếp)
       if (!bankRates) {
         const liveRes = await taiTyGiaThucTeMotBank(bankKey, todayKey);
         if (liveRes && liveRes.rates) {
           bankRates = liveRes.rates;
           sourceLabel = liveRes.sourceLabel;
+          const savedAtMs = Date.now();
           try {
-            localStorage.setItem(cacheKey, JSON.stringify({ isRealBank: true, rates: bankRates, sourceLabel }));
+            localStorage.setItem(cacheKey, JSON.stringify({ isRealBank: true, rates: bankRates, sourceLabel, savedAtMs }));
           } catch (e) {}
           if (typeof db !== 'undefined') {
-            db.collection("DM_TyGia").doc(`VN_V2_${bankKey}`).set({
+            db.collection("DM_TyGia").doc(`VN_V3_${bankKey}`).set({
               date: todayKey,
               bank: bankInfo.name,
               isRealBank: true,
               sourceLabel: sourceLabel,
               rates: bankRates,
+              savedAtMs: savedAtMs,
               updatedAt: new Date().toISOString()
             }, { merge: true }).catch(() => {});
           }
         }
       }
 
-      // 4. Dự phòng ngoại tuyến theo đúng biểu niêm yết riêng của từng ngân hàng (không ghi đè cache thực)
+      // 3. Nếu mất kết nối tạm thời tới ngân hàng, lấy bản thực tế hôm nay từ Cloud Firestore nhóm
+      if (!bankRates) {
+        try {
+          if (typeof db !== 'undefined') {
+            const snap = await db.collection("DM_TyGia").doc(`VN_V3_${bankKey}`).get();
+            const d = snap.exists ? snap.data() : null;
+            if (d && d.date === todayKey && d.isRealBank && d.rates?.USD?.sell > 22000) {
+              bankRates = d.rates;
+              sourceLabel = d.sourceLabel || `${bankInfo.shortName} (Cloud)`;
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 4. Dự phòng ngoại tuyến theo biểu niêm yết mới nhất từng ngân hàng (không ghi đè cache)
       if (!bankRates) {
         const fb = TY_GIA_NIEM_YET_DU_PHONG[bankKey] || TY_GIA_NIEM_YET_DU_PHONG.vietcombank;
         bankRates = {
@@ -4940,6 +5015,7 @@
 
       const badgeText = sourceLabel || window.lastRateSourceLabel || 'Đã cập nhật';
       const isFallback = /Dự phòng/.test(badgeText);
+      const curBankInfo = DANH_SACH_NGAN_HANG_VN[window.currentBankCode] || DANH_SACH_NGAN_HANG_VN.vietcombank;
 
       widget.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
@@ -4947,8 +5023,11 @@
             ${taoSapSvgIcon(SAP_PATHS.fx, 'currentColor', '14px')}
             <span>Tỷ giá Big4 &amp; TCB (${window.exchangeRatesUpdateDate || new Date().toLocaleDateString('vi-VN')})</span>
           </span>
-          <span id="lblRateSyncStatus" style="font-size:10.5px; font-weight:700; color:${isFallback ? 'var(--sap-warning, #c35500)' : 'var(--sap-success, #256f3a)'}; background:${isFallback ? '#fff8eb' : '#f1fdf6'}; padding:2px 8px; border-radius:99px; border:1px solid ${isFallback ? '#f8c978' : '#9be1b0'};">
-            ${badgeText}
+          <span style="display:inline-flex; align-items:center; gap:5px;">
+            <span id="lblRateSyncStatus" style="font-size:10.5px; font-weight:700; color:${isFallback ? 'var(--sap-warning, #c35500)' : 'var(--sap-success, #256f3a)'}; background:${isFallback ? '#fff8eb' : '#f1fdf6'}; padding:2px 8px; border-radius:99px; border:1px solid ${isFallback ? '#f8c978' : '#9be1b0'};">
+              ${badgeText}
+            </span>
+            ${curBankInfo.officialUrl ? `<a href="${curBankInfo.officialUrl}" target="_blank" rel="noopener" title="Mở bảng tỷ giá gốc của ${curBankInfo.shortName} để đối chiếu" style="font-size:10.5px; font-weight:700; color:var(--sap-brand); text-decoration:none; padding:2px 5px; border-radius:5px; background:#ffffff; border:1px solid #cce0fa;">Gốc ↗</a>` : ''}
           </span>
         </div>
 
