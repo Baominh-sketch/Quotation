@@ -12,6 +12,7 @@
     window.draftGiaAppliedOrderCostCur = 0;
     window.draftBaseGoodsPriceCur = undefined;
     window.dangSuaNLId = null;
+    window.dangSuaCPId = null;
     window.cheDoHienTai = 'BG_VN';
     window.currentSpImageBase64 = '';
     window.currentMasterSpImageBase64 = '';
@@ -1489,28 +1490,39 @@
     window.locDanhMucMaster = function(tab = 'ALL') {
       const coreSec = document.getElementById('masterCoreSection');
       const matSec = document.getElementById('masterMaterialSection');
+      const logSec = document.getElementById('masterLogisticsSection');
       const brandSec = document.getElementById('masterBrandImagesSection');
-      ['btnMasterTabAll', 'btnMasterTabCore', 'btnMasterTabMaterial', 'btnMasterTabBrand'].forEach(id => {
+      ['btnMasterTabAll', 'btnMasterTabCore', 'btnMasterTabMaterial', 'btnMasterTabLogistics', 'btnMasterTabBrand'].forEach(id => {
         document.getElementById(id)?.classList.remove('active');
       });
       if (tab === 'CORE') {
         if (coreSec) coreSec.style.display = 'block';
         if (matSec) matSec.style.display = 'none';
+        if (logSec) logSec.style.display = 'none';
         if (brandSec) brandSec.style.display = 'none';
         document.getElementById('btnMasterTabCore')?.classList.add('active');
       } else if (tab === 'MATERIAL') {
         if (coreSec) coreSec.style.display = 'none';
         if (matSec) { matSec.style.display = 'block'; matSec.style.borderTop = 'none'; matSec.style.paddingTop = '4px'; }
+        if (logSec) logSec.style.display = 'none';
         if (brandSec) brandSec.style.display = 'none';
         document.getElementById('btnMasterTabMaterial')?.classList.add('active');
+      } else if (tab === 'LOGISTICS') {
+        if (coreSec) coreSec.style.display = 'none';
+        if (matSec) matSec.style.display = 'none';
+        if (logSec) { logSec.style.display = 'block'; logSec.style.borderTop = 'none'; logSec.style.paddingTop = '4px'; }
+        if (brandSec) brandSec.style.display = 'none';
+        document.getElementById('btnMasterTabLogistics')?.classList.add('active');
       } else if (tab === 'BRAND') {
         if (coreSec) coreSec.style.display = 'none';
         if (matSec) matSec.style.display = 'none';
+        if (logSec) logSec.style.display = 'none';
         if (brandSec) { brandSec.style.display = 'block'; brandSec.style.borderTop = 'none'; brandSec.style.paddingTop = '4px'; }
         document.getElementById('btnMasterTabBrand')?.classList.add('active');
       } else {
         if (coreSec) coreSec.style.display = 'block';
         if (matSec) { matSec.style.display = 'block'; matSec.style.borderTop = '1px solid var(--sap-border)'; matSec.style.paddingTop = '22px'; }
+        if (logSec) { logSec.style.display = 'block'; logSec.style.borderTop = '1px solid var(--sap-border)'; logSec.style.paddingTop = '22px'; }
         if (brandSec) { brandSec.style.display = 'block'; brandSec.style.borderTop = '1px solid var(--sap-border)'; brandSec.style.paddingTop = '22px'; }
         document.getElementById('btnMasterTabAll')?.classList.add('active');
       }
@@ -1525,6 +1537,19 @@
         document.getElementById('btnMasterTabMaterial')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
         if (window.innerWidth > 768) {
           document.getElementById('qtTenNL')?.focus();
+        }
+      }, 100);
+    };
+
+    window.moQuanLyChiPhiChungMaster = function() {
+      window.chuyenManHinhKapella('MASTER');
+      window.locDanhMucMaster('LOGISTICS');
+      const masterEl = document.getElementById('manHinhQuanLyMaster');
+      if (masterEl) masterEl.scrollTop = 0;
+      setTimeout(() => {
+        document.getElementById('btnMasterTabLogistics')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        if (window.innerWidth > 768) {
+          document.getElementById('qtTenCP')?.focus();
         }
       }, 100);
     };
@@ -4095,7 +4120,9 @@
       const countSP = Object.keys(window.masterCache.sp || {}).length;
       const countKH = Object.keys(window.masterCache.kh || {}).length;
       const countBank = Object.keys(window.masterCache.bank || {}).length;
-      const countNL = Object.keys(window.masterCache.nl || {}).length;
+      const allNlEntries = Object.values(window.masterCache.nl || {});
+      const countNL = allNlEntries.filter(x => !laLoaiChiPhiCaDon(x.loaiTinh)).length;
+      const countCP = allNlEntries.filter(x => laLoaiChiPhiCaDon(x.loaiTinh)).length;
       const countLogo = Object.keys(window.masterCache.logo || {}).length;
       const countWm = Object.keys(window.masterCache.watermark || {}).length;
 
@@ -4110,6 +4137,7 @@
       setBadge('badgeCountKH', countKH);
       setBadge('badgeCountBank', countBank);
       setBadge('badgeCountNL', countNL);
+      setBadge('badgeCountCP', countCP);
       setBadge('badgeCountLogo', countLogo);
       setBadge('badgeCountWm', countWm);
     }
@@ -4172,40 +4200,41 @@
       return `${n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${code}`;
     }
 
+    // 1. CRUD RIÊNG CHO NGUYÊN LIỆU SẢN PHẨM (KHÔNG LẪN CƯỚC PHÍ)
     window.themNguyenLieuMasterNhanh = async function() {
       const maRaw = document.getElementById('qtMaNL')?.value.trim();
       const tenNL = document.getElementById('qtTenNL')?.value.trim();
-      const loaiTinh = document.getElementById('qtLoaiTinhNL')?.value || 'PER_CARTON';
+      const loaiRaw = document.getElementById('qtLoaiTinhNL')?.value || 'PER_CARTON';
+      const loaiTinh = laLoaiChiPhiCaDon(loaiRaw) ? 'PER_CARTON' : loaiRaw;
       const donGia = parseFloat(document.getElementById('qtGiaNL')?.value) || 0;
-      const tienTe = (document.getElementById('qtTienTeNL')?.value || 'VND').toUpperCase();
       const dinhMuc = parseFloat(document.getElementById('qtDinhMucNL')?.value) || 1;
       const ghiChu = document.getElementById('qtGhiChuNL')?.value.trim() || '';
 
       if (!tenNL) {
-        hienToast('⚠️ Vui lòng nhập Tên Nguyên Liệu hoặc Khoản Chi Phí Logistics!');
+        hienToast('⚠️ Vui lòng nhập Tên Nguyên Liệu Sản Phẩm!');
         document.getElementById('qtTenNL')?.focus();
         return;
       }
 
       const isEdit = Boolean(window.dangSuaNLId);
-      const prefix = laLoaiChiPhiCaDon(loaiTinh) ? 'LOG_' : 'NL_';
-      const docId = window.dangSuaNLId || (maRaw ? maRaw.replace(/[\/\\.#$\[\]]+/g, '_') : (prefix + Date.now().toString().slice(-6)));
+      const docId = window.dangSuaNLId || (maRaw ? maRaw.replace(/[\/\\.#$\[\]]+/g, '_') : ('NL_' + Date.now().toString().slice(-6)));
       const maNL = maRaw || docId;
 
       try {
         await db.collection('DM_NguyenLieu').doc(docId).set({
           maNL,
           tenNL,
+          phanLoai: 'MATERIAL',
           loaiTinh,
           donGia,
-          tienTe,
+          tienTe: 'VND',
           dinhMuc: dinhMuc > 0 ? dinhMuc : 1,
           ghiChu,
           updatedAt: new Date().toISOString()
         }, { merge: true });
 
         window.huySuaNguyenLieuMaster();
-        hienToast(isEdit ? `✅ Đã cập nhật [${tenNL}]!` : `✅ Đã lưu [${tenNL}] vào Master Data!`);
+        hienToast(isEdit ? `✅ Đã cập nhật nguyên liệu [${tenNL}]!` : `✅ Đã lưu nguyên liệu [${tenNL}] vào Kho Nguyên liệu SP!`);
       } catch (err) {
         hienToast('❌ Không thể lưu vào Master Data: ' + err.message);
       }
@@ -4214,16 +4243,19 @@
     window.suaNguyenLieuMaster = function(docId) {
       const item = window.masterCache.nl?.[docId];
       if (!item) return;
+      if (laLoaiChiPhiCaDon(item.loaiTinh)) {
+        window.suaChiPhiChungMaster(docId);
+        return;
+      }
       window.dangSuaNLId = docId;
       if (document.getElementById('qtMaNL')) document.getElementById('qtMaNL').value = item.maNL || docId;
       if (document.getElementById('qtTenNL')) document.getElementById('qtTenNL').value = item.tenNL || '';
       if (document.getElementById('qtLoaiTinhNL')) document.getElementById('qtLoaiTinhNL').value = item.loaiTinh || 'PER_CARTON';
       if (document.getElementById('qtGiaNL')) document.getElementById('qtGiaNL').value = item.donGia || 0;
-      if (document.getElementById('qtTienTeNL')) document.getElementById('qtTienTeNL').value = item.tienTe || 'VND';
       if (document.getElementById('qtDinhMucNL')) document.getElementById('qtDinhMucNL').value = item.dinhMuc || 1;
       if (document.getElementById('qtGhiChuNL')) document.getElementById('qtGhiChuNL').value = item.ghiChu || '';
-      if (document.getElementById('titleFormNL')) document.getElementById('titleFormNL').innerText = 'Đang Sửa Nguyên Liệu / Chi Phí';
-      if (document.getElementById('btnSaveNL')) document.getElementById('btnSaveNL').innerText = 'Cập Nhật Master Data';
+      if (document.getElementById('titleFormNL')) document.getElementById('titleFormNL').innerText = 'Đang Sửa Nguyên Liệu SP';
+      if (document.getElementById('btnSaveNL')) document.getElementById('btnSaveNL').innerText = 'Cập Nhật Nguyên Liệu SP';
       if (document.getElementById('btnCancelNL')) document.getElementById('btnCancelNL').style.display = 'inline-flex';
       document.getElementById('qtTenNL')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     };
@@ -4234,32 +4266,109 @@
       if (document.getElementById('qtTenNL')) document.getElementById('qtTenNL').value = '';
       if (document.getElementById('qtLoaiTinhNL')) document.getElementById('qtLoaiTinhNL').value = 'PER_CARTON';
       if (document.getElementById('qtGiaNL')) document.getElementById('qtGiaNL').value = '0';
-      if (document.getElementById('qtTienTeNL')) document.getElementById('qtTienTeNL').value = 'VND';
       if (document.getElementById('qtDinhMucNL')) document.getElementById('qtDinhMucNL').value = '1';
       if (document.getElementById('qtGhiChuNL')) document.getElementById('qtGhiChuNL').value = '';
-      if (document.getElementById('titleFormNL')) document.getElementById('titleFormNL').innerText = 'Thêm Nguyên Liệu / Chi Phí Mới';
-      if (document.getElementById('btnSaveNL')) document.getElementById('btnSaveNL').innerText = 'Lưu Vào Master Data';
+      if (document.getElementById('titleFormNL')) document.getElementById('titleFormNL').innerText = 'Thêm Nguyên Liệu Sản Phẩm Mới';
+      if (document.getElementById('btnSaveNL')) document.getElementById('btnSaveNL').innerText = 'Lưu Nguyên Liệu SP';
       if (document.getElementById('btnCancelNL')) document.getElementById('btnCancelNL').style.display = 'none';
     };
 
+    // 2. CRUD RIÊNG CHO CƯỚC PHÍ & CHI PHÍ CHUNG CẢ ĐƠN / CONTAINER
+    window.themChiPhiChungMasterNhanh = async function() {
+      const maRaw = document.getElementById('qtMaCP')?.value.trim();
+      const tenNL = document.getElementById('qtTenCP')?.value.trim();
+      const phamViRaw = document.getElementById('qtPhamViCP')?.value || 'PER_CONT';
+      const loaiTinh = laLoaiChiPhiCaDon(phamViRaw) ? phamViRaw : 'PER_CONT';
+      const donGia = parseFloat(document.getElementById('qtGiaCP')?.value) || 0;
+      const tienTe = (document.getElementById('qtTienTeCP')?.value || 'VND').toUpperCase();
+      const ghiChu = document.getElementById('qtGhiChuCP')?.value.trim() || '';
+
+      if (!tenNL) {
+        hienToast('⚠️ Vui lòng nhập Tên Khoản Cước Phí / Chi Phí Chung!');
+        document.getElementById('qtTenCP')?.focus();
+        return;
+      }
+
+      const isEdit = Boolean(window.dangSuaCPId);
+      const docId = window.dangSuaCPId || (maRaw ? maRaw.replace(/[\/\\.#$\[\]]+/g, '_') : ('LOG_' + Date.now().toString().slice(-6)));
+      const maNL = maRaw || docId;
+
+      try {
+        await db.collection('DM_NguyenLieu').doc(docId).set({
+          maNL,
+          tenNL,
+          phanLoai: 'LOGISTICS',
+          loaiTinh,
+          donGia,
+          tienTe,
+          dinhMuc: 1,
+          ghiChu,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+
+        window.huySuaChiPhiChungMaster();
+        hienToast(isEdit ? `✅ Đã cập nhật khoản phí [${tenNL}]!` : `✅ Đã lưu [${tenNL}] vào Kho Cước phí & Chi phí chung!`);
+      } catch (err) {
+        hienToast('❌ Không thể lưu cước phí: ' + err.message);
+      }
+    };
+
+    window.suaChiPhiChungMaster = function(docId) {
+      const item = window.masterCache.nl?.[docId];
+      if (!item) return;
+      window.dangSuaCPId = docId;
+      if (document.getElementById('qtMaCP')) document.getElementById('qtMaCP').value = item.maNL || docId;
+      if (document.getElementById('qtTenCP')) document.getElementById('qtTenCP').value = item.tenNL || '';
+      if (document.getElementById('qtPhamViCP')) document.getElementById('qtPhamViCP').value = laLoaiChiPhiCaDon(item.loaiTinh) ? item.loaiTinh : 'PER_CONT';
+      if (document.getElementById('qtGiaCP')) document.getElementById('qtGiaCP').value = item.donGia || 0;
+      if (document.getElementById('qtTienTeCP')) document.getElementById('qtTienTeCP').value = item.tienTe || 'VND';
+      if (document.getElementById('qtGhiChuCP')) document.getElementById('qtGhiChuCP').value = item.ghiChu || '';
+      if (document.getElementById('titleFormCP')) document.getElementById('titleFormCP').innerText = 'Đang Sửa Cước Phí / Chi Phí Chung';
+      if (document.getElementById('btnSaveCP')) document.getElementById('btnSaveCP').innerText = 'Cập Nhật Cước / Phí Chung';
+      if (document.getElementById('btnCancelCP')) document.getElementById('btnCancelCP').style.display = 'inline-flex';
+      document.getElementById('qtTenCP')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    window.huySuaChiPhiChungMaster = function() {
+      window.dangSuaCPId = null;
+      if (document.getElementById('qtMaCP')) document.getElementById('qtMaCP').value = '';
+      if (document.getElementById('qtTenCP')) document.getElementById('qtTenCP').value = '';
+      if (document.getElementById('qtPhamViCP')) document.getElementById('qtPhamViCP').value = 'PER_CONT';
+      if (document.getElementById('qtGiaCP')) document.getElementById('qtGiaCP').value = '0';
+      if (document.getElementById('qtTienTeCP')) document.getElementById('qtTienTeCP').value = 'VND';
+      if (document.getElementById('qtGhiChuCP')) document.getElementById('qtGhiChuCP').value = '';
+      if (document.getElementById('titleFormCP')) document.getElementById('titleFormCP').innerText = 'Thêm Cước Phí / Chi Phí Chung Mới';
+      if (document.getElementById('btnSaveCP')) document.getElementById('btnSaveCP').innerText = 'Lưu Cước / Chi Phí Chung';
+      if (document.getElementById('btnCancelCP')) document.getElementById('btnCancelCP').style.display = 'none';
+    };
+
+    // 3. PHÂN TÁCH 100% DỮ LIỆU NGUYÊN LIỆU SP VÀ CƯỚC PHÍ / CHI PHÍ CHUNG (PHẦN NÀO NẰM ĐÚNG MỤC ĐÓ)
     function renderBangNguyenLieuMaster(nlSnap) {
       window.masterCache.nl = {};
       const selBom = document.getElementById('bomMasterNlSelect');
       const selOrd = document.getElementById('ordCostMasterSelect');
-      const tbody = document.querySelector('#tableHistoryNL tbody');
+      const tbodyNL = document.querySelector('#tableHistoryNL tbody');
+      const tbodyCP = document.querySelector('#tableHistoryCP tbody');
+
       const bomOpts = ['<option value="">-- Chọn nguyên liệu SP từ Master Data --</option>'];
-      const ordOpts = ['<option value="">-- Chọn cước / phí Logistics lưu sẵn từ Master Data --</option>'];
-      const rows = [];
+      const ordOpts = ['<option value="">-- Chọn chi phí chung lưu sẵn từ Master Data --</option>'];
+      const rowsNL = [];
+      const rowsCP = [];
 
       const items = [];
       nlSnap.forEach(doc => {
         const d = doc.data() || {};
         const docId = doc.id;
+        let loaiTinh = NHAN_LOAI_TINH_NL[d.loaiTinh] ? d.loaiTinh : 'PER_CARTON';
+        if (d.phanLoai === 'LOGISTICS' && !laLoaiChiPhiCaDon(loaiTinh)) loaiTinh = 'PER_CONT';
+        if (d.phanLoai === 'MATERIAL' && laLoaiChiPhiCaDon(loaiTinh)) loaiTinh = 'PER_CARTON';
+
         const entry = {
           docId,
           maNL: d.maNL || docId,
           tenNL: d.tenNL || '',
-          loaiTinh: NHAN_LOAI_TINH_NL[d.loaiTinh] ? d.loaiTinh : 'PER_CARTON',
+          phanLoai: laLoaiChiPhiCaDon(loaiTinh) ? 'LOGISTICS' : 'MATERIAL',
+          loaiTinh,
           donGia: Number(d.donGia) || 0,
           tienTe: String(d.tienTe || 'VND').toUpperCase(),
           dinhMuc: Number(d.dinhMuc) > 0 ? Number(d.dinhMuc) : 1,
@@ -4278,46 +4387,66 @@
         const optHtml = `<option value="${escapeHtml(item.docId)}">[${escapeHtml(item.maNL)}] ${escapeHtml(item.tenNL)} — ${escapeHtml(priceStr)} (${shortBasis})</option>`;
 
         if (isOrdType) {
+          // Chỉ đưa vào mục Cước phí & Chi phí chung (KHÔNG đưa vào dropdown Nguyên liệu SP)
           ordOpts.push(optHtml);
-          bomOpts.push(`<option value="${escapeHtml(item.docId)}">🚢 [${escapeHtml(item.maNL)}] ${escapeHtml(item.tenNL)} — ${escapeHtml(priceStr)} (${shortBasis})</option>`);
+          rowsCP.push(`
+            <tr>
+              <td>
+                <div style="font-weight:700;color:var(--sap-text);">[${escapeHtml(item.maNL)}] ${escapeHtml(item.tenNL)}</div>
+                ${item.ghiChu ? `<div style="font-size:11px;color:var(--sap-text-secondary);margin-top:2px;">${escapeHtml(item.ghiChu)}</div>` : ''}
+              </td>
+              <td style="white-space:nowrap;">
+                <div style="font-weight:800;color:#0369a1;">${escapeHtml(priceStr)}</div>
+                <div style="font-size:10.5px;color:var(--sap-muted);font-weight:600;">${escapeHtml(NHAN_LOAI_TINH_NL[item.loaiTinh])}</div>
+              </td>
+              <td class="master-nl-actions-cell" style="text-align:right;white-space:nowrap;">
+                <div class="master-nl-actions">
+                  <button type="button" class="master-nl-action-btn" onclick="duaNguyenLieuMasterVaoStudio('${escapeHtml(item.docId)}')" title="Đưa thẳng sang mục Chi phí chung trong Studio" style="background:#e0f2fe;color:#0369a1;border:1px solid #7dd3fc;">+ Dùng</button>
+                  <button type="button" class="master-nl-action-btn" onclick="suaChiPhiChungMaster('${escapeHtml(item.docId)}')" style="background:var(--sap-brand-light);color:var(--sap-brand);border:1px solid var(--sap-brand-border);">Sửa</button>
+                  <button type="button" class="master-nl-action-btn" onclick="xoaFirestore('DM_NguyenLieu', '${escapeHtml(item.docId)}', 'khoản cước phí / chi phí chung')" style="background:var(--sap-error-bg);color:var(--sap-error);border:1px solid var(--sap-error-border);">Xóa</button>
+                </div>
+              </td>
+            </tr>`);
         } else {
+          // Chỉ đưa vào mục Nguyên liệu Sản phẩm (KHÔNG đưa vào dropdown Chi phí chung)
           bomOpts.push(optHtml);
-          ordOpts.push(optHtml);
+          rowsNL.push(`
+            <tr>
+              <td>
+                <div style="font-weight:700;color:var(--sap-text);">[${escapeHtml(item.maNL)}] ${escapeHtml(item.tenNL)}</div>
+                ${item.ghiChu ? `<div style="font-size:11px;color:var(--sap-text-secondary);margin-top:2px;">${escapeHtml(item.ghiChu)}</div>` : ''}
+              </td>
+              <td style="white-space:nowrap;">
+                <div style="font-weight:800;color:var(--sap-success);">${escapeHtml(priceStr)}</div>
+                <div style="font-size:10.5px;color:var(--sap-muted);font-weight:600;">${escapeHtml(NHAN_LOAI_TINH_NL[item.loaiTinh])}${item.dinhMuc !== 1 ? ` • ĐM: ${item.dinhMuc}` : ''}</div>
+              </td>
+              <td class="master-nl-actions-cell" style="text-align:right;white-space:nowrap;">
+                <div class="master-nl-actions">
+                  <button type="button" class="master-nl-action-btn" onclick="duaNguyenLieuMasterVaoStudio('${escapeHtml(item.docId)}')" title="Đưa thẳng sang mục Nguyên liệu SP trong Studio" style="background:#ecfdf5;color:#047857;border:1px solid #6ee7b7;">+ Dùng</button>
+                  <button type="button" class="master-nl-action-btn" onclick="suaNguyenLieuMaster('${escapeHtml(item.docId)}')" style="background:var(--sap-brand-light);color:var(--sap-brand);border:1px solid var(--sap-brand-border);">Sửa</button>
+                  <button type="button" class="master-nl-action-btn" onclick="xoaFirestore('DM_NguyenLieu', '${escapeHtml(item.docId)}', 'nguyên liệu sản phẩm')" style="background:var(--sap-error-bg);color:var(--sap-error);border:1px solid var(--sap-error-border);">Xóa</button>
+                </div>
+              </td>
+            </tr>`);
         }
-
-        const groupPill = isOrdType
-          ? `<span style="display:inline-block;font-size:10px;font-weight:800;color:#0369a1;background:#e0f2fe;border:1px solid #bae6fd;padding:1px 6px;border-radius:99px;margin-left:5px;">Cả Đơn / Cont</span>`
-          : `<span style="display:inline-block;font-size:10px;font-weight:800;color:#047857;background:#ecfdf5;border:1px solid #a7f3d0;padding:1px 6px;border-radius:99px;margin-left:5px;">Nguyên liệu SP</span>`;
-
-        rows.push(`
-          <tr>
-            <td>
-              <div style="font-weight:700;color:var(--sap-text);">[${escapeHtml(item.maNL)}] ${escapeHtml(item.tenNL)}${groupPill}</div>
-              ${item.ghiChu ? `<div style="font-size:11px;color:var(--sap-text-secondary);margin-top:2px;">${escapeHtml(item.ghiChu)}</div>` : ''}
-            </td>
-            <td style="white-space:nowrap;">
-              <div style="font-weight:800;color:${isOrdType ? '#0369a1' : 'var(--sap-success)'};">${escapeHtml(priceStr)}</div>
-              <div style="font-size:10.5px;color:var(--sap-muted);font-weight:600;">${escapeHtml(NHAN_LOAI_TINH_NL[item.loaiTinh])}${item.dinhMuc !== 1 ? ` • ĐM: ${item.dinhMuc}` : ''}</div>
-            </td>
-            <td class="master-nl-actions-cell" style="text-align:right;white-space:nowrap;">
-              <div class="master-nl-actions">
-                <button type="button" class="master-nl-action-btn" onclick="duaNguyenLieuMasterVaoStudio('${escapeHtml(item.docId)}')" title="Đưa thẳng sang bảng tính giá Studio" style="background:${isOrdType ? '#e0f2fe' : '#ecfdf5'};color:${isOrdType ? '#0369a1' : '#047857'};border:1px solid ${isOrdType ? '#7dd3fc' : '#6ee7b7'};">+ Dùng</button>
-                <button type="button" class="master-nl-action-btn" onclick="suaNguyenLieuMaster('${escapeHtml(item.docId)}')" style="background:var(--sap-brand-light);color:var(--sap-brand);border:1px solid var(--sap-brand-border);">Sửa</button>
-                <button type="button" class="master-nl-action-btn" onclick="xoaFirestore('DM_NguyenLieu', '${escapeHtml(item.docId)}', 'mục chi phí / nguyên liệu')" style="background:var(--sap-error-bg);color:var(--sap-error);border:1px solid var(--sap-error-border);">Xóa</button>
-              </div>
-            </td>
-          </tr>`);
       });
 
-      if (rows.length === 0) {
-        rows.push('<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có nguyên liệu hoặc cước phí nào trong Master Data</td></tr>');
+      if (rowsNL.length === 0) {
+        rowsNL.push('<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có nguyên liệu sản phẩm nào trong Master Data</td></tr>');
+      }
+      if (rowsCP.length === 0) {
+        rowsCP.push('<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có cước phí / chi phí chung nào trong Master Data</td></tr>');
       }
 
       if (selBom) selBom.innerHTML = bomOpts.join('');
       if (selOrd) selOrd.innerHTML = ordOpts.join('');
-      if (tbody) tbody.innerHTML = rows.join('');
-      const kw = document.getElementById('searchMasterNL')?.value || '';
-      if (kw) window.locBangMasterNoiBo('tableHistoryNL', kw);
+      if (tbodyNL) tbodyNL.innerHTML = rowsNL.join('');
+      if (tbodyCP) tbodyCP.innerHTML = rowsCP.join('');
+
+      const kwNL = document.getElementById('searchMasterNL')?.value || '';
+      if (kwNL) window.locBangMasterNoiBo('tableHistoryNL', kwNL);
+      const kwCP = document.getElementById('searchMasterCP')?.value || '';
+      if (kwCP) window.locBangMasterNoiBo('tableHistoryCP', kwCP);
       capNhatChiSoMasterCount();
     }
 
@@ -4476,6 +4605,7 @@
         await db.collection('DM_NguyenLieu').doc(docId).set({
           maNL: docId,
           tenNL,
+          phanLoai: 'MATERIAL',
           loaiTinh,
           donGia,
           tienTe: 'VND',
@@ -4614,12 +4744,10 @@
               <button type="button" class="bom-btn-del" onclick="xoaDongNguyenLieuBom(${idx})" title="Xóa nguyên liệu này">✕</button>
             </div>
             <div class="bom-item-controls">
-              <select onchange="capNhatDongNguyenLieuBom(${idx}, 'loaiTinh', this.value)" title="Đơn vị tính của nguyên liệu">
+              <select onchange="capNhatDongNguyenLieuBom(${idx}, 'loaiTinh', this.value)" title="Đơn vị tính của nguyên liệu SP">
                 <option value="PER_CARTON" ${row.loaiTinh === 'PER_CARTON' ? 'selected' : ''}>÷ Theo Thùng</option>
                 <option value="PER_FRUIT" ${row.loaiTinh === 'PER_FRUIT' ? 'selected' : ''}>× Theo Trái</option>
                 <option value="PER_DOZEN_12" ${row.loaiTinh === 'PER_DOZEN_12' ? 'selected' : ''}>÷ Chục 12</option>
-                ${row.loaiTinh === 'PER_ORDER' ? '<option value="PER_ORDER" selected>÷ Cả Đơn (Cũ)</option>' : ''}
-                <option value="MOVE_TO_ORDER">🚢 Chuyển xuống Phí Cả Đơn</option>
               </select>
               <input type="number" inputmode="decimal" value="${row.donGiaVnd}" min="0" step="any" title="Giá tiền nguyên liệu (VNĐ)" placeholder="Giá VNĐ" oninput="capNhatDongNguyenLieuBom(${idx}, 'donGiaVnd', this.value)">
               <input type="number" inputmode="decimal" value="${row.dinhMuc}" min="0" step="any" title="Số lượng / Hệ số định mức" placeholder="ĐM" oninput="capNhatDongNguyenLieuBom(${idx}, 'dinhMuc', this.value)" style="text-align:center;">
@@ -4930,7 +5058,7 @@
       const contCount = (contCountRaw && contCountRaw > 0) ? contCountRaw : 1;
       const qtySource = document.getElementById('ordAllocQtySource')?.value || 'CONT_STD';
       const unitsPerContRaw = parseFloat(document.getElementById('ordUnitsPerCont')?.value);
-      const unitsPerCont = (unitsPerContRaw && unitsPerContRaw > 0) ? unitsPerContRaw : 1950;
+      const unitsPerCont = (unitsPerContRaw && unitsPerContRaw > 0) ? unitsPerContRaw : 1980;
       const allocUnitType = document.getElementById('ordAllocUnitType')?.value || 'CARTON';
       const markupOnLogistics = Boolean(document.getElementById('chkMarkupOnLogistics')?.checked);
 
@@ -5108,6 +5236,7 @@
         await db.collection('DM_NguyenLieu').doc(docId).set({
           maNL: docId,
           tenNL,
+          phanLoai: 'LOGISTICS',
           loaiTinh,
           donGia,
           tienTe,
@@ -5562,7 +5691,7 @@
         isOpen: Boolean(window.ordLogisticsEnabled),
         contCount: parseFloat(document.getElementById('ordContCount')?.value) || 1,
         qtySource: document.getElementById('ordAllocQtySource')?.value || 'CONT_STD',
-        unitsPerCont: parseFloat(document.getElementById('ordUnitsPerCont')?.value) || 1950,
+        unitsPerCont: parseFloat(document.getElementById('ordUnitsPerCont')?.value) || 1980,
         allocUnitType: document.getElementById('ordAllocUnitType')?.value || 'CARTON',
         markupOnLogistics: Boolean(document.getElementById('chkMarkupOnLogistics')?.checked),
         items: JSON.parse(JSON.stringify(window.orderLogisticsList || []))

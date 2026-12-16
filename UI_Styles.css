@@ -2899,7 +2899,9 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
   margin-bottom: 10px;
   flex-wrap: wrap;
 }
-#searchMasterNL {
+#searchMasterNL,
+#searchMasterCP,
+.master-search-inp {
   width: 160px;
   padding: 4px 9px;
   font-size: 11.5px;
@@ -3147,30 +3149,38 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
   .master-nl-form-row .form-group {
     max-width: 100% !important;
   }
-  #searchMasterNL {
+  #searchMasterNL,
+  #searchMasterCP,
+  .master-search-inp {
     width: 100%;
   }
 
-  /* Biến bảng Kho Nguyên liệu Master Data thành danh sách Thẻ Mobile rộng rãi, không bao giờ ép hẹp chữ */
-  #tableHistoryNL thead {
+  /* Biến bảng Kho Nguyên liệu & Kho Cước phí Master Data thành danh sách Thẻ Mobile rộng rãi */
+  #tableHistoryNL thead,
+  #tableHistoryCP thead {
     display: none;
   }
   #tableHistoryNL,
-  #tableHistoryNL tbody {
+  #tableHistoryNL tbody,
+  #tableHistoryCP,
+  #tableHistoryCP tbody {
     display: block;
     width: 100%;
   }
-  #tableHistoryNL tbody tr {
+  #tableHistoryNL tbody tr,
+  #tableHistoryCP tbody tr {
     display: flex;
     flex-direction: column;
     gap: 7px;
     padding: 11px 12px;
     border-bottom: 1px solid #e2e8f0;
   }
-  #tableHistoryNL tbody tr:last-child {
+  #tableHistoryNL tbody tr:last-child,
+  #tableHistoryCP tbody tr:last-child {
     border-bottom: none;
   }
-  #tableHistoryNL tbody td {
+  #tableHistoryNL tbody td,
+  #tableHistoryCP tbody td {
     display: block;
     width: 100% !important;
     padding: 0 !important;
@@ -3178,19 +3188,23 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
     text-align: left !important;
     white-space: normal !important;
   }
-  #tableHistoryNL tbody td.master-nl-actions-cell {
+  #tableHistoryNL tbody td.master-nl-actions-cell,
+  #tableHistoryCP tbody td.master-nl-actions-cell {
     padding-top: 4px !important;
   }
-  #tableHistoryNL tbody td[colspan] {
+  #tableHistoryNL tbody td[colspan],
+  #tableHistoryCP tbody td[colspan] {
     text-align: center !important;
     padding: 14px 8px !important;
   }
-  #tableHistoryNL .master-nl-actions {
+  #tableHistoryNL .master-nl-actions,
+  #tableHistoryCP .master-nl-actions {
     width: 100%;
     justify-content: flex-start;
     gap: 7px;
   }
-  #tableHistoryNL .master-nl-action-btn {
+  #tableHistoryNL .master-nl-action-btn,
+  #tableHistoryCP .master-nl-action-btn {
     min-height: 33px;
     padding: 6px 12px;
     font-size: 12px;

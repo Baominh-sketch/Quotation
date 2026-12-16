@@ -586,16 +586,15 @@
                     </div>
 
                     <select id="bomMasterNlSelect" onchange="chonNguyenLieuTuMasterVaoBom()" style="padding:6px 8px;font-size:12px;font-weight:600;">
-                      <option value="">-- Chọn nguyên liệu có sẵn từ Master Data --</option>
+                      <option value="">-- Chọn nguyên liệu SP từ Master Data --</option>
                     </select>
 
                     <div class="bom-manual-name-grid">
                       <input type="text" id="bomInTenNL" placeholder="Hoặc nhập tên nguyên liệu SP..." style="padding:6px 8px;font-size:12px;">
-                      <select id="bomInLoaiTinh" onchange="if(this.value==='JUMP_ORDER'){this.value='PER_CARTON';moKhungChiPhiCaDon();}" style="padding:6px 6px;font-size:11.5px;font-weight:700;">
+                      <select id="bomInLoaiTinh" style="padding:6px 6px;font-size:11.5px;font-weight:700;">
                         <option value="PER_CARTON">Theo Thùng (÷ số trái/thùng)</option>
                         <option value="PER_FRUIT">Theo Trái (× số trái/thùng)</option>
                         <option value="PER_DOZEN_12">Theo Chục 12 trái (÷ 12)</option>
-                        <option value="JUMP_ORDER">➔ Mở mục Chi phí chung cả đơn</option>
                       </select>
                     </div>
 
@@ -622,7 +621,10 @@
                           <div id="ordCostQuickSummarySub" style="font-size:10.5px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Đang tắt (bấm Mở khi cần cộng Cước biển, Kéo cont...)</div>
                         </div>
                       </div>
-                      <span id="ordCostExpandChevron" class="bom-expand-pill ordcost-toggle-pill">Mở tính phí ▾</span>
+                      <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
+                        <button type="button" class="btn-mini-save bom-header-btn" onclick="event.stopPropagation(); moQuanLyChiPhiChungMaster();" title="Quản lý danh mục Cước phí &amp; Chi phí chung trong Master Data">Kho Phí</button>
+                        <span id="ordCostExpandChevron" class="bom-expand-pill ordcost-toggle-pill">Mở tính phí ▾</span>
+                      </div>
                     </div>
 
                     <div class="sap-ordcost-inline-body" id="ordCostBody">
@@ -645,7 +647,7 @@
                         <div class="row bom-config-row" style="margin-top:6px;">
                           <div class="form-group col" id="wrapOrdUnitsPerCont" style="margin-bottom:0;">
                             <label style="font-size:11px;color:#0369a1;" id="lblOrdUnitsPerCont">Số lượng đóng / 1 Cont (nhập tay)</label>
-                            <input type="number" inputmode="decimal" id="ordUnitsPerCont" value="1950" min="1" step="any" oninput="tinhChiPhiLogisticsCaDon(true)" style="font-weight:800;color:#0f172a;padding:6px 8px;">
+                            <input type="number" inputmode="decimal" id="ordUnitsPerCont" value="1980" min="1" step="any" oninput="tinhChiPhiLogisticsCaDon(true)" style="font-weight:800;color:#0f172a;padding:6px 8px;">
                           </div>
                           <div class="form-group col" style="margin-bottom:0;">
                             <label style="font-size:11px;color:#047857;">Đơn vị chuẩn chia chi phí</label>
@@ -657,16 +659,16 @@
                         </div>
 
                         <div class="bom-preset-row" style="margin-top:6px;">
-                          <span style="font-size:10.5px;font-weight:700;color:var(--sap-muted);margin-right:2px;flex-shrink:0;">Cont nhanh:</span>
-                          <button type="button" class="bom-preset-pcs ord-preset-cont" onclick="chonNhanhQuyCachCont(950)">950 (20RF)</button>
-                          <button type="button" class="bom-preset-pcs ord-preset-cont active" onclick="chonNhanhQuyCachCont(1950)">1.950 (40RF)</button>
-                          <button type="button" class="bom-preset-pcs ord-preset-cont" onclick="chonNhanhQuyCachCont(2050)">2.050 (40RF)</button>
-                          <button type="button" class="bom-preset-pcs ord-preset-cont" onclick="chonNhanhQuyCachCont(2160)">2.160 (40RF)</button>
+                          <span style="font-size:10.5px;font-weight:700;color:var(--sap-muted);margin-right:2px;flex-shrink:0;">Số lượng:</span>
+                          <button type="button" class="bom-preset-pcs ord-preset-cont" onclick="chonNhanhQuyCachCont(1000)">1000</button>
+                          <button type="button" class="bom-preset-pcs ord-preset-cont active" onclick="chonNhanhQuyCachCont(1980)">1980</button>
+                          <button type="button" class="bom-preset-pcs ord-preset-cont" onclick="chonNhanhQuyCachCont(2000)">2000</button>
+                          <button type="button" class="bom-preset-pcs ord-preset-cont" onclick="chonNhanhQuyCachCont(2200)">2200</button>
                           <button type="button" class="bom-preset-pcs ord-preset-cont" id="btnPresetCartSum" onclick="chonLayTongSlGioHangChoLogistics()">Theo Giỏ hàng</button>
                         </div>
 
                         <div id="ordTotalVolumeSummary" class="ordcost-volume-pill">
-                          Tổng sản lượng chia phí: <b>1.950 Thùng</b> (1 Cont × 1.950)
+                          Tổng sản lượng chia phí: <b>1.980 Thùng</b> (1 Cont × 1.980)
                         </div>
                       </div>
 
@@ -1063,7 +1065,8 @@
           <div class="kp-filter-pills">
             <button type="button" class="kp-filter-pill active" id="btnMasterTabAll" onclick="locDanhMucMaster('ALL')">Tất cả danh mục</button>
             <button type="button" class="kp-filter-pill" id="btnMasterTabCore" onclick="locDanhMucMaster('CORE')">Sản phẩm • KH • Ngân hàng</button>
-            <button type="button" class="kp-filter-pill" id="btnMasterTabMaterial" onclick="locDanhMucMaster('MATERIAL')">Nguyên liệu &amp; Logistics</button>
+            <button type="button" class="kp-filter-pill" id="btnMasterTabMaterial" onclick="locDanhMucMaster('MATERIAL')">Nguyên liệu SP</button>
+            <button type="button" class="kp-filter-pill" id="btnMasterTabLogistics" onclick="locDanhMucMaster('LOGISTICS')">Cước phí &amp; Chi phí chung</button>
             <button type="button" class="kp-filter-pill" id="btnMasterTabBrand" onclick="locDanhMucMaster('BRAND')">Thư viện Logo &amp; Watermark</button>
           </div>
         </div>
@@ -1179,86 +1182,147 @@
           </div>
         </div>
 
-        <!-- KHỐI 1.5: DANH MỤC NGUYÊN LIỆU SP & CHI PHÍ LOGISTICS / CƯỚC CONT (BOM & ORDER MASTER DATA) -->
+        <!-- KHỐI 1.5: DANH MỤC NGUYÊN LIỆU & BAO BÌ SẢN PHẨM (CHỈ DÙNG CHO BẢNG TÍNH GIÁ NGUYÊN LIỆU SP) -->
         <div id="masterMaterialSection" style="border-top:1px solid var(--sap-border);padding-top:22px;margin-bottom:26px;">
           <h3 style="color:var(--sap-text);margin:0 0 16px 0;font-size:16px;font-weight:800;">
-            Danh Mục Nguyên Liệu Sản Phẩm &amp; Chi Phí Logistics / Cước Cont (Master Data)
+            Danh Mục Nguyên Liệu &amp; Bao Bì Sản Phẩm (BOM Master Data)
           </h3>
 
           <div class="master-grid-2">
-            <!-- Form thêm/sửa Nguyên liệu & Logistics Master -->
+            <!-- Form thêm/sửa Nguyên liệu Sản phẩm -->
             <div class="master-card">
-              <h3 class="master-card-title" style="color:var(--sap-brand);" id="titleFormNL">Thêm Nguyên Liệu / Chi Phí Mới</h3>
+              <h3 class="master-card-title" style="color:var(--sap-success);" id="titleFormNL">Thêm Nguyên Liệu Sản Phẩm Mới</h3>
               <div class="row master-nl-form-row">
                 <div class="form-group col">
-                  <label>Mã Nguyên Liệu / Phí</label>
-                  <input type="text" id="qtMaNL" placeholder="VD: NL-DUA09, LOG-OF-SHANGHAI...">
+                  <label>Mã Nguyên Liệu</label>
+                  <input type="text" id="qtMaNL" placeholder="VD: NL-DUA09, NL-CARTON, NL-TEM...">
                 </div>
                 <div class="form-group col">
-                  <label>Nhóm &amp; Cách tính mặc định</label>
+                  <label>Cách tính theo Sản phẩm</label>
                   <select id="qtLoaiTinhNL">
-                    <optgroup label="1. Nguyên liệu &amp; Bao bì theo Sản phẩm">
-                      <option value="PER_CARTON">Theo Thùng (Chia số trái/thùng)</option>
-                      <option value="PER_FRUIT">Theo Trái (Nhân số trái/thùng)</option>
-                      <option value="PER_DOZEN_12">Theo Chục 12 trái (Chia 12)</option>
-                    </optgroup>
-                    <optgroup label="2. Chi phí Chung Cả Đơn / Container">
-                      <option value="PER_CONT">Theo Container (× Số Cont: Cước biển, Kéo cont...)</option>
-                      <option value="PER_ORDER">Theo Cả Lô / Đơn (Hải quan, Kiểm dịch, C/O...)</option>
-                    </optgroup>
+                    <option value="PER_CARTON">Theo Thùng (Chia số trái/thùng)</option>
+                    <option value="PER_FRUIT">Theo Trái (Nhân số trái/thùng)</option>
+                    <option value="PER_DOZEN_12">Theo Chục 12 trái (Chia 12)</option>
                   </select>
                 </div>
               </div>
               <div class="form-group">
-                <label>Tên Nguyên Liệu / Khoản Chi Phí Logistics</label>
-                <input type="text" id="qtTenNL" placeholder="VD: Dừa tươi nguyên liệu, Cước biển Shanghai, Kéo cont lạnh Cát Lái...">
+                <label>Tên Nguyên Liệu / Vật Tư Sản Phẩm</label>
+                <input type="text" id="qtTenNL" placeholder="VD: Dừa tươi nguyên liệu, Thùng carton 9 trái, Bộ tem + ống hút...">
               </div>
               <div class="row master-nl-form-row">
                 <div class="form-group col">
-                  <label>Đơn Giá Chuẩn</label>
+                  <label>Đơn Giá Chuẩn (VNĐ)</label>
                   <input type="number" inputmode="decimal" id="qtGiaNL" value="0" min="0" step="any">
                 </div>
-                <div class="form-group col" style="max-width:118px;">
+                <div class="form-group col" style="max-width:140px;">
+                  <label>Hệ Số / Định Mức</label>
+                  <input type="number" inputmode="decimal" id="qtDinhMucNL" value="1" min="0" step="any">
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:14px;">
+                <label>Ghi chú Nhà cung cấp / Quy cách</label>
+                <input type="text" id="qtGhiChuNL" placeholder="VD: Vùng nguyên liệu Bến Tre, Thùng in 4 màu chống thấm...">
+              </div>
+              <div style="display:flex;gap:8px;margin-top:auto;">
+                <button id="btnSaveNL" class="sap-btn sap-btn-accept" onclick="themNguyenLieuMasterNhanh()" style="flex:1;height:38px;">Lưu Nguyên Liệu SP</button>
+                <button id="btnCancelNL" class="sap-btn sap-btn-reject" onclick="huySuaNguyenLieuMaster()" style="display:none;height:38px;">Hủy</button>
+              </div>
+            </div>
+
+            <!-- Danh sách riêng Nguyên liệu Sản phẩm -->
+            <div class="master-card" style="padding:15px;">
+              <div class="master-nl-header">
+                <h4 style="color:var(--sap-success);margin:0;font-size:13.5px;font-weight:800;">Kho Nguyên liệu Sản phẩm <span id="badgeCountNL" style="font-size:11.5px;color:var(--sap-muted);"></span></h4>
+                <input type="text" id="searchMasterNL" class="master-search-inp" placeholder="Lọc nguyên liệu..." oninput="locBangMasterNoiBo('tableHistoryNL', this.value)">
+              </div>
+              <div class="master-table-scroll" style="max-height:330px;">
+                <table class="master-table" id="tableHistoryNL">
+                  <thead>
+                    <tr>
+                      <th>Mã &amp; Tên Nguyên Liệu SP</th>
+                      <th style="width:128px;">Đơn Giá / Cách Tính</th>
+                      <th style="text-align:right;width:138px;">Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có nguyên liệu sản phẩm nào trong Master Data</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KHỐI 1.6: DANH MỤC CƯỚC PHÍ & CHI PHÍ CHUNG CẢ ĐƠN / CONTAINER (TÁCH RIÊNG 100% KHỎI NGUYÊN LIỆU SP) -->
+        <div id="masterLogisticsSection" style="border-top:1px solid var(--sap-border);padding-top:22px;margin-bottom:26px;">
+          <h3 style="color:var(--sap-text);margin:0 0 16px 0;font-size:16px;font-weight:800;">
+            Danh Mục Cước Phí &amp; Chi Phí Chung Cả Đơn / Container (Logistics Master Data)
+          </h3>
+
+          <div class="master-grid-2">
+            <!-- Form thêm/sửa Cước phí & Chi phí chung -->
+            <div class="master-card">
+              <h3 class="master-card-title" style="color:#0369a1;" id="titleFormCP">Thêm Cước Phí / Chi Phí Chung Mới</h3>
+              <div class="row master-nl-form-row">
+                <div class="form-group col">
+                  <label>Mã Cước / Chi Phí</label>
+                  <input type="text" id="qtMaCP" placeholder="VD: LOG-OF-SHANGHAI, LOG-KEOCONT...">
+                </div>
+                <div class="form-group col">
+                  <label>Phạm vi tính chi phí</label>
+                  <select id="qtPhamViCP">
+                    <option value="PER_CONT">Theo Container (× Số Cont: Cước biển, Kéo cont...)</option>
+                    <option value="PER_ORDER">Theo Cả Lô / Đơn (Hải quan, Kiểm dịch, C/O...)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label>Tên Khoản Cước Phí / Chi Phí Chung</label>
+                <input type="text" id="qtTenCP" placeholder="VD: Cước biển HCM - Shanghai, Kéo cont lạnh Cát Lái, Hải quan + Kiểm dịch...">
+              </div>
+              <div class="row master-nl-form-row">
+                <div class="form-group col">
+                  <label>Số Tiền Chuẩn</label>
+                  <input type="number" inputmode="decimal" id="qtGiaCP" value="0" min="0" step="any">
+                </div>
+                <div class="form-group col" style="max-width:140px;">
                   <label>Tiền Tệ</label>
-                  <select id="qtTienTeNL">
+                  <select id="qtTienTeCP">
                     <option value="VND" selected>VNĐ</option>
                     <option value="USD">USD ($)</option>
                     <option value="CNY">CNY (¥)</option>
                     <option value="EUR">EUR (€)</option>
                   </select>
                 </div>
-                <div class="form-group col" style="max-width:128px;">
-                  <label>Hệ Số / ĐM</label>
-                  <input type="number" inputmode="decimal" id="qtDinhMucNL" value="1" min="0" step="any">
-                </div>
               </div>
               <div class="form-group" style="margin-bottom:14px;">
-                <label>Ghi chú Nhà cung cấp / Hãng tàu / Quy cách</label>
-                <input type="text" id="qtGhiChuNL" placeholder="VD: Vùng Bến Tre, Hãng tàu SITC / COSCO 40RF...">
+                <label>Ghi chú Hãng tàu / Tuyến cảng / Forwarder</label>
+                <input type="text" id="qtGhiChuCP" placeholder="VD: Tuyến Cát Lái - Shanghai 40RF, Hãng tàu SITC / COSCO...">
               </div>
               <div style="display:flex;gap:8px;margin-top:auto;">
-                <button id="btnSaveNL" class="sap-btn sap-btn-accept" onclick="themNguyenLieuMasterNhanh()" style="flex:1;height:38px;">Lưu Vào Master Data</button>
-                <button id="btnCancelNL" class="sap-btn sap-btn-reject" onclick="huySuaNguyenLieuMaster()" style="display:none;height:38px;">Hủy</button>
+                <button id="btnSaveCP" class="sap-btn sap-btn-emphasized" onclick="themChiPhiChungMasterNhanh()" style="flex:1;height:38px;">Lưu Cước / Chi Phí Chung</button>
+                <button id="btnCancelCP" class="sap-btn sap-btn-reject" onclick="huySuaChiPhiChungMaster()" style="display:none;height:38px;">Hủy</button>
               </div>
             </div>
 
-            <!-- Danh sách Nguyên liệu & Phí Logistics đã lưu -->
+            <!-- Danh sách riêng Cước phí & Chi phí chung -->
             <div class="master-card" style="padding:15px;">
               <div class="master-nl-header">
-                <h4 style="color:var(--sap-brand);margin:0;font-size:13.5px;font-weight:800;">Kho Nguyên liệu &amp; Phí Logistics <span id="badgeCountNL" style="font-size:11.5px;color:var(--sap-muted);"></span></h4>
-                <input type="text" id="searchMasterNL" placeholder="Lọc NL / Cước..." oninput="locBangMasterNoiBo('tableHistoryNL', this.value)">
+                <h4 style="color:#0369a1;margin:0;font-size:13.5px;font-weight:800;">Kho Cước phí &amp; Chi phí chung <span id="badgeCountCP" style="font-size:11.5px;color:var(--sap-muted);"></span></h4>
+                <input type="text" id="searchMasterCP" class="master-search-inp" placeholder="Lọc cước phí..." oninput="locBangMasterNoiBo('tableHistoryCP', this.value)">
               </div>
               <div class="master-table-scroll" style="max-height:330px;">
-                <table class="master-table" id="tableHistoryNL">
+                <table class="master-table" id="tableHistoryCP">
                   <thead>
                     <tr>
-                      <th>Mã &amp; Tên Nguyên Liệu</th>
-                      <th style="width:128px;">Đơn Giá / Cách Tính</th>
+                      <th>Mã &amp; Tên Cước Phí / Chi Phí</th>
+                      <th style="width:128px;">Số Tiền / Phạm Vi</th>
                       <th style="text-align:right;width:138px;">Thao tác</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có nguyên liệu nào trong Master Data</td></tr>
+                    <tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có cước phí / chi phí chung nào trong Master Data</td></tr>
                   </tbody>
                 </table>
               </div>
