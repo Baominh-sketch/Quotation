@@ -31,7 +31,8 @@
     const A4_FORMATTABLE_IDS = [
       'sysTen', 'sysDiaChi', 'sysLienHeCty', 'docTitleMain',
       'preKhach', 'preLienHe', 'preDieuKhoan', 'preNotesRieng',
-      'prePaymentTerm', 'preBankInfo', 'preEnNote', 'preAmountInWords'
+      'prePaymentTerm', 'preBankInfo', 'preEnNote', 'preAmountInWords',
+      'lblEditorialScope', 'txtEditorialScope', 'txtEditorialThankYou'
     ];
 
     function coDinhDangHtmlTuyChinh(htmlStr) {
@@ -1844,6 +1845,7 @@
       'theme-luxury-grid': '#0f5132',
       'theme-minimal': '#007a3d',
       'theme-classic': '#007a3d',
+      'theme-canva-mono': '#111111',
       'theme-canva-blush': '#6e3431',
       'theme-canva-ivory': '#7c4a27',
       'theme-canva-sage': '#1e6b4b',
@@ -2438,16 +2440,17 @@
 
         const colSpanEmpty = 6 + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
         if (window.gioHang.length === 0) {
-          tableRows.push(`<tr><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">Chưa có sản phẩm trong bảng báo giá</td></tr>`);
+          tableRows.push(`<tr class="a4-empty-row"><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">Chưa có sản phẩm trong bảng báo giá</td></tr>`);
         } else {
           window.gioHang.forEach((item, idx) => {
             const tienTruocThue = item.sl * item.gia;
             const vatNum = (item.vat === 'KKKNT') ? 0 : (parseFloat(item.vat) || 0);
             const thanhTien = tienTruocThue + (tienTruocThue * vatNum / 100);
             tongTien += thanhTien;
+            const itemRowCls = idx === window.gioHang.length - 1 ? 'a4-item-row a4-last-item-row' : 'a4-item-row';
 
             tableRows.push(`
-              <tr>
+              <tr class="${itemRowCls}">
                 <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                 <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
                 <td style="text-align:center;"><div class="a4-cell-val">${escapeHtml(item.dvt)}</div></td>
@@ -2516,15 +2519,16 @@
 
         const colSpanEmpty = (isPI ? 4 : 3) + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
         if (window.gioHang.length === 0) {
-          tableRows.push(`<tr><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">${isCN ? 'No items added yet / 暂无产品明细' : 'No items added yet'}</td></tr>`);
+          tableRows.push(`<tr class="a4-empty-row"><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">${isCN ? 'No items added yet / 暂无产品明细' : 'No items added yet'}</td></tr>`);
         } else {
           window.gioHang.forEach((item, idx) => {
             const amount = item.sl * item.gia;
             tongTien += amount;
+            const itemRowCls = idx === window.gioHang.length - 1 ? 'a4-item-row a4-last-item-row' : 'a4-item-row';
 
             if (isPI) {
               tableRows.push(`
-                <tr>
+                <tr class="${itemRowCls}">
                   <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                   <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
                   ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('en-US')}</div></td>` : ''}
@@ -2534,7 +2538,7 @@
                 </tr>`);
             } else {
               tableRows.push(`
-                <tr>
+                <tr class="${itemRowCls}">
                   <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                   <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
                   ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('en-US')}</div></td>` : ''}
@@ -2577,13 +2581,14 @@
 
         const colSpanEmpty = 3 + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
         if (window.gioHang.length === 0) {
-          tableRows.push(`<tr><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">Chưa có hàng hóa xuất kho</td></tr>`);
+          tableRows.push(`<tr class="a4-empty-row"><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">Chưa có hàng hóa xuất kho</td></tr>`);
         } else {
           let tongSL = 0;
           window.gioHang.forEach((item, idx) => {
             tongSL += Number(item.sl) || 0;
+            const itemRowCls = idx === window.gioHang.length - 1 ? 'a4-item-row a4-last-item-row' : 'a4-item-row';
             tableRows.push(`
-              <tr>
+              <tr class="${itemRowCls}">
                 <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                 <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
                 <td style="text-align:center;"><div class="a4-cell-val">${escapeHtml(item.dvt)}</div></td>
@@ -2753,6 +2758,33 @@
       const enNoteVal = document.getElementById('inEnNote')?.value.trim() || '';
       document.getElementById('boxEnNotePre').style.display = (isExport && enNoteVal) ? 'block' : 'none';
       capNhatTextGiuDinhDang('preEnNote', enNoteVal);
+
+      // Đồng bộ nội dung khối Mở Không Khung (Editorial Scope & Thank You) theo ngôn ngữ chứng từ
+      const lblScope = document.getElementById('lblEditorialScope');
+      const txtScope = document.getElementById('txtEditorialScope');
+      const txtThanks = document.getElementById('txtEditorialThankYou');
+      const addrClean = (document.getElementById('sysDiaChi')?.innerText || '').trim();
+      if (lblScope) {
+        lblScope.innerText = isXK
+          ? 'Thông tin xuất kho'
+          : (isCN ? (isPI ? 'Overview / 发票概述' : 'Overview / 报价说明') : (isExport ? (isPI ? 'Proforma Overview' : 'Quotation Scope') : 'Nội dung báo giá'));
+      }
+      if (txtScope) {
+        const defaultScope = isXK
+          ? `Phiếu xuất kho kiêm biên bản bàn giao hàng hóa xuất từ Công ty Cổ phần Goods Link${addrClean ? ' (' + addrClean + ')' : ''}.`
+          : (isCN
+            ? `We are pleased to provide you with the following quotation based on your requirements. / 兹根据贵司需求荣幸报价如下（Goods Link JSC${addrClean ? ' • ' + addrClean : ''}）。`
+            : (isExport
+              ? `We are pleased to provide you with the following ${isPI ? 'proforma invoice' : 'quotation'} based on your requirements.${addrClean ? ' Origin: ' + addrClean + '.' : ''}`
+              : `Trân trọng gửi đến Quý khách hàng bảng báo giá chi tiết theo yêu cầu từ Công ty Cổ phần Goods Link${addrClean ? ' (' + addrClean + ')' : ''}.`));
+        capNhatTextGiuDinhDang('txtEditorialScope', defaultScope);
+      }
+      if (txtThanks) {
+        capNhatTextGiuDinhDang(
+          'txtEditorialThankYou',
+          isCN ? 'Thank you for your business! / 感谢您的惠顾与合作！' : (isExport ? 'Thank you for your business!' : 'Trân trọng cảm ơn sự hợp tác của Quý khách!')
+        );
+      }
 
       window.datLaiNoiDungMacDinh(false);
       window.tuDongLuuLenCloud();
