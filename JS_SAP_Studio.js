@@ -8,6 +8,7 @@
     window.gioHang = [];
     window.bomMaterialsList = [];
     window.orderLogisticsList = [];
+    window.ordLogisticsEnabled = false;
     window.draftGiaAppliedOrderCostCur = 0;
     window.draftBaseGoodsPriceCur = undefined;
     window.dangSuaNLId = null;
@@ -2835,7 +2836,9 @@
       window.gioHang = [];
       window.bomMaterialsList = [];
       window.orderLogisticsList = [];
+      window.ordLogisticsEnabled = false;
       window.draftGiaAppliedOrderCostCur = 0;
+      window.draftBaseGoodsPriceCur = undefined;
       window.savedA4CustomHtml = {};
       window.anCanhBaoXungDotDon();
       dangSuaGioIndex = -1;
@@ -2850,6 +2853,7 @@
       if (document.getElementById('inNotesRieng')) document.getElementById('inNotesRieng').value = '';
       xoaAnhSpTam();
       xoaHieuUngConTroDongNghiep();
+      if (typeof window.batTatKhungChiPhiCaDon === 'function') window.batTatKhungChiPhiCaDon(false, true);
       if (typeof window.renderDanhSachNguyenLieuBom === 'function') window.renderDanhSachNguyenLieuBom();
       if (typeof window.renderDanhSachChiPhiLogisticsDon === 'function') window.renderDanhSachChiPhiLogisticsDon();
       renderTable();
@@ -3136,6 +3140,7 @@
         window.khoiPhucDuLieuLogisticsDonTuObject(d.orderLogistics, false);
       } else {
         window.orderLogisticsList = [];
+        if (typeof window.batTatKhungChiPhiCaDon === 'function') window.batTatKhungChiPhiCaDon(false, true);
         if (typeof window.renderDanhSachChiPhiLogisticsDon === 'function') window.renderDanhSachChiPhiLogisticsDon();
       }
 
@@ -4329,6 +4334,7 @@
     };
 
     window.moKhungChiPhiCaDon = function() {
+      window.batTatKhungTinhGiaNguyenLieu(true);
       window.batTatKhungChiPhiCaDon(true);
       setTimeout(() => {
         document.getElementById('sapOrderLogisticsWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -4388,12 +4394,13 @@
       }
 
       if (laLoaiChiPhiCaDon(item.loaiTinh)) {
+        window.batTatKhungTinhGiaNguyenLieu(true);
+        window.batTatKhungChiPhiCaDon(true, true);
         themMucMasterVaoChiPhiCaDon(item, true);
-        window.batTatKhungChiPhiCaDon(true);
         setTimeout(() => {
           document.getElementById('sapOrderLogisticsWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 70);
-        hienToast(`🚢 Đã đưa [${item.tenNL}] vào mục Chi Phí Chung Cả Đơn / Container!`);
+        hienToast(`🚢 Đã mở & đưa [${item.tenNL}] vào phần Chi Phí Chung Cả Đơn!`);
         return;
       }
 
@@ -4656,11 +4663,12 @@
       const goodsSellPerFruit = Math.max(0, totalCostFruit * factor);
       const goodsSellPerCarton = Math.max(0, totalCostCarton * factor);
 
-      // Cộng thêm phần Cước biển / Kéo cont cả đơn phân bổ (nếu đã nhập ở mục Chi Phí Chung Cả Đơn)
+      // Chỉ cộng phần Chi phí chung cả đơn khi người dùng ĐANG MỞ khung Chi phí chung VÀ có chi phí > 0
       const ordAlloc = tinhThongSoPhanBoLogisticsDon(pcs);
+      const hasActiveSharedCost = Boolean(ordAlloc.isEnabled && ordAlloc.totalLogisticsVnd > 0);
       const logFactor = ordAlloc.markupOnLogistics ? factor : 1;
-      const logSellPerCarton = ordAlloc.costPerCartonVnd * logFactor;
-      const logSellPerFruit = ordAlloc.costPerFruitVnd * logFactor;
+      const logSellPerCarton = hasActiveSharedCost ? (ordAlloc.costPerCartonVnd * logFactor) : 0;
+      const logSellPerFruit = hasActiveSharedCost ? (ordAlloc.costPerFruitVnd * logFactor) : 0;
 
       const finalSellPerFruit = goodsSellPerFruit + logSellPerFruit;
       const finalSellPerCarton = goodsSellPerCarton + logSellPerCarton;
@@ -4675,7 +4683,7 @@
         outFruit.style.color = (orderMode === 'FRUIT') ? '#047857' : '#0f172a';
       }
       if (subFruit) {
-        subFruit.innerText = ordAlloc.totalLogisticsVnd > 0
+        subFruit.innerText = hasActiveSharedCost
           ? `Hàng: ${dinhDangTienGonVN(goodsSellPerFruit)} + Cước: ${dinhDangTienGonVN(logSellPerFruit)} đ`
           : (marginPct !== 0 ? `Vốn: ${dinhDangTienGonVN(totalCostFruit)} đ (+${marginPct}%)` : `Giá vốn gốc: ${dinhDangTienGonVN(totalCostFruit)} đ/trái`);
       }
@@ -4687,13 +4695,13 @@
         outCarton.style.color = (orderMode === 'CARTON') ? '#047857' : '#0f172a';
       }
       if (subCarton) {
-        subCarton.innerText = ordAlloc.totalLogisticsVnd > 0
+        subCarton.innerText = hasActiveSharedCost
           ? `Hàng: ${dinhDangTienGonVN(goodsSellPerCarton)} + Cước: ${dinhDangTienGonVN(logSellPerCarton)} đ`
           : (marginPct !== 0 ? `Vốn: ${dinhDangTienGonVN(totalCostCarton)} đ (+${marginPct}%)` : `Giá vốn gốc: ${dinhDangTienGonVN(totalCostCarton)} đ/thùng`);
       }
 
-      // Tính tổng dòng sản phẩm đang nhập (ưu tiên quy mô Cont nếu inSL đang để mặc định = 1 và có Cước Cont)
-      const effDisplaySl = (orderSl <= 1 && ordAlloc.totalLogisticsVnd > 0 && ordAlloc.totalAllocUnits > 1)
+      // Tính tổng dòng sản phẩm đang nhập (chỉ nhân theo quy mô Cont khi ĐANG MỞ Chi phí chung có cước > 0)
+      const effDisplaySl = (orderSl <= 1 && hasActiveSharedCost && ordAlloc.totalAllocUnits > 1)
         ? ordAlloc.totalAllocUnits
         : orderSl;
       const qtyDescEl = document.getElementById('bomOutOrderQtyDesc');
@@ -4704,13 +4712,13 @@
       let lineSellVnd = 0;
       if (orderMode === 'CARTON') {
         const totalFruits = effDisplaySl * pcs;
-        lineCostVnd = (totalCostCarton + ordAlloc.costPerCartonVnd) * effDisplaySl;
+        lineCostVnd = (totalCostCarton + (hasActiveSharedCost ? ordAlloc.costPerCartonVnd : 0)) * effDisplaySl;
         lineSellVnd = finalSellPerCarton * effDisplaySl;
         if (qtyDescEl) qtyDescEl.innerText = `Tổng (${effDisplaySl.toLocaleString('vi-VN')} Thùng = ${totalFruits.toLocaleString('vi-VN')} Trái):`;
       } else {
         const equivCartons = effDisplaySl / pcs;
         const ctnStr = Number.isInteger(equivCartons) ? equivCartons.toLocaleString('vi-VN') : equivCartons.toFixed(1);
-        lineCostVnd = (totalCostFruit + ordAlloc.costPerFruitVnd) * effDisplaySl;
+        lineCostVnd = (totalCostFruit + (hasActiveSharedCost ? ordAlloc.costPerFruitVnd : 0)) * effDisplaySl;
         lineSellVnd = finalSellPerFruit * effDisplaySl;
         if (qtyDescEl) qtyDescEl.innerText = `Tổng (${effDisplaySl.toLocaleString('vi-VN')} Trái ≈ ${ctnStr} Thùng):`;
       }
@@ -4734,11 +4742,11 @@
 
       const allocNoteEl = document.getElementById('bomAllocatedLogisticsNote');
       if (allocNoteEl) {
-        if (ordAlloc.totalLogisticsVnd > 0) {
+        if (hasActiveSharedCost) {
           allocNoteEl.style.display = 'flex';
           const fxRateTmp = layTyGiaQuyRaVnd(activeCur);
           const logFxTxt = (activeCur !== 'VND') ? ` (≈ +${(logUnitVnd / fxRateTmp).toFixed(2)} ${activeCur}/${unitDvt})` : '';
-          allocNoteEl.innerHTML = `<span>🚢 Đã cộng cước cả đơn (${ordAlloc.totalAllocUnits.toLocaleString('vi-VN')} ${ordAlloc.unitLabel}):</span><b>+${dinhDangTienGonVN(logUnitVnd)} đ/${unitDvt}${logFxTxt}</b>`;
+          allocNoteEl.innerHTML = `<span>🚢 Đã cộng chi phí chung (${ordAlloc.totalAllocUnits.toLocaleString('vi-VN')} ${ordAlloc.unitLabel}):</span><b>+${dinhDangTienGonVN(logUnitVnd)} đ/${unitDvt}${logFxTxt}</b>`;
         } else {
           allocNoteEl.style.display = 'none';
           allocNoteEl.innerHTML = '';
@@ -4752,7 +4760,7 @@
         const unitFx = (unitSellVnd / fxRate).toFixed(2);
         if (fxHintEl) fxHintEl.innerText = `≈ ${unitFx} ${activeCur}/${unitDvt}`;
         if (btnApply) {
-          if (ordAlloc.totalLogisticsVnd > 0) {
+          if (hasActiveSharedCost) {
             const goodsFx = (goodsUnitVnd / fxRate).toFixed(2);
             const logFx = (logUnitVnd / fxRate).toFixed(2);
             btnApply.innerText = `Áp ${unitFx} ${activeCur}/${unitDvt} (Hàng ${goodsFx} + Cước ${logFx}) Vào Đơn Giá SP`;
@@ -4763,7 +4771,7 @@
       } else {
         if (fxHintEl) fxHintEl.innerText = `${dinhDangTienGonVN(unitSellVnd)} đ/${unitDvt}`;
         if (btnApply) {
-          btnApply.innerText = ordAlloc.totalLogisticsVnd > 0
+          btnApply.innerText = hasActiveSharedCost
             ? `Áp ${Math.round(unitSellVnd).toLocaleString('vi-VN')} đ/${unitDvt} (Đã gồm cước) Vào Đơn Giá SP`
             : `Áp ${Math.round(unitSellVnd).toLocaleString('vi-VN')} đ/${unitDvt} Vào Đơn Giá SP`;
         }
@@ -4789,8 +4797,10 @@
     };
 
     window.apGiaThanhVaoDonGiaSP = function() {
-      if ((!window.bomMaterialsList || window.bomMaterialsList.length === 0) && (!window.orderLogisticsList || window.orderLogisticsList.length === 0)) {
-        hienToast('⚠️ Hãy thêm ít nhất 1 dòng nguyên liệu hoặc chi phí trước khi áp giá!');
+      const hasBomItems = Boolean(window.bomMaterialsList && window.bomMaterialsList.length > 0);
+      const hasActiveOrdItems = Boolean(window.ordLogisticsEnabled && window.orderLogisticsList && window.orderLogisticsList.length > 0);
+      if (!hasBomItems && !hasActiveOrdItems) {
+        hienToast('⚠️ Hãy thêm ít nhất 1 dòng nguyên liệu (hoặc mở Chi phí chung) trước khi áp giá!');
         return;
       }
 
@@ -4811,8 +4821,11 @@
       const goodsUnitVnd = ((orderMode === 'CARTON') ? totalCostCarton : totalCostFruit) * factor;
 
       const ordAlloc = tinhThongSoPhanBoLogisticsDon(pcs);
+      const hasActiveSharedCost = Boolean(ordAlloc.isEnabled && ordAlloc.totalLogisticsVnd > 0);
       const logFactor = ordAlloc.markupOnLogistics ? factor : 1;
-      const logUnitVnd = ((orderMode === 'CARTON') ? ordAlloc.costPerCartonVnd : ordAlloc.costPerFruitVnd) * logFactor;
+      const logUnitVnd = hasActiveSharedCost
+        ? (((orderMode === 'CARTON') ? ordAlloc.costPerCartonVnd : ordAlloc.costPerFruitVnd) * logFactor)
+        : 0;
       const unitSellVnd = goodsUnitVnd + logUnitVnd;
 
       const isDomestic = (window.cheDoHienTai === 'BG_VN' || window.cheDoHienTai === 'XK');
@@ -4872,15 +4885,27 @@
     };
 
     // -----------------------------------------------------
-    // TIER 2: BẢNG CHI PHÍ CHUNG CẢ ĐƠN / CONTAINER (CƯỚC BIỂN, KÉO CONT, HẢI QUAN)
+    // TIER 2: CHI PHÍ CHUNG CẢ ĐƠN / CONTAINER LỒNG TRONG BẢNG TÍNH GIÁ
+    //         (CHỈ KHI NHẤN MỞ MỚI TÍNH VÀO ĐƠN GIÁ; KHI ĐÓNG SẼ TẮT CỘNG CƯỚC)
     // -----------------------------------------------------
-    window.batTatKhungChiPhiCaDon = function(forceState) {
+    window.batTatKhungChiPhiCaDon = function(forceState, silent = false) {
       const wrap = document.getElementById('sapOrderLogisticsWrap');
       const chev = document.getElementById('ordCostExpandChevron');
-      if (!wrap) return;
-      const shouldOpen = (typeof forceState === 'boolean') ? forceState : !wrap.classList.contains('open');
-      wrap.classList.toggle('open', shouldOpen);
-      if (chev) chev.innerText = shouldOpen ? 'Thu gọn ▴' : 'Mở ▾';
+      const shouldOpen = (typeof forceState === 'boolean') ? forceState : !Boolean(window.ordLogisticsEnabled);
+      window.ordLogisticsEnabled = shouldOpen;
+      if (wrap) wrap.classList.toggle('open', shouldOpen);
+      if (chev) chev.innerText = shouldOpen ? 'Đóng (Bỏ tính) ▴' : 'Mở tính phí ▾';
+
+      if (!silent && !dangNapDuLieuDon) {
+        if (!shouldOpen) {
+          const hadAppliedCart = (window.gioHang || []).some(it => (Number(it.appliedOrderCostInCur) || 0) > 0);
+          const hadAppliedDraft = (Number(window.draftGiaAppliedOrderCostCur) || 0) > 0;
+          if (hadAppliedCart || hadAppliedDraft) {
+            window.goChiPhiDonKhoiDonGiaSP(true);
+          }
+        }
+        window.tinhChiPhiLogisticsCaDon(true);
+      }
     };
 
     function tinhTongSanLuongGioHangTheoDonVi(targetUnitType, defaultPcs = 9) {
@@ -4899,6 +4924,7 @@
     }
 
     function tinhThongSoPhanBoLogisticsDon(pcsOverride) {
+      const isEnabled = Boolean(window.ordLogisticsEnabled);
       const pcsRef = Math.max(1, Number(pcsOverride) || parseFloat(document.getElementById('bomPcsPerCarton')?.value) || 9);
       const contCountRaw = parseFloat(document.getElementById('ordContCount')?.value);
       const contCount = (contCountRaw && contCountRaw > 0) ? contCountRaw : 1;
@@ -4925,24 +4951,30 @@
       }
       totalAllocUnits = Math.max(1, totalAllocUnits);
 
-      let totalLogisticsVnd = 0;
+      let rawTotalLogisticsVnd = 0;
       (window.orderLogisticsList || []).forEach(row => {
         const fx = layTyGiaQuyRaVnd(row.tienTe || 'VND');
         const mult = (row.phamVi === 'PER_CONT') ? contCount : 1;
-        totalLogisticsVnd += (Number(row.soTien) || 0) * mult * fx;
+        rawTotalLogisticsVnd += (Number(row.soTien) || 0) * mult * fx;
       });
 
-      let costPerCartonVnd = 0;
-      let costPerFruitVnd = 0;
+      let rawCostPerCartonVnd = 0;
+      let rawCostPerFruitVnd = 0;
       if (allocUnitType === 'CARTON') {
-        costPerCartonVnd = totalLogisticsVnd / totalAllocUnits;
-        costPerFruitVnd = costPerCartonVnd / pcsRef;
+        rawCostPerCartonVnd = rawTotalLogisticsVnd / totalAllocUnits;
+        rawCostPerFruitVnd = rawCostPerCartonVnd / pcsRef;
       } else {
-        costPerFruitVnd = totalLogisticsVnd / totalAllocUnits;
-        costPerCartonVnd = costPerFruitVnd * pcsRef;
+        rawCostPerFruitVnd = rawTotalLogisticsVnd / totalAllocUnits;
+        rawCostPerCartonVnd = rawCostPerFruitVnd * pcsRef;
       }
 
+      // Khi khung Chi phí chung đang ĐÓNG -> không cộng chi phí chung vào đơn giá
+      const totalLogisticsVnd = isEnabled ? rawTotalLogisticsVnd : 0;
+      const costPerCartonVnd = isEnabled ? rawCostPerCartonVnd : 0;
+      const costPerFruitVnd = isEnabled ? rawCostPerFruitVnd : 0;
+
       return {
+        isEnabled,
         pcsRef,
         contCount,
         qtySource,
@@ -4953,6 +4985,9 @@
         cartSum,
         usedCartFallback,
         totalAllocUnits,
+        rawTotalLogisticsVnd,
+        rawCostPerCartonVnd,
+        rawCostPerFruitVnd,
         totalLogisticsVnd,
         costPerCartonVnd,
         costPerFruitVnd
@@ -5234,20 +5269,21 @@
 
       const draftMargin = parseFloat(document.getElementById('bomMarginPct')?.value) || 0;
       const logFactor = alloc.markupOnLogistics ? (1 + draftMargin / 100) : 1;
-      const sellPerCarton = alloc.costPerCartonVnd * logFactor;
-      const sellPerFruit = alloc.costPerFruitVnd * logFactor;
-      const primaryUnitVnd = (alloc.allocUnitType === 'CARTON') ? sellPerCarton : sellPerFruit;
+      const rawSellPerCarton = alloc.rawCostPerCartonVnd * logFactor;
+      const rawSellPerFruit = alloc.rawCostPerFruitVnd * logFactor;
+      const primaryRawUnitVnd = (alloc.allocUnitType === 'CARTON') ? rawSellPerCarton : rawSellPerFruit;
+      const primaryUnitVnd = alloc.isEnabled ? primaryRawUnitVnd : 0;
       const primaryUnitDvt = isDomestic
         ? (alloc.allocUnitType === 'CARTON' ? 'Thùng' : 'Trái')
         : (alloc.allocUnitType === 'CARTON' ? 'CTN' : 'PCS');
 
       const outTotalVnd = document.getElementById('ordOutTotalLogisticsVnd');
       const outTotalFx = document.getElementById('ordOutTotalLogisticsFx');
-      if (outTotalVnd) outTotalVnd.innerText = `${Math.round(alloc.totalLogisticsVnd).toLocaleString('vi-VN')} đ`;
+      if (outTotalVnd) outTotalVnd.innerText = `${Math.round(alloc.rawTotalLogisticsVnd).toLocaleString('vi-VN')} đ`;
       if (outTotalFx) {
         const countItems = (window.orderLogisticsList || []).length;
-        outTotalFx.innerText = (activeCur !== 'VND' && alloc.totalLogisticsVnd > 0)
-          ? `≈ ${(alloc.totalLogisticsVnd / activeFx).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${activeCur} (${alloc.contCount} Cont)`
+        outTotalFx.innerText = (activeCur !== 'VND' && alloc.rawTotalLogisticsVnd > 0)
+          ? `≈ ${(alloc.rawTotalLogisticsVnd / activeFx).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${activeCur} (${alloc.contCount} Cont)`
           : `${countItems} khoản phí • ${alloc.contCount} Cont`;
       }
 
@@ -5255,17 +5291,17 @@
       const outAllocVnd = document.getElementById('ordOutAllocPerUnitVnd');
       const outAllocSub = document.getElementById('ordOutAllocPerUnitSub');
       if (lblAllocTitle) {
-        lblAllocTitle.innerText = `Phân bổ / 1 ${alloc.unitLabel}${alloc.markupOnLogistics && draftMargin ? ` (+${draftMargin}% lãi)` : ''}`;
+        lblAllocTitle.innerText = `Cộng thêm / 1 ${alloc.unitLabel}${alloc.markupOnLogistics && draftMargin ? ` (+${draftMargin}% lãi)` : ''}`;
       }
       if (outAllocVnd) {
-        outAllocVnd.innerText = `+${dinhDangTienGonVN(primaryUnitVnd)} đ`;
+        outAllocVnd.innerText = `+${dinhDangTienGonVN(primaryRawUnitVnd)} đ`;
       }
       if (outAllocSub) {
         const secondaryTxt = (alloc.allocUnitType === 'CARTON')
-          ? `+${dinhDangTienGonVN(sellPerFruit)} đ/trái`
-          : `+${dinhDangTienGonVN(sellPerCarton)} đ/thùng`;
+          ? `+${dinhDangTienGonVN(rawSellPerFruit)} đ/trái`
+          : `+${dinhDangTienGonVN(rawSellPerCarton)} đ/thùng`;
         const fxTxt = (activeCur !== 'VND')
-          ? ` • ≈ +${(primaryUnitVnd / activeFx).toFixed(2)} ${activeCur}/${primaryUnitDvt}`
+          ? ` • ≈ +${(primaryRawUnitVnd / activeFx).toFixed(2)} ${activeCur}/${primaryUnitDvt}`
           : '';
         outAllocSub.innerText = `${secondaryTxt}${fxTxt}`;
       }
@@ -5348,34 +5384,39 @@
         }
       }
 
-      // Cập nhật nhãn nút Phân bổ & nút Gỡ cước
+      // Cập nhật nhãn nút Phân bổ cho Giỏ hàng & nút Gỡ chi phí chung
       const btnApplyOrd = document.getElementById('btnApplyOrderLogistics');
       const btnStripOrd = document.getElementById('btnStripOrderLogistics');
+      const hasCartItems = Boolean(window.gioHang && window.gioHang.length > 0);
       const hasAppliedInCart = (window.gioHang || []).some(it => (Number(it.appliedOrderCostInCur) || 0) > 0);
-      const hasAppliedInDraft = (Number(window.draftGiaAppliedOrderCostCur) || 0) > 0;
+      const showCartAllocBtn = Boolean(alloc.isEnabled && alloc.totalLogisticsVnd > 0 && hasCartItems);
 
       if (btnApplyOrd) {
-        const addStr = (activeCur !== 'VND')
-          ? `+${(primaryUnitVnd / activeFx).toFixed(2)} ${activeCur}/${primaryUnitDvt}`
-          : `+${Math.round(primaryUnitVnd).toLocaleString('vi-VN')} đ/${primaryUnitDvt}`;
-        if (window.gioHang && window.gioHang.length > 0) {
+        btnApplyOrd.style.display = showCartAllocBtn ? 'inline-flex' : 'none';
+        if (showCartAllocBtn) {
+          const addStr = (activeCur !== 'VND')
+            ? `+${(primaryUnitVnd / activeFx).toFixed(2)} ${activeCur}/${primaryUnitDvt}`
+            : `+${Math.round(primaryUnitVnd).toLocaleString('vi-VN')} đ/${primaryUnitDvt}`;
           btnApplyOrd.innerText = hasAppliedInCart
-            ? `Cập Nhật Phân Bổ (${addStr}) Cho ${window.gioHang.length} SP Trong Đơn`
-            : `Phân Bổ ${addStr} Vào ${window.gioHang.length} SP Trong Đơn`;
-        } else {
-          btnApplyOrd.innerText = `Cộng Phân Bổ ${addStr} Vào Ô Đơn Giá SP`;
+            ? `Cập Nhật Chi Phí Chung (${addStr}) Cho ${window.gioHang.length} SP Trong Giỏ`
+            : `Phân Bổ Chi Phí Chung (${addStr}) Vào ${window.gioHang.length} SP Trong Giỏ`;
         }
       }
       if (btnStripOrd) {
-        btnStripOrd.style.display = (hasAppliedInCart || hasAppliedInDraft) ? 'inline-flex' : 'none';
+        btnStripOrd.style.display = hasAppliedInCart ? 'inline-flex' : 'none';
       }
 
       const quickOrdSub = document.getElementById('ordCostQuickSummarySub');
       if (quickOrdSub) {
-        if (window.orderLogisticsList && window.orderLogisticsList.length > 0) {
-          quickOrdSub.innerText = `${window.orderLogisticsList.length} khoản (${alloc.contCount} Cont • ${alloc.totalAllocUnits.toLocaleString('vi-VN')} ${alloc.unitLabel}) • +${dinhDangTienGonVN(primaryUnitVnd)} đ/${alloc.unitLabel.toLowerCase()}`;
+        const countOrd = (window.orderLogisticsList || []).length;
+        if (!alloc.isEnabled) {
+          quickOrdSub.innerText = countOrd > 0
+            ? `Đang tắt — không tính vào giá (đang lưu ${countOrd} khoản phí)`
+            : 'Đang tắt (bấm Mở khi cần cộng Cước biển, Kéo cont...)';
+        } else if (countOrd > 0 && alloc.rawTotalLogisticsVnd > 0) {
+          quickOrdSub.innerText = `Đang tính: ${countOrd} khoản (${alloc.contCount} Cont • ${alloc.totalAllocUnits.toLocaleString('vi-VN')} ${alloc.unitLabel}) • +${dinhDangTienGonVN(primaryRawUnitVnd)} đ/${alloc.unitLabel.toLowerCase()}`;
         } else {
-          quickOrdSub.innerText = 'Cước biển, Kéo cont, Hải quan... • Phân bổ toàn đơn';
+          quickOrdSub.innerText = 'Đang mở — hãy chọn hoặc nhập Cước biển, Kéo cont ở dưới';
         }
       }
 
@@ -5394,6 +5435,9 @@
       if (!window.orderLogisticsList || window.orderLogisticsList.length === 0) {
         hienToast('⚠️ Hãy thêm ít nhất 1 khoản Cước biển / Kéo cont / Hải quan trước khi phân bổ!');
         return;
+      }
+      if (!window.ordLogisticsEnabled) {
+        window.batTatKhungChiPhiCaDon(true, true);
       }
 
       const alloc = tinhThongSoPhanBoLogisticsDon();
@@ -5475,7 +5519,7 @@
     };
 
     // Gỡ phần Cước biển / Kéo cont đã phân bổ để quay về đúng Giá hàng gốc (FOB / Tại xưởng) trong 1 chạm
-    window.goChiPhiDonKhoiDonGiaSP = function() {
+    window.goChiPhiDonKhoiDonGiaSP = function(silent = false) {
       const isDomestic = (window.cheDoHienTai === 'BG_VN' || window.cheDoHienTai === 'XK');
       const activeCur = isDomestic ? 'VND' : (document.getElementById('inCurrency')?.value || 'USD');
       duLieuDaThayDoiBoiNguoiDung = true;
@@ -5508,12 +5552,14 @@
 
       renderTable();
       updatePreview();
-      hienToast('↩️ Đã gỡ phần cước phân bổ, đưa đơn giá về Giá hàng gốc (FOB / Xưởng)!');
+      if (!silent) {
+        hienToast('↩️ Đã gỡ phần chi phí chung, đưa đơn giá về Giá hàng gốc!');
+      }
     };
 
     window.thuThapDuLieuLogisticsDonHienTai = function() {
       return {
-        isOpen: Boolean(document.getElementById('sapOrderLogisticsWrap')?.classList.contains('open')),
+        isOpen: Boolean(window.ordLogisticsEnabled),
         contCount: parseFloat(document.getElementById('ordContCount')?.value) || 1,
         qtySource: document.getElementById('ordAllocQtySource')?.value || 'CONT_STD',
         unitsPerCont: parseFloat(document.getElementById('ordUnitsPerCont')?.value) || 1950,
@@ -5546,9 +5592,11 @@
       }
       window.orderLogisticsList = Array.isArray(ordObj.items) ? JSON.parse(JSON.stringify(ordObj.items)) : [];
       if (autoOpenIfHasItems && window.orderLogisticsList.length > 0) {
-        window.batTatKhungChiPhiCaDon(true);
+        window.batTatKhungChiPhiCaDon(true, true);
       } else if (typeof ordObj.isOpen === 'boolean') {
-        window.batTatKhungChiPhiCaDon(ordObj.isOpen);
+        window.batTatKhungChiPhiCaDon(ordObj.isOpen, true);
+      } else {
+        window.batTatKhungChiPhiCaDon(false, true);
       }
       window.renderDanhSachChiPhiLogisticsDon();
     };
@@ -5843,6 +5891,19 @@
     // =====================================================
     window.currentExchangeRates = { USD: 26230, CNY: 3966.01, EUR: 29016.70, GBP: 34520, VND: 1 };
     window.exchangeRatesUpdateDate = '';
+    window.fxWidgetExpanded = (function() {
+      try { return localStorage.getItem('argon_fx_widget_open') === '1'; } catch (e) { return false; }
+    })();
+
+    window.batTatWidgetTyGia = function(forceState) {
+      const widget = document.getElementById('sapExchangeRateWidget');
+      const chev = document.getElementById('fxExpandChevron');
+      const nextOpen = (typeof forceState === 'boolean') ? forceState : !Boolean(window.fxWidgetExpanded);
+      window.fxWidgetExpanded = nextOpen;
+      try { localStorage.setItem('argon_fx_widget_open', nextOpen ? '1' : '0'); } catch (e) {}
+      if (widget) widget.classList.toggle('open', nextOpen);
+      if (chev) chev.innerText = nextOpen ? 'Thu gọn ▴' : 'Mở ▾';
+    };
     window.currentBankCode = localStorage.getItem('argon_pref_bank_code') || 'vietcombank';
     window.currentRateType = localStorage.getItem('argon_pref_rate_type') || 'sell';
     if (window.currentRateType === 'buy') window.currentRateType = 'transfer';
@@ -6575,9 +6636,9 @@
 
         widget = document.createElement('div');
         widget.id = 'sapExchangeRateWidget';
-        widget.style.cssText = 'background:var(--sap-brand-light, #ebf5ff); border:1px solid var(--sap-brand-border, #a6cfff); border-radius:10px; padding:11px 12px; margin-bottom:12px; font-size:11.5px; color:var(--sap-text, #1d2d3e); display:flex; flex-direction:column; gap:8px;';
         targetContainer.parentNode.insertBefore(widget, targetContainer);
       }
+      widget.classList.toggle('open', Boolean(window.fxWidgetExpanded));
 
       const prevFrom = document.getElementById('fxConvertFrom')?.value || ((window.cheDoHienTai === 'BG_VN') ? 'VND' : (window.lastSelectedCurrency || 'USD'));
       const defaultTo = (prevFrom === 'VND') ? (window.cheDoHienTai === 'BG_CN' ? 'CNY' : 'USD') : (prevFrom === 'USD' ? 'CNY' : 'USD');
@@ -6586,6 +6647,7 @@
       const r = window.currentExchangeRates || {};
       const bankData = window.allBanksDailyRates?.[window.currentBankCode] || {};
       const curRateType = window.currentRateType || 'sell';
+      const colShortLabel = { sell: 'Bán ra', transfer: 'Mua CK', cash: 'Mua TM' }[curRateType] || 'Bán ra';
 
       let bankOpts = '';
       for (const [k, info] of Object.entries(DANH_SACH_NGAN_HANG_VN)) {
@@ -6617,52 +6679,68 @@
       const badgeText = sourceLabel || window.lastRateSourceLabel || 'Đã cập nhật';
       const isFallback = /Dự phòng/.test(badgeText);
       const curBankInfo = DANH_SACH_NGAN_HANG_VN[window.currentBankCode] || DANH_SACH_NGAN_HANG_VN.vietcombank;
+      const isOpen = Boolean(window.fxWidgetExpanded);
+      const quickRateLine = `USD ${dinhDangSoTyGiaVN(r.USD)} • CNY ${dinhDangSoTyGiaVN(r.CNY)} đ`;
 
       widget.innerHTML = `
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-          <span style="font-weight:800; color:var(--sap-brand, #0070f2); display:inline-flex; align-items:center; gap:6px;">
-            ${taoSapSvgIcon(SAP_PATHS.fx, 'currentColor', '14px')}
-            <span>Tỷ giá Big4 &amp; TCB (${window.exchangeRatesUpdateDate || new Date().toLocaleDateString('vi-VN')})</span>
-          </span>
-          <span style="display:inline-flex; align-items:center; gap:5px;">
-            <span id="lblRateSyncStatus" style="font-size:10.5px; font-weight:700; color:${isFallback ? 'var(--sap-warning, #c35500)' : 'var(--sap-success, #256f3a)'}; background:${isFallback ? '#fff8eb' : '#f1fdf6'}; padding:2px 8px; border-radius:99px; border:1px solid ${isFallback ? '#f8c978' : '#9be1b0'};">
+        <div class="fx-widget-header" onclick="batTatWidgetTyGia()">
+          <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+            <span style="color:var(--sap-brand, #0070f2); display:inline-flex; flex-shrink:0;">${taoSapSvgIcon(SAP_PATHS.fx, 'currentColor', '14px')}</span>
+            <div style="min-width:0;">
+              <div style="font-size:12px; font-weight:800; color:var(--sap-brand, #0070f2); line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                Tỷ giá ${escapeHtml(curBankInfo.shortName)} (${colShortLabel})
+              </div>
+              <div style="font-size:10.5px; color:var(--sap-text-secondary); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${quickRateLine}
+              </div>
+            </div>
+          </div>
+          <div style="display:inline-flex; align-items:center; gap:5px; flex-shrink:0;">
+            <span id="lblRateSyncStatus" style="font-size:10px; font-weight:700; color:${isFallback ? 'var(--sap-warning, #c35500)' : 'var(--sap-success, #256f3a)'}; background:${isFallback ? '#fff8eb' : '#f1fdf6'}; padding:2px 7px; border-radius:99px; border:1px solid ${isFallback ? '#f8c978' : '#9be1b0'}; max-width:130px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
               ${badgeText}
             </span>
-            ${curBankInfo.officialUrl ? `<a href="${curBankInfo.officialUrl}" target="_blank" rel="noopener" title="Mở bảng tỷ giá gốc của ${curBankInfo.shortName} để đối chiếu" style="font-size:10.5px; font-weight:700; color:var(--sap-brand); text-decoration:none; padding:2px 5px; border-radius:5px; background:#ffffff; border:1px solid #cce0fa;">Gốc ↗</a>` : ''}
-          </span>
+            <span id="fxExpandChevron" class="fx-toggle-pill">${isOpen ? 'Thu gọn ▴' : 'Mở ▾'}</span>
+          </div>
         </div>
 
-        <div class="fx-bank-controls">
-          <select onchange="window.currentBankCode=this.value; taiTyGiaNgoaiTeClient(false);" style="flex:1.45; padding:5px 7px; font-weight:700; font-size:11.5px; border-radius:7px;">
-            ${bankOpts}
-          </select>
-          <select onchange="window.currentRateType=this.value; apDungTyGiaHienHanh(window.allBanksDailyRates[window.currentBankCode]);" style="flex:0.95; padding:5px 6px; font-weight:700; font-size:11.5px; border-radius:7px;" title="Chọn cột tỷ giá niêm yết của ngân hàng">
-            <option value="sell" ${curRateType === 'sell' ? 'selected' : ''}>Bán ra</option>
-            <option value="transfer" ${curRateType === 'transfer' ? 'selected' : ''}>Mua CK</option>
-            <option value="cash" ${curRateType === 'cash' ? 'selected' : ''}>Mua TM</option>
-          </select>
-          <button type="button" onclick="taiTyGiaNgoaiTeClient(true); hienToast('🔄 Đang cập nhật tỷ giá niêm yết mới nhất từ ngân hàng...');" class="sap-btn" style="height:29px; padding:0 9px; font-size:11px; flex-shrink:0;">
-            ${taoSapSvgIcon(SAP_PATHS.refresh, 'currentColor', '11.5px')} <span>Làm mới</span>
-          </button>
-        </div>
+        <div class="fx-widget-body">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; font-size:10.5px; color:#5b738b;">
+            <span>Ngày cập nhật: <b>${window.exchangeRatesUpdateDate || new Date().toLocaleDateString('vi-VN')}</b></span>
+            ${curBankInfo.officialUrl ? `<a href="${curBankInfo.officialUrl}" target="_blank" rel="noopener" title="Mở bảng tỷ giá gốc của ${curBankInfo.shortName} để đối chiếu" style="font-size:10.5px; font-weight:700; color:var(--sap-brand); text-decoration:none; padding:2px 7px; border-radius:5px; background:#ffffff; border:1px solid #cce0fa;">Bảng tỷ giá gốc ${escapeHtml(curBankInfo.shortName)} ↗</a>` : ''}
+          </div>
 
-        <div class="fx-rate-grid">
-          ${buildRateTile('USD', 'var(--sap-brand)')}
-          ${buildRateTile('CNY', 'var(--sap-warning)')}
-          ${buildRateTile('EUR', 'var(--sap-success)')}
-          ${buildRateTile('GBP', 'var(--sap-joule)')}
-        </div>
+          <div class="fx-bank-controls">
+            <select onchange="window.currentBankCode=this.value; taiTyGiaNgoaiTeClient(false);" style="flex:1.45; padding:5px 7px; font-weight:700; font-size:11.5px; border-radius:7px;">
+              ${bankOpts}
+            </select>
+            <select onchange="window.currentRateType=this.value; apDungTyGiaHienHanh(window.allBanksDailyRates[window.currentBankCode]);" style="flex:0.95; padding:5px 6px; font-weight:700; font-size:11.5px; border-radius:7px;" title="Chọn cột tỷ giá niêm yết của ngân hàng">
+              <option value="sell" ${curRateType === 'sell' ? 'selected' : ''}>Bán ra</option>
+              <option value="transfer" ${curRateType === 'transfer' ? 'selected' : ''}>Mua CK</option>
+              <option value="cash" ${curRateType === 'cash' ? 'selected' : ''}>Mua TM</option>
+            </select>
+            <button type="button" onclick="taiTyGiaNgoaiTeClient(true); hienToast('🔄 Đang cập nhật tỷ giá niêm yết mới nhất từ ngân hàng...');" class="sap-btn" style="height:29px; padding:0 9px; font-size:11px; flex-shrink:0;">
+              ${taoSapSvgIcon(SAP_PATHS.refresh, 'currentColor', '11.5px')} <span>Làm mới</span>
+            </button>
+          </div>
 
-        <div class="fx-convert-row">
-          <span class="fx-convert-label" style="font-size:11px; font-weight:700; color:#354a5f; white-space:nowrap;">Quy đổi giá:</span>
-          <select id="fxConvertFrom" style="flex:1; padding:4px 6px; font-size:11.5px; font-weight:700; border-radius:6px;">
-            ${buildCurOpts(prevFrom)}
-          </select>
-          <span style="font-weight:800; color:var(--sap-brand);">➔</span>
-          <select id="fxConvertTo" style="flex:1; padding:4px 6px; font-size:11.5px; font-weight:700; border-radius:6px;">
-            ${buildCurOpts(prevTo === prevFrom ? (prevFrom === 'USD' ? 'CNY' : 'USD') : prevTo)}
-          </select>
-          <button type="button" class="sap-btn sap-btn-emphasized" onclick="thucHienQuyDoiTuWidget()" style="height:27px; padding:0 10px; font-size:11px; flex-shrink:0;">Đổi giá</button>
+          <div class="fx-rate-grid">
+            ${buildRateTile('USD', 'var(--sap-brand)')}
+            ${buildRateTile('CNY', 'var(--sap-warning)')}
+            ${buildRateTile('EUR', 'var(--sap-success)')}
+            ${buildRateTile('GBP', 'var(--sap-joule)')}
+          </div>
+
+          <div class="fx-convert-row">
+            <span class="fx-convert-label" style="font-size:11px; font-weight:700; color:#354a5f; white-space:nowrap;">Quy đổi giá:</span>
+            <select id="fxConvertFrom" style="flex:1; padding:4px 6px; font-size:11.5px; font-weight:700; border-radius:6px;">
+              ${buildCurOpts(prevFrom)}
+            </select>
+            <span style="font-weight:800; color:var(--sap-brand);">➔</span>
+            <select id="fxConvertTo" style="flex:1; padding:4px 6px; font-size:11.5px; font-weight:700; border-radius:6px;">
+              ${buildCurOpts(prevTo === prevFrom ? (prevFrom === 'USD' ? 'CNY' : 'USD') : prevTo)}
+            </select>
+            <button type="button" class="sap-btn sap-btn-emphasized" onclick="thucHienQuyDoiTuWidget()" style="height:27px; padding:0 10px; font-size:11px; flex-shrink:0;">Đổi giá</button>
+          </div>
         </div>
       `;
       if (typeof window.tinhChiPhiLogisticsCaDon === 'function') window.tinhChiPhiLogisticsCaDon(false);

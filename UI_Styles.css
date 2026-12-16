@@ -3215,46 +3215,106 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
 }
 
 /* ==========================================================================
-   18. BẢNG TÍNH CHI PHÍ CHUNG CẢ ĐƠN / CONTAINER (CƯỚC BIỂN, KÉO CONT, HẢI QUAN)
+   18. CHI PHÍ CHUNG CẢ ĐƠN / CONTAINER LỒNG GỌN TRONG BẢNG TÍNH GIÁ & TỶ GIÁ THU GỌN
    ========================================================================== */
-.sap-ordcost-wrap {
-  margin-top: 12px;
-  margin-bottom: 0;
-  border-color: #bae6fd;
-  background: #f8fbff;
+.sap-ordcost-inline {
+  border: 1px dashed #7dd3fc;
+  background: #f4faff;
+  border-radius: 9px;
+  overflow: hidden;
+  transition: all 0.16s ease;
 }
-.sap-ordcost-wrap.open {
-  border-color: #38bdf8;
-  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
-  box-shadow: 0 3px 12px rgba(2, 132, 199, 0.08);
+.sap-ordcost-inline.open {
+  border: 1.5px solid #38bdf8;
+  background: #f8fdff;
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.08);
 }
-.sap-ordcost-header {
-  background: linear-gradient(90deg, #e0f2fe 0%, #f8fafc 100%);
-}
-.sap-ordcost-header:hover {
-  background: #d2edfd;
-}
-.ordcost-jump-chip {
-  width: 100%;
+.sap-ordcost-inline-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
-  border-radius: 8px;
-  border: 1px dashed #7dd3fc;
-  background: #f0f9ff;
-  color: #0369a1;
-  font-size: 11px;
-  font-weight: 700;
+  padding: 8px 10px;
   cursor: pointer;
-  transition: all 0.15s ease;
-  text-align: left;
+  user-select: none;
+  background: linear-gradient(90deg, #e8f6ff 0%, #f5fbff 100%);
 }
-.ordcost-jump-chip:hover {
-  background: #e0f2fe;
-  border-color: #0284c7;
+.sap-ordcost-inline-header:hover {
+  background: #dcf1fe;
 }
+.ordcost-toggle-pill {
+  color: #0369a1 !important;
+  border-color: #7dd3fc !important;
+  background: #ffffff !important;
+  white-space: nowrap !important;
+  flex-shrink: 0;
+}
+.sap-ordcost-inline.open .ordcost-toggle-pill {
+  background: #0284c7 !important;
+  border-color: #0284c7 !important;
+  color: #ffffff !important;
+}
+.sap-ordcost-inline-body {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px;
+  border-top: 1px solid #bae6fd;
+}
+.sap-ordcost-inline.open .sap-ordcost-inline-body {
+  display: flex;
+}
+
+/* Widget Tỷ Giá Big4 & TCB Đóng / Mở Gọn Giao Diện */
+#sapExchangeRateWidget {
+  background: var(--sap-brand-light, #ebf5ff);
+  border: 1px solid var(--sap-brand-border, #a6cfff);
+  border-radius: 10px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  color: var(--sap-text, #1d2d3e);
+  overflow: hidden;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+#sapExchangeRateWidget.open {
+  box-shadow: 0 3px 10px rgba(0, 112, 242, 0.07);
+}
+.fx-widget-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  cursor: pointer;
+  user-select: none;
+  background: linear-gradient(90deg, #eaf4ff 0%, #f5f9ff 100%);
+}
+.fx-widget-header:hover {
+  background: #e1effe;
+}
+.fx-widget-body {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 11px 11px 11px;
+  border-top: 1px solid #cde3fc;
+  background: #f6faff;
+}
+#sapExchangeRateWidget.open .fx-widget-body {
+  display: flex;
+}
+.fx-toggle-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sap-brand, #0070f2);
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
+  padding: 2px 8px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
 .ordcost-volume-pill {
   margin-top: 7px;
   background: #f0f9ff;
@@ -3369,10 +3429,13 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
 }
 
 @media screen and (max-width: 768px) {
-  .ordcost-jump-chip {
-    padding: 9px 11px;
-    font-size: 12px;
-    min-height: 38px;
+  .sap-ordcost-inline-header,
+  .fx-widget-header {
+    padding: 10px 11px;
+  }
+  .fx-toggle-pill {
+    padding: 4px 9px;
+    font-size: 11.5px;
   }
   .ordcost-quick-tag {
     min-height: 31px;
