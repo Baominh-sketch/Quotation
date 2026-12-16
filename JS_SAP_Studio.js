@@ -4,8 +4,10 @@
 // Master Data Logo/Watermark, Selection-Range Persistence & Crisp PDF Export
 // ==========================================================================
 // Kết nối WebSocket trực tiếp tới Firestore (tắt IndexedDB multi-tab lock để onSnapshot giữa các tab nhảy tức thì 100%)
-    window.masterCache = { sp: {}, kh: {}, bank: {}, logo: {}, watermark: {}, orders: {} };
+    window.masterCache = { sp: {}, kh: {}, bank: {}, nl: {}, logo: {}, watermark: {}, orders: {} };
     window.gioHang = [];
+    window.bomMaterialsList = [];
+    window.dangSuaNLId = null;
     window.cheDoHienTai = 'BG_VN';
     window.currentSpImageBase64 = '';
     window.currentMasterSpImageBase64 = '';
@@ -187,6 +189,11 @@
       inSL: 'Số lượng SP',
       inGia: 'Đơn giá SP',
       inVAT: 'Thuế VAT',
+      bomPcsPerCarton: 'Số trái / thùng',
+      bomOrderCalcMode: 'Đơn vị tính giá đơn',
+      bomInTenNL: 'Tên nguyên liệu',
+      bomInGiaNL: 'Giá tiền nguyên liệu',
+      bomMarginPct: '% Lợi nhuận giá thành',
       inEmailKhach: 'Email khách hàng',
       inThongTinLienHeMail: 'Liên hệ người gửi',
       inEmailSubject: 'Tiêu đề Email',
@@ -600,6 +607,13 @@
           if (d.draftSp.gia !== undefined) setIfNotFocused('inGia', d.draftSp.gia);
           if (d.draftSp.vat !== undefined) setIfNotFocused('inVAT', d.draftSp.vat);
         }
+        if (d.bomCosting && dangSuaGioIndex === -1) {
+          const bomWrapEl = document.getElementById('sapBomCostingWrap');
+          const isEditingInsideBom = bomWrapEl && bomWrapEl.contains(document.activeElement);
+          if (!isEditingInsideBom && typeof window.khoiPhucDuLieuBomTuObject === 'function') {
+            window.khoiPhucDuLieuBomTuObject(d.bomCosting, false);
+          }
+        }
 
         if (d.pdfTheme) {
           setIfNotFocused('pdfThemeSelect', d.pdfTheme);
@@ -942,6 +956,7 @@
           gia: document.getElementById('inGia')?.value ?? '0',
           vat: document.getElementById('inVAT')?.value ?? '8'
         },
+        bomCosting: (typeof window.thuThapDuLieuBomHienTai === 'function') ? window.thuThapDuLieuBomHienTai() : null,
         logoMasterId: window.selectedLogoMasterId || '',
         wmMasterId: window.selectedWmMasterId || '',
         wmOpacity: window.wmOpacityPercent || 20,
@@ -1456,23 +1471,40 @@
 
     window.locDanhMucMaster = function(tab = 'ALL') {
       const coreSec = document.getElementById('masterCoreSection');
+      const matSec = document.getElementById('masterMaterialSection');
       const brandSec = document.getElementById('masterBrandImagesSection');
-      ['btnMasterTabAll', 'btnMasterTabCore', 'btnMasterTabBrand'].forEach(id => {
+      ['btnMasterTabAll', 'btnMasterTabCore', 'btnMasterTabMaterial', 'btnMasterTabBrand'].forEach(id => {
         document.getElementById(id)?.classList.remove('active');
       });
       if (tab === 'CORE') {
         if (coreSec) coreSec.style.display = 'block';
+        if (matSec) matSec.style.display = 'none';
         if (brandSec) brandSec.style.display = 'none';
         document.getElementById('btnMasterTabCore')?.classList.add('active');
+      } else if (tab === 'MATERIAL') {
+        if (coreSec) coreSec.style.display = 'none';
+        if (matSec) { matSec.style.display = 'block'; matSec.style.borderTop = 'none'; matSec.style.paddingTop = '4px'; }
+        if (brandSec) brandSec.style.display = 'none';
+        document.getElementById('btnMasterTabMaterial')?.classList.add('active');
       } else if (tab === 'BRAND') {
         if (coreSec) coreSec.style.display = 'none';
+        if (matSec) matSec.style.display = 'none';
         if (brandSec) { brandSec.style.display = 'block'; brandSec.style.borderTop = 'none'; brandSec.style.paddingTop = '4px'; }
         document.getElementById('btnMasterTabBrand')?.classList.add('active');
       } else {
         if (coreSec) coreSec.style.display = 'block';
+        if (matSec) { matSec.style.display = 'block'; matSec.style.borderTop = '1px solid var(--sap-border)'; matSec.style.paddingTop = '22px'; }
         if (brandSec) { brandSec.style.display = 'block'; brandSec.style.borderTop = '1px solid var(--sap-border)'; brandSec.style.paddingTop = '22px'; }
         document.getElementById('btnMasterTabAll')?.classList.add('active');
       }
+    };
+
+    window.moQuanLyNguyenLieuMaster = function() {
+      window.chuyenManHinhKapella('MASTER');
+      window.locDanhMucMaster('MATERIAL');
+      setTimeout(() => {
+        document.getElementById('qtTenNL')?.focus();
+      }, 120);
     };
 
     window.locBangMasterNoiBo = function(tableId, keyword = '') {
@@ -1989,6 +2021,7 @@
 
       renderTable();
       updatePreview();
+      if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
     };
 
     window.batTatCheDoPI = function() {
@@ -2076,11 +2109,17 @@
       }
 
       duLieuDaThayDoiBoiNguoiDung = true;
-      const itemObj = { id: Date.now(), maSP, tenSP, dvt, sl, gia, vat, anh };
+      const bomSnap = (window.bomMaterialsList && window.bomMaterialsList.length > 0 && typeof window.thuThapDuLieuBomHienTai === 'function')
+        ? window.thuThapDuLieuBomHienTai()
+        : null;
+      const itemObj = { id: Date.now(), maSP, tenSP, dvt, sl, gia, vat, anh, bomSnapshot: bomSnap };
 
       if (dangSuaGioIndex >= 0 && dangSuaGioIndex < window.gioHang.length) {
         if (!itemObj.anh && window.gioHang[dangSuaGioIndex].anh) {
           itemObj.anh = window.gioHang[dangSuaGioIndex].anh;
+        }
+        if (!itemObj.bomSnapshot && window.gioHang[dangSuaGioIndex].bomSnapshot) {
+          itemObj.bomSnapshot = window.gioHang[dangSuaGioIndex].bomSnapshot;
         }
         window.gioHang[dangSuaGioIndex] = itemObj;
         dangSuaGioIndex = -1;
@@ -2098,6 +2137,7 @@
 
       renderTable();
       updatePreview();
+      if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
     };
 
     window.suaSanPhamTrongGio = function(idx) {
@@ -2121,6 +2161,12 @@
         xoaAnhSpTam();
       }
 
+      if (item.bomSnapshot && typeof window.khoiPhucDuLieuBomTuObject === 'function') {
+        window.khoiPhucDuLieuBomTuObject(item.bomSnapshot, true);
+      } else if (typeof window.tinhGiaThanhNguyenLieu === 'function') {
+        window.tinhGiaThanhNguyenLieu(false);
+      }
+
       const btnAdd = document.getElementById('btnAddCartMain');
       if (btnAdd) btnAdd.innerText = '💾 Lưu Cập Nhật Dòng #' + (idx + 1);
       document.getElementById('inTenSP').focus();
@@ -2135,6 +2181,7 @@
       window.gioHang[target] = temp;
       renderTable();
       updatePreview();
+      if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
     };
 
     window.xoaKhoiGio = function(idx) {
@@ -2177,11 +2224,17 @@
         const miniRows = [];
         window.gioHang.forEach((item, idx) => {
           const tenNgan = (item.tenSP || '').split('\n')[0];
+          const bomCount = item.bomSnapshot?.items?.length || 0;
+          const bomPcs = item.bomSnapshot?.pcsPerCarton || 9;
+          const bomMiniBadge = bomCount > 0
+            ? `<div style="font-size:10px;font-weight:700;color:#047857;margin-top:2px;">BOM: ${bomCount} NL • ${bomPcs} trái/thùng</div>`
+            : '';
           miniRows.push(`
             <tr>
               <td>
                 <div style="font-weight:700;color:var(--sap-text);">${escapeHtml(item.maSP)}</div>
                 <div style="font-size:11px;color:var(--sap-text-secondary);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(tenNgan)}">${escapeHtml(tenNgan)}</div>
+                ${bomMiniBadge}
               </td>
               <td style="font-weight:700;white-space:nowrap;">${item.sl} <span style="font-size:10.5px;color:var(--sap-muted);">${escapeHtml(item.dvt)}</span></td>
               <td>${item.anh ? `<img src="${item.anh}" style="height:38px;width:44px;object-fit:cover;border-radius:5px;border:1px solid #cbd5e1;background:#fff;">` : '<span style="color:#94a3b8;font-size:10.5px;">—</span>'}</td>
@@ -2728,6 +2781,7 @@
       dangNapDuLieuDon = true;
       duLieuDaThayDoiBoiNguoiDung = false;
       window.gioHang = [];
+      window.bomMaterialsList = [];
       window.savedA4CustomHtml = {};
       window.anCanhBaoXungDotDon();
       dangSuaGioIndex = -1;
@@ -2742,6 +2796,7 @@
       if (document.getElementById('inNotesRieng')) document.getElementById('inNotesRieng').value = '';
       xoaAnhSpTam();
       xoaHieuUngConTroDongNghiep();
+      if (typeof window.renderDanhSachNguyenLieuBom === 'function') window.renderDanhSachNguyenLieuBom();
       renderTable();
       updatePreview();
       dangNapDuLieuDon = false;
@@ -3017,6 +3072,13 @@
         if (document.getElementById('inSL')) document.getElementById('inSL').value = d.draftSp.sl || '1';
         if (document.getElementById('inGia')) document.getElementById('inGia').value = d.draftSp.gia || '0';
         if (document.getElementById('inVAT') && d.draftSp.vat) document.getElementById('inVAT').value = d.draftSp.vat;
+      }
+
+      if (d.bomCosting && typeof window.khoiPhucDuLieuBomTuObject === 'function') {
+        window.khoiPhucDuLieuBomTuObject(d.bomCosting, false);
+      } else {
+        window.bomMaterialsList = [];
+        if (typeof window.renderDanhSachNguyenLieuBom === 'function') window.renderDanhSachNguyenLieuBom();
       }
 
       window.gioHang = Array.isArray(d.gioHang) ? JSON.parse(JSON.stringify(d.gioHang)) : [];
@@ -3965,6 +4027,7 @@
       const countSP = Object.keys(window.masterCache.sp || {}).length;
       const countKH = Object.keys(window.masterCache.kh || {}).length;
       const countBank = Object.keys(window.masterCache.bank || {}).length;
+      const countNL = Object.keys(window.masterCache.nl || {}).length;
       const countLogo = Object.keys(window.masterCache.logo || {}).length;
       const countWm = Object.keys(window.masterCache.watermark || {}).length;
 
@@ -3978,9 +4041,584 @@
       setBadge('badgeCountSP', countSP);
       setBadge('badgeCountKH', countKH);
       setBadge('badgeCountBank', countBank);
+      setBadge('badgeCountNL', countNL);
       setBadge('badgeCountLogo', countLogo);
       setBadge('badgeCountWm', countWm);
     }
+
+    // =====================================================
+    // 7.5 QUẢN TRỊ MASTER DATA NGUYÊN LIỆU (DM_NguyenLieu) & BẢNG TÍNH GIÁ THÀNH BOM NỘI BỘ
+    // =====================================================
+    const NHAN_LOAI_TINH_NL = {
+      PER_CARTON:   'Theo Thùng (÷ số trái/thùng)',
+      PER_FRUIT:    'Theo Trái (× số trái/thùng)',
+      PER_DOZEN_12: 'Theo Chục 12 trái (÷ 12)',
+      PER_ORDER:    'Chi phí Cả Đơn / Cont'
+    };
+
+    const NHAN_NGAN_LOAI_TINH_NL = {
+      PER_CARTON:   '÷ Thùng',
+      PER_FRUIT:    '× Trái',
+      PER_DOZEN_12: '÷ Chục 12',
+      PER_ORDER:    '÷ Cả Đơn'
+    };
+
+    function dinhDangTienGonVN(val) {
+      const n = Number(val) || 0;
+      const hasDec = Math.abs(n - Math.round(n)) >= 0.05 && Math.abs(n) < 10000;
+      return n.toLocaleString('vi-VN', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: hasDec ? 2 : 0
+      });
+    }
+
+    window.themNguyenLieuMasterNhanh = async function() {
+      const maRaw = document.getElementById('qtMaNL')?.value.trim();
+      const tenNL = document.getElementById('qtTenNL')?.value.trim();
+      const loaiTinh = document.getElementById('qtLoaiTinhNL')?.value || 'PER_CARTON';
+      const donGia = parseFloat(document.getElementById('qtGiaNL')?.value) || 0;
+      const dinhMuc = parseFloat(document.getElementById('qtDinhMucNL')?.value) || 1;
+      const ghiChu = document.getElementById('qtGhiChuNL')?.value.trim() || '';
+
+      if (!tenNL) {
+        hienToast('⚠️ Vui lòng nhập Tên Nguyên Liệu / Vật Tư!');
+        document.getElementById('qtTenNL')?.focus();
+        return;
+      }
+
+      const isEdit = Boolean(window.dangSuaNLId);
+      const docId = window.dangSuaNLId || (maRaw ? maRaw.replace(/[\/\\.#$\[\]]+/g, '_') : ('NL_' + Date.now().toString().slice(-6)));
+      const maNL = maRaw || docId;
+
+      try {
+        await db.collection('DM_NguyenLieu').doc(docId).set({
+          maNL,
+          tenNL,
+          loaiTinh,
+          donGia,
+          dinhMuc: dinhMuc > 0 ? dinhMuc : 1,
+          ghiChu,
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+
+        window.huySuaNguyenLieuMaster();
+        hienToast(isEdit ? `✅ Đã cập nhật nguyên liệu [${tenNL}]!` : `✅ Đã lưu nguyên liệu [${tenNL}] vào Master Data!`);
+      } catch (err) {
+        hienToast('❌ Không thể lưu nguyên liệu: ' + err.message);
+      }
+    };
+
+    window.suaNguyenLieuMaster = function(docId) {
+      const item = window.masterCache.nl?.[docId];
+      if (!item) return;
+      window.dangSuaNLId = docId;
+      if (document.getElementById('qtMaNL')) document.getElementById('qtMaNL').value = item.maNL || docId;
+      if (document.getElementById('qtTenNL')) document.getElementById('qtTenNL').value = item.tenNL || '';
+      if (document.getElementById('qtLoaiTinhNL')) document.getElementById('qtLoaiTinhNL').value = item.loaiTinh || 'PER_CARTON';
+      if (document.getElementById('qtGiaNL')) document.getElementById('qtGiaNL').value = item.donGia || 0;
+      if (document.getElementById('qtDinhMucNL')) document.getElementById('qtDinhMucNL').value = item.dinhMuc || 1;
+      if (document.getElementById('qtGhiChuNL')) document.getElementById('qtGhiChuNL').value = item.ghiChu || '';
+      if (document.getElementById('titleFormNL')) document.getElementById('titleFormNL').innerText = 'Đang Sửa Nguyên Liệu';
+      if (document.getElementById('btnSaveNL')) document.getElementById('btnSaveNL').innerText = 'Cập Nhật Nguyên Liệu';
+      if (document.getElementById('btnCancelNL')) document.getElementById('btnCancelNL').style.display = 'inline-flex';
+      document.getElementById('qtTenNL')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+
+    window.huySuaNguyenLieuMaster = function() {
+      window.dangSuaNLId = null;
+      if (document.getElementById('qtMaNL')) document.getElementById('qtMaNL').value = '';
+      if (document.getElementById('qtTenNL')) document.getElementById('qtTenNL').value = '';
+      if (document.getElementById('qtLoaiTinhNL')) document.getElementById('qtLoaiTinhNL').value = 'PER_CARTON';
+      if (document.getElementById('qtGiaNL')) document.getElementById('qtGiaNL').value = '0';
+      if (document.getElementById('qtDinhMucNL')) document.getElementById('qtDinhMucNL').value = '1';
+      if (document.getElementById('qtGhiChuNL')) document.getElementById('qtGhiChuNL').value = '';
+      if (document.getElementById('titleFormNL')) document.getElementById('titleFormNL').innerText = 'Thêm Nguyên Liệu / Vật Tư Mới';
+      if (document.getElementById('btnSaveNL')) document.getElementById('btnSaveNL').innerText = 'Lưu Nguyên Liệu';
+      if (document.getElementById('btnCancelNL')) document.getElementById('btnCancelNL').style.display = 'none';
+    };
+
+    function renderBangNguyenLieuMaster(nlSnap) {
+      window.masterCache.nl = {};
+      const selStudio = document.getElementById('bomMasterNlSelect');
+      const tbody = document.querySelector('#tableHistoryNL tbody');
+      const opts = ['<option value="">-- Chọn nguyên liệu có sẵn từ Master Data --</option>'];
+      const rows = [];
+
+      const items = [];
+      nlSnap.forEach(doc => {
+        const d = doc.data() || {};
+        const docId = doc.id;
+        const entry = {
+          docId,
+          maNL: d.maNL || docId,
+          tenNL: d.tenNL || '',
+          loaiTinh: NHAN_LOAI_TINH_NL[d.loaiTinh] ? d.loaiTinh : 'PER_CARTON',
+          donGia: Number(d.donGia) || 0,
+          dinhMuc: Number(d.dinhMuc) > 0 ? Number(d.dinhMuc) : 1,
+          ghiChu: d.ghiChu || ''
+        };
+        window.masterCache.nl[docId] = entry;
+        items.push(entry);
+      });
+
+      items.sort((a, b) => String(a.maNL).localeCompare(String(b.maNL)));
+
+      items.forEach(item => {
+        const shortBasis = NHAN_NGAN_LOAI_TINH_NL[item.loaiTinh] || '÷ Thùng';
+        opts.push(`<option value="${escapeHtml(item.docId)}">[${escapeHtml(item.maNL)}] ${escapeHtml(item.tenNL)} — ${item.donGia.toLocaleString('vi-VN')} đ (${shortBasis})</option>`);
+        rows.push(`
+          <tr>
+            <td>
+              <div style="font-weight:700;color:var(--sap-text);">[${escapeHtml(item.maNL)}] ${escapeHtml(item.tenNL)}</div>
+              ${item.ghiChu ? `<div style="font-size:11px;color:var(--sap-text-secondary);margin-top:2px;">${escapeHtml(item.ghiChu)}</div>` : ''}
+            </td>
+            <td style="white-space:nowrap;">
+              <div style="font-weight:800;color:var(--sap-success);">${item.donGia.toLocaleString('vi-VN')} đ</div>
+              <div style="font-size:10.5px;color:var(--sap-muted);font-weight:600;">${escapeHtml(NHAN_LOAI_TINH_NL[item.loaiTinh])} • ĐM: ${item.dinhMuc}</div>
+            </td>
+            <td style="text-align:right;white-space:nowrap;">
+              <button onclick="duaNguyenLieuMasterVaoStudio('${escapeHtml(item.docId)}')" title="Đưa thẳng sang bảng tính giá Studio" style="background:#ecfdf5;color:#047857;border:1px solid #6ee7b7;padding:3px 7px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:3px;">+ Dùng</button>
+              <button onclick="suaNguyenLieuMaster('${escapeHtml(item.docId)}')" style="background:var(--sap-brand-light);color:var(--sap-brand);border:1px solid var(--sap-brand-border);padding:3px 7px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:3px;">Sửa</button>
+              <button onclick="xoaFirestore('DM_NguyenLieu', '${escapeHtml(item.docId)}', 'nguyên liệu')" style="background:var(--sap-error-bg);color:var(--sap-error);border:1px solid var(--sap-error-border);padding:3px 7px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Xóa</button>
+            </td>
+          </tr>`);
+      });
+
+      if (rows.length === 0) {
+        rows.push('<tr><td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">Chưa có nguyên liệu nào trong Master Data</td></tr>');
+      }
+
+      if (selStudio) selStudio.innerHTML = opts.join('');
+      if (tbody) tbody.innerHTML = rows.join('');
+      const kw = document.getElementById('searchMasterNL')?.value || '';
+      if (kw) window.locBangMasterNoiBo('tableHistoryNL', kw);
+      capNhatChiSoMasterCount();
+    }
+
+    window.batTatKhungTinhGiaNguyenLieu = function(forceState) {
+      const wrap = document.getElementById('sapBomCostingWrap');
+      const chev = document.getElementById('bomExpandChevron');
+      if (!wrap) return;
+      const shouldOpen = (typeof forceState === 'boolean') ? forceState : !wrap.classList.contains('open');
+      wrap.classList.toggle('open', shouldOpen);
+      if (chev) chev.innerText = shouldOpen ? 'Thu gọn ▴' : 'Mở ▾';
+    };
+
+    window.chonNhanhSoTraiThung = function(pcs) {
+      const inp = document.getElementById('bomPcsPerCarton');
+      if (inp) {
+        inp.value = String(pcs);
+        window.tinhGiaThanhNguyenLieu(true);
+      }
+    };
+
+    window.chonNguyenLieuTuMasterVaoBom = function() {
+      const sel = document.getElementById('bomMasterNlSelect');
+      if (!sel || !sel.value) return;
+      const item = window.masterCache.nl?.[sel.value];
+      sel.value = '';
+      if (!item) return;
+
+      duLieuDaThayDoiBoiNguoiDung = true;
+      window.bomMaterialsList.push({
+        id: Date.now() + Math.floor(Math.random() * 999),
+        maNL: item.maNL || item.docId,
+        tenNL: item.tenNL,
+        loaiTinh: item.loaiTinh || 'PER_CARTON',
+        donGiaVnd: Number(item.donGia) || 0,
+        dinhMuc: Number(item.dinhMuc) > 0 ? Number(item.dinhMuc) : 1
+      });
+      window.renderDanhSachNguyenLieuBom();
+      window.tinhGiaThanhNguyenLieu(true);
+      hienToast(`➕ Đã thêm nguyên liệu [${item.tenNL}] vào bảng tính giá thành!`);
+    };
+
+    window.duaNguyenLieuMasterVaoStudio = function(docId) {
+      const item = window.masterCache.nl?.[docId];
+      if (!item) return;
+      duLieuDaThayDoiBoiNguoiDung = true;
+      window.bomMaterialsList.push({
+        id: Date.now() + Math.floor(Math.random() * 999),
+        maNL: item.maNL || item.docId,
+        tenNL: item.tenNL,
+        loaiTinh: item.loaiTinh || 'PER_CARTON',
+        donGiaVnd: Number(item.donGia) || 0,
+        dinhMuc: Number(item.dinhMuc) > 0 ? Number(item.dinhMuc) : 1
+      });
+      window.chuyenManHinhKapella('STUDIO');
+      window.batTatKhungTinhGiaNguyenLieu(true);
+      window.renderDanhSachNguyenLieuBom();
+      window.tinhGiaThanhNguyenLieu(true);
+      document.getElementById('sapBomCostingWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      hienToast(`✅ Đã mang nguyên liệu [${item.tenNL}] sang Studio!`);
+    };
+
+    window.themDongNguyenLieuBom = function() {
+      const tenEl = document.getElementById('bomInTenNL');
+      const giaEl = document.getElementById('bomInGiaNL');
+      const loaiEl = document.getElementById('bomInLoaiTinh');
+      const dmEl = document.getElementById('bomInDinhMuc');
+
+      const tenNL = tenEl?.value.trim() || '';
+      const donGiaVnd = parseFloat(giaEl?.value) || 0;
+      const loaiTinh = loaiEl?.value || 'PER_CARTON';
+      const dinhMuc = parseFloat(dmEl?.value) > 0 ? parseFloat(dmEl.value) : 1;
+
+      if (!tenNL) {
+        hienToast('⚠️ Vui lòng nhập tên nguyên liệu hoặc chọn từ Master Data!');
+        tenEl?.focus();
+        return;
+      }
+
+      duLieuDaThayDoiBoiNguoiDung = true;
+      window.bomMaterialsList.push({
+        id: Date.now() + Math.floor(Math.random() * 999),
+        maNL: 'NL' + (window.bomMaterialsList.length + 1),
+        tenNL,
+        loaiTinh,
+        donGiaVnd,
+        dinhMuc
+      });
+
+      if (tenEl) tenEl.value = '';
+      if (giaEl) giaEl.value = '';
+      if (dmEl) dmEl.value = '1';
+
+      window.renderDanhSachNguyenLieuBom();
+      window.tinhGiaThanhNguyenLieu(true);
+    };
+
+    window.luuNguyenLieuTuStudioVaoMaster = async function() {
+      const tenNL = document.getElementById('bomInTenNL')?.value.trim() || '';
+      const donGia = parseFloat(document.getElementById('bomInGiaNL')?.value) || 0;
+      const loaiTinh = document.getElementById('bomInLoaiTinh')?.value || 'PER_CARTON';
+      const dinhMuc = parseFloat(document.getElementById('bomInDinhMuc')?.value) > 0
+        ? parseFloat(document.getElementById('bomInDinhMuc').value)
+        : 1;
+
+      if (!tenNL) {
+        hienToast('⚠️ Nhập Tên nguyên liệu và Giá tiền ở ô bên trái trước khi bấm + Master!');
+        document.getElementById('bomInTenNL')?.focus();
+        return;
+      }
+
+      const docId = 'NL_' + Date.now().toString().slice(-6);
+      try {
+        await db.collection('DM_NguyenLieu').doc(docId).set({
+          maNL: docId,
+          tenNL,
+          loaiTinh,
+          donGia,
+          dinhMuc,
+          ghiChu: 'Tạo nhanh từ Quotation Studio',
+          updatedAt: new Date().toISOString()
+        }, { merge: true });
+        hienToast(`💾 Đã lưu [${tenNL}] vào Master Data dùng chung & thêm vào bảng tính!`);
+        window.themDongNguyenLieuBom();
+      } catch (err) {
+        hienToast('❌ Lỗi lưu Master Data: ' + err.message);
+      }
+    };
+
+    window.xoaDongNguyenLieuBom = function(idx) {
+      if (idx < 0 || idx >= window.bomMaterialsList.length) return;
+      duLieuDaThayDoiBoiNguoiDung = true;
+      window.bomMaterialsList.splice(idx, 1);
+      window.renderDanhSachNguyenLieuBom();
+      window.tinhGiaThanhNguyenLieu(true);
+    };
+
+    window.xoaTatCaNguyenLieuBom = function() {
+      if (!window.bomMaterialsList.length) return;
+      duLieuDaThayDoiBoiNguoiDung = true;
+      window.bomMaterialsList = [];
+      window.renderDanhSachNguyenLieuBom();
+      window.tinhGiaThanhNguyenLieu(true);
+      hienToast('🧹 Đã làm trống danh sách nguyên liệu đang tính!');
+    };
+
+    window.capNhatDongNguyenLieuBom = function(idx, field, rawVal) {
+      const row = window.bomMaterialsList[idx];
+      if (!row) return;
+      duLieuDaThayDoiBoiNguoiDung = true;
+      if (field === 'loaiTinh') {
+        row.loaiTinh = rawVal;
+      } else if (field === 'donGiaVnd') {
+        row.donGiaVnd = Math.max(0, parseFloat(rawVal) || 0);
+      } else if (field === 'dinhMuc') {
+        const dm = parseFloat(rawVal);
+        row.dinhMuc = (dm >= 0) ? dm : 1;
+      } else if (field === 'tenNL') {
+        row.tenNL = String(rawVal || '').trim() || row.tenNL;
+      }
+      window.tinhGiaThanhNguyenLieu(true);
+    };
+
+    function tinhChiPhiMotDongBom(row, pcsPerCarton, orderCalcMode, orderSl) {
+      const pcs = Math.max(1, pcsPerCarton);
+      const lineTotal = (Number(row.donGiaVnd) || 0) * (Number(row.dinhMuc) >= 0 ? Number(row.dinhMuc) : 1);
+      let costPerFruit = 0;
+      let costPerCarton = 0;
+      let formulaNote = '';
+
+      if (row.loaiTinh === 'PER_CARTON') {
+        costPerCarton = lineTotal;
+        costPerFruit = lineTotal / pcs;
+        formulaNote = `${dinhDangTienGonVN(lineTotal)} đ/thùng ÷ ${pcs} trái = <b>${dinhDangTienGonVN(costPerFruit)} đ/trái</b>`;
+      } else if (row.loaiTinh === 'PER_FRUIT') {
+        costPerFruit = lineTotal;
+        costPerCarton = lineTotal * pcs;
+        formulaNote = `${dinhDangTienGonVN(lineTotal)} đ/trái × ${pcs} trái = <b>${dinhDangTienGonVN(costPerCarton)} đ/thùng</b>`;
+      } else if (row.loaiTinh === 'PER_DOZEN_12') {
+        costPerFruit = lineTotal / 12;
+        costPerCarton = costPerFruit * pcs;
+        formulaNote = `÷ 12 = <b>${dinhDangTienGonVN(costPerFruit)} đ/trái</b> • × ${pcs} = <b>${dinhDangTienGonVN(costPerCarton)} đ/thùng</b>`;
+      } else {
+        const effQty = Math.max(1, orderSl || 1);
+        if (orderCalcMode === 'CARTON') {
+          costPerCarton = lineTotal / effQty;
+          costPerFruit = costPerCarton / pcs;
+        } else {
+          costPerFruit = lineTotal / effQty;
+          costPerCarton = costPerFruit * pcs;
+        }
+        formulaNote = `Phân bổ đơn: <b>${dinhDangTienGonVN(costPerFruit)} đ/trái</b> • <b>${dinhDangTienGonVN(costPerCarton)} đ/thùng</b>`;
+      }
+      return { costPerFruit, costPerCarton, formulaNote };
+    }
+
+    window.renderDanhSachNguyenLieuBom = function() {
+      const container = document.getElementById('bomItemsListContainer');
+      if (!container) return;
+
+      if (!window.bomMaterialsList || window.bomMaterialsList.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#94a3b8;font-size:11.5px;padding:10px;background:#ffffff;border:1px dashed #cbd5e1;border-radius:8px;">Chưa có nguyên liệu. Hãy chọn từ Master Data hoặc nhập ở trên.</div>';
+        window.tinhGiaThanhNguyenLieu(false);
+        return;
+      }
+
+      const pcs = Math.max(1, parseFloat(document.getElementById('bomPcsPerCarton')?.value) || 9);
+      const orderMode = document.getElementById('bomOrderCalcMode')?.value || 'CARTON';
+      const orderSl = Math.max(0, parseFloat(document.getElementById('inSL')?.value) || 1);
+
+      const htmlCards = window.bomMaterialsList.map((row, idx) => {
+        const calc = tinhChiPhiMotDongBom(row, pcs, orderMode, orderSl);
+        return `
+          <div class="bom-item-card">
+            <div class="bom-item-top">
+              <span style="font-size:11.5px;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(row.tenNL)}</span>
+              <button type="button" onclick="xoaDongNguyenLieuBom(${idx})" title="Xóa nguyên liệu này" style="background:#fff1f2;color:#be123c;border:1px solid #fecdd3;border-radius:5px;padding:1px 6px;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0;">✕</button>
+            </div>
+            <div class="bom-item-controls">
+              <select onchange="capNhatDongNguyenLieuBom(${idx}, 'loaiTinh', this.value)" title="Đơn vị tính của nguyên liệu">
+                <option value="PER_CARTON" ${row.loaiTinh === 'PER_CARTON' ? 'selected' : ''}>÷ Theo Thùng</option>
+                <option value="PER_FRUIT" ${row.loaiTinh === 'PER_FRUIT' ? 'selected' : ''}>× Theo Trái</option>
+                <option value="PER_DOZEN_12" ${row.loaiTinh === 'PER_DOZEN_12' ? 'selected' : ''}>÷ Chục 12</option>
+                <option value="PER_ORDER" ${row.loaiTinh === 'PER_ORDER' ? 'selected' : ''}>÷ Cả Đơn</option>
+              </select>
+              <input type="number" value="${row.donGiaVnd}" min="0" step="any" title="Giá tiền nguyên liệu (VNĐ)" oninput="capNhatDongNguyenLieuBom(${idx}, 'donGiaVnd', this.value)">
+              <input type="number" value="${row.dinhMuc}" min="0" step="any" title="Số lượng / Hệ số định mức" oninput="capNhatDongNguyenLieuBom(${idx}, 'dinhMuc', this.value)" style="text-align:center;">
+            </div>
+            <div class="bom-item-subcalc" id="bomSubCalc_${idx}">${calc.formulaNote}</div>
+          </div>`;
+      });
+
+      container.innerHTML = htmlCards.join('');
+      window.tinhGiaThanhNguyenLieu(false);
+    };
+
+    window.tinhGiaThanhNguyenLieu = function(markDirty = false) {
+      const pcsRaw = parseFloat(document.getElementById('bomPcsPerCarton')?.value);
+      const pcs = (pcsRaw && pcsRaw > 0) ? pcsRaw : 1;
+      const orderMode = document.getElementById('bomOrderCalcMode')?.value || 'CARTON';
+      const orderSl = Math.max(0, parseFloat(document.getElementById('inSL')?.value) || 0);
+      const marginPct = parseFloat(document.getElementById('bomMarginPct')?.value) || 0;
+
+      // Đồng bộ trạng thái nút chọn nhanh 9 / 10 / 12 / 15 / 24 trái/thùng
+      document.querySelectorAll('.bom-preset-pcs').forEach(btn => {
+        const m = (btn.getAttribute('onclick') || '').match(/\((\d+)\)/);
+        if (m) btn.classList.toggle('active', Number(m[1]) === pcs);
+      });
+
+      document.getElementById('bomKpiBoxCarton')?.classList.toggle('highlight', orderMode === 'CARTON');
+      document.getElementById('bomKpiBoxFruit')?.classList.toggle('highlight', orderMode === 'FRUIT');
+
+      let totalCostFruit = 0;
+      let totalCostCarton = 0;
+
+      (window.bomMaterialsList || []).forEach((row, idx) => {
+        const calc = tinhChiPhiMotDongBom(row, pcs, orderMode, orderSl);
+        totalCostFruit += calc.costPerFruit;
+        totalCostCarton += calc.costPerCarton;
+        const subEl = document.getElementById(`bomSubCalc_${idx}`);
+        if (subEl) subEl.innerHTML = calc.formulaNote;
+      });
+
+      const factor = 1 + (marginPct / 100);
+      const sellPerFruit = Math.max(0, totalCostFruit * factor);
+      const sellPerCarton = Math.max(0, totalCostCarton * factor);
+
+      const lblCartonTitle = document.getElementById('bomLblCartonTitle');
+      if (lblCartonTitle) lblCartonTitle.innerText = `Giá thành / 1 Thùng (${pcs} trái)`;
+
+      const outFruit = document.getElementById('bomOutPricePerFruit');
+      const subFruit = document.getElementById('bomOutSubFruit');
+      if (outFruit) {
+        outFruit.innerText = `${dinhDangTienGonVN(sellPerFruit)} đ`;
+        outFruit.style.color = (orderMode === 'FRUIT') ? '#047857' : '#0f172a';
+      }
+      if (subFruit) {
+        subFruit.innerText = marginPct !== 0
+          ? `Vốn: ${dinhDangTienGonVN(totalCostFruit)} đ (+${marginPct}%)`
+          : `Giá vốn gốc: ${dinhDangTienGonVN(totalCostFruit)} đ/trái`;
+      }
+
+      const outCarton = document.getElementById('bomOutPricePerCarton');
+      const subCarton = document.getElementById('bomOutSubCarton');
+      if (outCarton) {
+        outCarton.innerText = `${dinhDangTienGonVN(sellPerCarton)} đ`;
+        outCarton.style.color = (orderMode === 'CARTON') ? '#047857' : '#0f172a';
+      }
+      if (subCarton) {
+        subCarton.innerText = marginPct !== 0
+          ? `Vốn: ${dinhDangTienGonVN(totalCostCarton)} đ (+${marginPct}%)`
+          : `Giá vốn gốc: ${dinhDangTienGonVN(totalCostCarton)} đ/thùng`;
+      }
+
+      // Tính tổng giá trị theo Trái/Đơn hàng hoặc Thùng/Đơn hàng
+      const qtyDescEl = document.getElementById('bomOutOrderQtyDesc');
+      const orderTotalEl = document.getElementById('bomOutOrderTotalVnd');
+      const profitDescEl = document.getElementById('bomOutOrderProfitDesc');
+
+      let orderCostVnd = 0;
+      let orderSellVnd = 0;
+      if (orderMode === 'CARTON') {
+        const totalFruits = orderSl * pcs;
+        orderCostVnd = totalCostCarton * orderSl;
+        orderSellVnd = sellPerCarton * orderSl;
+        if (qtyDescEl) qtyDescEl.innerText = `Tổng đơn (${orderSl.toLocaleString('vi-VN')} Thùng = ${totalFruits.toLocaleString('vi-VN')} Trái):`;
+      } else {
+        const equivCartons = orderSl / pcs;
+        const ctnStr = Number.isInteger(equivCartons) ? equivCartons.toLocaleString('vi-VN') : equivCartons.toFixed(1);
+        orderCostVnd = totalCostFruit * orderSl;
+        orderSellVnd = sellPerFruit * orderSl;
+        if (qtyDescEl) qtyDescEl.innerText = `Tổng đơn (${orderSl.toLocaleString('vi-VN')} Trái ≈ ${ctnStr} Thùng):`;
+      }
+
+      if (orderTotalEl) orderTotalEl.innerText = `${Math.round(orderSellVnd).toLocaleString('vi-VN')} đ`;
+      if (profitDescEl) {
+        const profitVnd = orderSellVnd - orderCostVnd;
+        profitDescEl.innerText = (marginPct !== 0)
+          ? `Vốn đơn: ${Math.round(orderCostVnd).toLocaleString('vi-VN')} đ • Lãi: ${Math.round(profitVnd).toLocaleString('vi-VN')} đ`
+          : `Tổng giá vốn đơn: ${Math.round(orderCostVnd).toLocaleString('vi-VN')} đ`;
+      }
+
+      // Quy đổi sang ngoại tệ đang chọn trên báo giá (VNĐ / USD / CNY / EUR / GBP)
+      const isDomestic = (window.cheDoHienTai === 'BG_VN' || window.cheDoHienTai === 'XK');
+      const activeCur = isDomestic ? 'VND' : (document.getElementById('inCurrency')?.value || 'USD');
+      const unitSellVnd = (orderMode === 'CARTON') ? sellPerCarton : sellPerFruit;
+      const unitDvt = isDomestic
+        ? (orderMode === 'CARTON' ? 'Thùng' : 'Trái')
+        : (orderMode === 'CARTON' ? 'CTN' : 'PCS');
+
+      const fxHintEl = document.getElementById('bomOutFxHint');
+      const btnApply = document.getElementById('btnApplyBomPrice');
+      if (activeCur !== 'VND') {
+        const fxRate = Number(window.currentExchangeRates?.[activeCur]) || 26180;
+        const unitFx = (unitSellVnd / fxRate).toFixed(2);
+        if (fxHintEl) fxHintEl.innerText = `≈ ${unitFx} ${activeCur}/${unitDvt}`;
+        if (btnApply) btnApply.innerText = `Áp ${unitFx} ${activeCur}/${unitDvt} (${dinhDangTienGonVN(unitSellVnd)} đ) Vào Đơn Giá SP`;
+      } else {
+        if (fxHintEl) fxHintEl.innerText = `${dinhDangTienGonVN(unitSellVnd)} đ/${unitDvt}`;
+        if (btnApply) btnApply.innerText = `Áp ${Math.round(unitSellVnd).toLocaleString('vi-VN')} đ/${unitDvt} Vào Đơn Giá SP`;
+      }
+
+      // Dòng tóm tắt nhanh trên thanh tiêu đề đóng/mở
+      const quickSub = document.getElementById('bomQuickSummarySub');
+      if (quickSub) {
+        if (window.bomMaterialsList && window.bomMaterialsList.length > 0) {
+          quickSub.innerText = `${window.bomMaterialsList.length} NL (${pcs} trái/thùng) • ${dinhDangTienGonVN(sellPerFruit)} đ/trái • ${dinhDangTienGonVN(sellPerCarton)} đ/thùng`;
+        } else {
+          quickSub.innerText = 'Chia theo số trái/thùng • Tính theo Trái hoặc Thùng';
+        }
+      }
+
+      if (markDirty && !dangNapDuLieuDon) {
+        duLieuDaThayDoiBoiNguoiDung = true;
+        window.tuDongLuuLenCloud();
+      }
+    };
+
+    window.apGiaThanhVaoDonGiaSP = function() {
+      if (!window.bomMaterialsList || window.bomMaterialsList.length === 0) {
+        hienToast('⚠️ Hãy thêm ít nhất 1 dòng nguyên liệu trước khi áp giá thành!');
+        return;
+      }
+
+      const pcs = Math.max(1, parseFloat(document.getElementById('bomPcsPerCarton')?.value) || 9);
+      const orderMode = document.getElementById('bomOrderCalcMode')?.value || 'CARTON';
+      const orderSl = Math.max(0, parseFloat(document.getElementById('inSL')?.value) || 1);
+      const marginPct = parseFloat(document.getElementById('bomMarginPct')?.value) || 0;
+
+      let totalCostFruit = 0;
+      let totalCostCarton = 0;
+      window.bomMaterialsList.forEach(row => {
+        const c = tinhChiPhiMotDongBom(row, pcs, orderMode, orderSl);
+        totalCostFruit += c.costPerFruit;
+        totalCostCarton += c.costPerCarton;
+      });
+
+      const factor = 1 + (marginPct / 100);
+      const unitSellVnd = ((orderMode === 'CARTON') ? totalCostCarton : totalCostFruit) * factor;
+      const isDomestic = (window.cheDoHienTai === 'BG_VN' || window.cheDoHienTai === 'XK');
+      const activeCur = isDomestic ? 'VND' : (document.getElementById('inCurrency')?.value || 'USD');
+      const unitDvt = isDomestic
+        ? (orderMode === 'CARTON' ? 'Thùng' : 'Trái')
+        : (orderMode === 'CARTON' ? 'CTN' : 'PCS');
+
+      let finalPrice = Math.round(unitSellVnd);
+      if (activeCur !== 'VND') {
+        const fxRate = Number(window.currentExchangeRates?.[activeCur]) || 26180;
+        finalPrice = Number((unitSellVnd / fxRate).toFixed(2));
+      }
+
+      duLieuDaThayDoiBoiNguoiDung = true;
+      if (document.getElementById('inDVT')) document.getElementById('inDVT').value = unitDvt;
+      if (document.getElementById('inGia')) document.getElementById('inGia').value = String(finalPrice);
+
+      renderTable();
+      hienToast(`✅ Đã áp giá thành ${finalPrice.toLocaleString('vi-VN')} ${activeCur}/${unitDvt} vào ô Đơn giá sản phẩm!`);
+    };
+
+    window.thuThapDuLieuBomHienTai = function() {
+      return {
+        isOpen: Boolean(document.getElementById('sapBomCostingWrap')?.classList.contains('open')),
+        pcsPerCarton: parseFloat(document.getElementById('bomPcsPerCarton')?.value) || 9,
+        orderCalcMode: document.getElementById('bomOrderCalcMode')?.value || 'CARTON',
+        marginPct: parseFloat(document.getElementById('bomMarginPct')?.value) || 0,
+        items: JSON.parse(JSON.stringify(window.bomMaterialsList || []))
+      };
+    };
+
+    window.khoiPhucDuLieuBomTuObject = function(bomObj, autoOpenIfHasItems = false) {
+      if (!bomObj || typeof bomObj !== 'object') return;
+      if (document.getElementById('bomPcsPerCarton') && bomObj.pcsPerCarton) {
+        document.getElementById('bomPcsPerCarton').value = String(bomObj.pcsPerCarton);
+      }
+      if (document.getElementById('bomOrderCalcMode') && bomObj.orderCalcMode) {
+        document.getElementById('bomOrderCalcMode').value = bomObj.orderCalcMode;
+      }
+      if (document.getElementById('bomMarginPct') && bomObj.marginPct !== undefined) {
+        document.getElementById('bomMarginPct').value = String(bomObj.marginPct);
+      }
+      window.bomMaterialsList = Array.isArray(bomObj.items) ? JSON.parse(JSON.stringify(bomObj.items)) : [];
+      if (autoOpenIfHasItems && window.bomMaterialsList.length > 0) {
+        window.batTatKhungTinhGiaNguyenLieu(true);
+      } else if (typeof bomObj.isOpen === 'boolean') {
+        window.batTatKhungTinhGiaNguyenLieu(bomObj.isOpen);
+      }
+      window.renderDanhSachNguyenLieuBom();
+    };
 
     // Kích hoạt đồng bộ Realtime cho 4-5 người dùng cùng lúc
     function kichHoatDongBoRealtimeDaNguoiDung() {
@@ -3998,6 +4636,10 @@
       db.collection("DM_Bank").onSnapshot(snap => {
         requestAnimationFrame(() => renderBangBankMaster(snap));
       }, err => console.warn("Realtime Bank:", err));
+
+      db.collection("DM_NguyenLieu").onSnapshot(snap => {
+        requestAnimationFrame(() => renderBangNguyenLieuMaster(snap));
+      }, err => console.warn("Realtime NguyenLieu:", err));
 
       db.collection("DM_Logo").onSnapshot(snap => {
         requestAnimationFrame(() => renderBangLogoMaster(snap));
@@ -4088,16 +4730,18 @@
     // Tải song song toàn bộ Master Data trong 1 nhịp duy nhất
     window.taiDuLieuMasterTuFirestore = async function() {
       try {
-        const [spSnap, khSnap, bankSnap, logoSnap, wmSnap] = await Promise.all([
+        const [spSnap, khSnap, bankSnap, nlSnap, logoSnap, wmSnap] = await Promise.all([
           db.collection("Database").get(),
           db.collection("KhachHang").get(),
           db.collection("DM_Bank").get(),
+          db.collection("DM_NguyenLieu").get(),
           db.collection("DM_Logo").get(),
           db.collection("DM_Watermark").get()
         ]);
         renderBangSanPhamMaster(spSnap);
         renderBangKhachHangMaster(khSnap);
         renderBangBankMaster(bankSnap);
+        renderBangNguyenLieuMaster(nlSnap);
         renderBangLogoMaster(logoSnap);
         renderBangWmMaster(wmSnap);
       } catch (err) {
@@ -4127,6 +4771,13 @@
       if (document.getElementById('inMaSPMoi')) document.getElementById('inMaSPMoi').value = item.maSP;
       if (document.getElementById('inDVT')) document.getElementById('inDVT').value = item.dvt;
       if (document.getElementById('inGia')) document.getElementById('inGia').value = item.gia;
+
+      // Tự động nhận diện quy cách số trái/thùng trong mô tả SP (VD: "9pcs/ctn", "12 trái/thùng")
+      const pcsMatch = fullDesc.match(/\b(\d{1,3})\s*(?:pcs|trái|trai|quả|qua)\s*\/\s*(?:ctn|carton|thùng|thung)\b/i);
+      if (pcsMatch && document.getElementById('bomPcsPerCarton')) {
+        document.getElementById('bomPcsPerCarton').value = pcsMatch[1];
+        if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
+      }
 
       if (item.anhSP) {
         window.currentSpImageBase64 = item.anhSP;
@@ -4952,6 +5603,7 @@
         const colLabel = { sell: 'Bán ra', transfer: 'Mua CK', cash: 'Mua TM' }[window.currentRateType] || 'Bán ra';
         window.lastSelectedCurrency = nextCur;
         renderTable();
+        if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
         window.hienHopThoaiXacNhan(
           `Bạn vừa chuyển đơn vị tiền tệ từ ${prevCur} sang ${nextCur}. Bạn có muốn tự động quy đổi luôn đơn giá của ${window.gioHang.length} sản phẩm trong đơn theo tỷ giá ${bankShort} (${colLabel}) hiện tại không?`,
           function() {
@@ -5064,6 +5716,7 @@
           <button type="button" class="sap-btn sap-btn-emphasized" onclick="thucHienQuyDoiTuWidget()" style="height:27px; padding:0 10px; font-size:11px; flex-shrink:0;">Đổi giá</button>
         </div>
       `;
+      if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
     };
 
     // =====================================================
