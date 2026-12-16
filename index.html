@@ -533,7 +533,7 @@
               <div class="row">
                 <div class="form-group col"><label>Mã SP</label><input type="text" id="inMaSPMoi" placeholder="Tự động"></div>
                 <div class="form-group col"><label>ĐVT</label><input type="text" id="inDVT" value="CTN" oninput="renderTable()"></div>
-                <div class="form-group col"><label>Số lượng</label><input type="number" id="inSL" value="1" min="0" step="any" oninput="tinhGiaThanhNguyenLieu(false)"></div>
+                <div class="form-group col"><label>Số lượng</label><input type="number" inputmode="decimal" id="inSL" value="1" min="0" step="any" oninput="tinhGiaThanhNguyenLieu(false)"></div>
               </div>
 
               <!-- BẢNG TÍNH GIÁ THÀNH NGUYÊN LIỆU NỘI BỘ (BOM COSTING — CHỈ LƯU NỘI BỘ, KHÔNG IN LÊN TỜ A4) -->
@@ -547,18 +547,18 @@
                     </div>
                   </div>
                   <div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">
-                    <button type="button" class="btn-mini-save" onclick="event.stopPropagation(); moQuanLyNguyenLieuMaster();" title="Quản lý danh mục Nguyên liệu trong Master Data" style="padding:2px 7px;font-size:10.5px;">Kho NL</button>
-                    <span id="bomExpandChevron" style="font-size:11px;font-weight:800;color:var(--sap-brand);background:#ffffff;border:1px solid #bfdbfe;padding:2px 7px;border-radius:99px;">Mở ▾</span>
+                    <button type="button" class="btn-mini-save bom-header-btn" onclick="event.stopPropagation(); moQuanLyNguyenLieuMaster();" title="Quản lý danh mục Nguyên liệu trong Master Data">Kho NL</button>
+                    <span id="bomExpandChevron" class="bom-expand-pill">Mở ▾</span>
                   </div>
                 </div>
 
                 <div class="sap-bom-body" id="bomCostingBody">
                   <!-- 1. Quy cách Số lượng Trái / Thùng & Chế độ tính Đơn hàng -->
-                  <div style="background:#ffffff;border:1px solid #d8e2ee;border-radius:8px;padding:8px 9px;">
-                    <div class="row" style="gap:7px;margin-bottom:6px;">
+                  <div class="bom-section-box">
+                    <div class="row bom-config-row">
                       <div class="form-group col" style="margin-bottom:0;">
                         <label style="font-size:11px;color:var(--sap-brand);">Số lượng trái / thùng (nhập tay)</label>
-                        <input type="number" id="bomPcsPerCarton" value="9" min="1" step="any" oninput="tinhGiaThanhNguyenLieu(true)" style="font-weight:800;color:var(--sap-brand);padding:6px 8px;">
+                        <input type="number" inputmode="decimal" id="bomPcsPerCarton" value="9" min="1" step="any" oninput="tinhGiaThanhNguyenLieu(true)" style="font-weight:800;color:var(--sap-brand);padding:6px 8px;">
                       </div>
                       <div class="form-group col" style="margin-bottom:0;">
                         <label style="font-size:11px;color:#047857;">Đơn vị tính giá đơn hàng</label>
@@ -568,8 +568,8 @@
                         </select>
                       </div>
                     </div>
-                    <div style="display:flex;align-items:center;flex-wrap:wrap;gap:4px;">
-                      <span style="font-size:10.5px;font-weight:700;color:var(--sap-muted);margin-right:2px;">Chọn nhanh:</span>
+                    <div class="bom-preset-row">
+                      <span style="font-size:10.5px;font-weight:700;color:var(--sap-muted);margin-right:2px;flex-shrink:0;">Chọn nhanh:</span>
                       <button type="button" class="bom-preset-pcs active" onclick="chonNhanhSoTraiThung(9)">9 trái/thùng</button>
                       <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoTraiThung(10)">10 trái</button>
                       <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoTraiThung(12)">12 trái</button>
@@ -579,17 +579,17 @@
                   </div>
 
                   <!-- 2. Chọn từ Master Data hoặc Nhập tay Nguyên liệu -->
-                  <div style="background:#ffffff;border:1px solid #d8e2ee;border-radius:8px;padding:8px 9px;display:flex;flex-direction:column;gap:6px;">
+                  <div class="bom-section-box" style="display:flex;flex-direction:column;gap:6px;">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                       <label style="margin:0;font-size:11px;font-weight:800;color:#354a5f;">Thêm Nguyên Liệu / Vật Tư Cấu Thành</label>
-                      <button type="button" onclick="xoaTatCaNguyenLieuBom()" style="background:transparent;border:none;color:var(--sap-error);font-size:10.5px;font-weight:700;cursor:pointer;padding:0;">Làm trống NL</button>
+                      <button type="button" onclick="xoaTatCaNguyenLieuBom()" class="bom-clear-btn">Làm trống NL</button>
                     </div>
 
                     <select id="bomMasterNlSelect" onchange="chonNguyenLieuTuMasterVaoBom()" style="padding:6px 8px;font-size:12px;font-weight:600;">
                       <option value="">-- Chọn nguyên liệu có sẵn từ Master Data --</option>
                     </select>
 
-                    <div style="display:grid;grid-template-columns:1.35fr 1.1fr;gap:5px;">
+                    <div class="bom-manual-name-grid">
                       <input type="text" id="bomInTenNL" placeholder="Hoặc nhập tên nguyên liệu..." style="padding:6px 8px;font-size:12px;">
                       <select id="bomInLoaiTinh" style="padding:6px 6px;font-size:11.5px;font-weight:700;">
                         <option value="PER_CARTON">Theo Thùng (÷ số trái/thùng)</option>
@@ -599,11 +599,11 @@
                       </select>
                     </div>
 
-                    <div style="display:flex;gap:5px;align-items:center;">
-                      <input type="number" id="bomInGiaNL" placeholder="Giá tiền (VNĐ)" min="0" step="any" onkeydown="if(event.key==='Enter') themDongNguyenLieuBom()" style="flex:1.2;padding:6px 8px;font-size:12px;font-weight:700;">
-                      <input type="number" id="bomInDinhMuc" value="1" min="0" step="any" title="Số lượng / Hệ số định mức" placeholder="ĐM" style="width:62px;padding:6px 6px;font-size:12px;text-align:center;">
-                      <button type="button" class="sap-btn sap-btn-emphasized" onclick="themDongNguyenLieuBom()" style="height:31px;padding:0 10px;font-size:11.5px;flex-shrink:0;">+ Thêm</button>
-                      <button type="button" class="sap-btn" onclick="luuNguyenLieuTuStudioVaoMaster()" title="Lưu nguyên liệu đang nhập vào Master Data dùng chung" style="height:31px;padding:0 8px;font-size:11px;flex-shrink:0;">+ Master</button>
+                    <div class="bom-manual-price-grid">
+                      <input type="number" inputmode="decimal" id="bomInGiaNL" class="bom-in-price" placeholder="Giá tiền (VNĐ)" min="0" step="any" onkeydown="if(event.key==='Enter') themDongNguyenLieuBom()">
+                      <input type="number" inputmode="decimal" id="bomInDinhMuc" class="bom-in-dm" value="1" min="0" step="any" title="Số lượng / Hệ số định mức" placeholder="ĐM">
+                      <button type="button" class="sap-btn sap-btn-emphasized bom-btn-add" onclick="themDongNguyenLieuBom()">+ Thêm</button>
+                      <button type="button" class="sap-btn bom-btn-save-master" onclick="luuNguyenLieuTuStudioVaoMaster()" title="Lưu nguyên liệu đang nhập vào Master Data dùng chung">+ Master</button>
                     </div>
                   </div>
 
@@ -613,10 +613,10 @@
                   </div>
 
                   <!-- 4. Lợi nhuận tùy chọn & Bảng kết quả Giá thành -->
-                  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#ffffff;border:1px solid #d8e2ee;border-radius:8px;padding:6px 9px;">
+                  <div class="bom-margin-row">
                     <label for="bomMarginPct" style="margin:0;font-size:11.5px;font-weight:700;color:#354a5f;">% Lợi nhuận cộng thêm (0% = Giá vốn):</label>
-                    <div style="display:inline-flex;align-items:center;gap:4px;">
-                      <input type="number" id="bomMarginPct" value="0" step="any" oninput="tinhGiaThanhNguyenLieu(true)" style="width:68px;padding:4px 7px;font-size:12px;font-weight:800;text-align:right;color:var(--sap-success);">
+                    <div style="display:inline-flex;align-items:center;gap:4px;flex-shrink:0;">
+                      <input type="number" inputmode="decimal" id="bomMarginPct" value="0" step="any" oninput="tinhGiaThanhNguyenLieu(true)">
                       <span style="font-size:12px;font-weight:800;color:var(--sap-success);">%</span>
                     </div>
                   </div>
@@ -635,24 +635,24 @@
                   </div>
 
                   <div class="bom-order-total-banner">
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                    <div class="bom-order-banner-row">
                       <span style="font-weight:700;color:#1e3a8a;" id="bomOutOrderQtyDesc">Tổng đơn hàng (1 Thùng = 9 Trái):</span>
                       <span style="font-weight:800;font-size:13px;color:var(--sap-brand);font-variant-numeric:tabular-nums;" id="bomOutOrderTotalVnd">0 đ</span>
                     </div>
-                    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:10.8px;color:#475569;">
+                    <div class="bom-order-banner-row" style="font-size:10.8px;color:#475569;">
                       <span id="bomOutOrderProfitDesc">Tổng giá vốn đơn: 0 đ</span>
                       <span id="bomOutFxHint" style="font-weight:700;color:#047857;"></span>
                     </div>
                   </div>
 
-                  <button type="button" class="sap-btn sap-btn-accept" id="btnApplyBomPrice" onclick="apGiaThanhVaoDonGiaSP()" style="width:100%;height:34px;font-size:12px;font-weight:800;">
+                  <button type="button" class="sap-btn sap-btn-accept bom-apply-btn" id="btnApplyBomPrice" onclick="apGiaThanhVaoDonGiaSP()">
                     Áp Giá Thành Vào Ô Đơn Giá Sản Phẩm
                   </button>
                 </div>
               </div>
 
               <div class="row" id="rowPriceAndVat">
-                <div class="form-group col" id="divGiaGroup"><label>Đơn giá</label><input type="number" id="inGia" value="0" step="any"></div>
+                <div class="form-group col" id="divGiaGroup"><label>Đơn giá</label><input type="number" inputmode="decimal" id="inGia" value="0" step="any"></div>
                 <div class="form-group col" id="divVATGroup">
                   <label>Thuế VAT</label>
                   <select id="inVAT"><option value="8" selected>8%</option><option value="10">10%</option><option value="5">5%</option><option value="0">0%</option><option value="KKKNT">KKKNT</option></select>
@@ -1035,7 +1035,7 @@
             <!-- Form thêm/sửa Nguyên liệu Master -->
             <div class="master-card">
               <h3 class="master-card-title" style="color:var(--sap-brand);" id="titleFormNL">Thêm Nguyên Liệu / Vật Tư Mới</h3>
-              <div class="row">
+              <div class="row master-nl-form-row">
                 <div class="form-group col">
                   <label>Mã Nguyên Liệu</label>
                   <input type="text" id="qtMaNL" placeholder="VD: NL-DUA09, NL-CARTON...">
@@ -1054,14 +1054,14 @@
                 <label>Tên Nguyên Liệu / Vật Tư</label>
                 <input type="text" id="qtTenNL" placeholder="VD: Dừa tươi nguyên liệu, Thùng carton 9 trái, Bộ tem + ống hút...">
               </div>
-              <div class="row">
+              <div class="row master-nl-form-row">
                 <div class="form-group col">
                   <label>Đơn Giá Chuẩn (VNĐ)</label>
-                  <input type="number" id="qtGiaNL" value="0" min="0" step="any">
+                  <input type="number" inputmode="decimal" id="qtGiaNL" value="0" min="0" step="any">
                 </div>
                 <div class="form-group col">
                   <label>Hệ Số / SL Định Mức</label>
-                  <input type="number" id="qtDinhMucNL" value="1" min="0" step="any">
+                  <input type="number" inputmode="decimal" id="qtDinhMucNL" value="1" min="0" step="any">
                 </div>
               </div>
               <div class="form-group" style="margin-bottom:14px;">
@@ -1076,9 +1076,9 @@
 
             <!-- Danh sách Nguyên liệu đã lưu -->
             <div class="master-card" style="padding:15px;">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <div class="master-nl-header">
                 <h4 style="color:var(--sap-brand);margin:0;font-size:13.5px;font-weight:800;">Kho Nguyên liệu &amp; Vật tư <span id="badgeCountNL" style="font-size:11.5px;color:var(--sap-muted);"></span></h4>
-                <input type="text" id="searchMasterNL" placeholder="Lọc nguyên liệu..." oninput="locBangMasterNoiBo('tableHistoryNL', this.value)" style="width:155px;padding:4px 8px;font-size:11.5px;">
+                <input type="text" id="searchMasterNL" placeholder="Lọc nguyên liệu..." oninput="locBangMasterNoiBo('tableHistoryNL', this.value)">
               </div>
               <div class="master-table-scroll" style="max-height:330px;">
                 <table class="master-table" id="tableHistoryNL">

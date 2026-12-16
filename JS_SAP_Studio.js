@@ -1502,9 +1502,14 @@
     window.moQuanLyNguyenLieuMaster = function() {
       window.chuyenManHinhKapella('MASTER');
       window.locDanhMucMaster('MATERIAL');
+      const masterEl = document.getElementById('manHinhQuanLyMaster');
+      if (masterEl) masterEl.scrollTop = 0;
       setTimeout(() => {
-        document.getElementById('qtTenNL')?.focus();
-      }, 120);
+        document.getElementById('btnMasterTabMaterial')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        if (window.innerWidth > 768) {
+          document.getElementById('qtTenNL')?.focus();
+        }
+      }, 100);
     };
 
     window.locBangMasterNoiBo = function(tableId, keyword = '') {
@@ -4176,10 +4181,12 @@
               <div style="font-weight:800;color:var(--sap-success);">${item.donGia.toLocaleString('vi-VN')} đ</div>
               <div style="font-size:10.5px;color:var(--sap-muted);font-weight:600;">${escapeHtml(NHAN_LOAI_TINH_NL[item.loaiTinh])} • ĐM: ${item.dinhMuc}</div>
             </td>
-            <td style="text-align:right;white-space:nowrap;">
-              <button onclick="duaNguyenLieuMasterVaoStudio('${escapeHtml(item.docId)}')" title="Đưa thẳng sang bảng tính giá Studio" style="background:#ecfdf5;color:#047857;border:1px solid #6ee7b7;padding:3px 7px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:3px;">+ Dùng</button>
-              <button onclick="suaNguyenLieuMaster('${escapeHtml(item.docId)}')" style="background:var(--sap-brand-light);color:var(--sap-brand);border:1px solid var(--sap-brand-border);padding:3px 7px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;margin-right:3px;">Sửa</button>
-              <button onclick="xoaFirestore('DM_NguyenLieu', '${escapeHtml(item.docId)}', 'nguyên liệu')" style="background:var(--sap-error-bg);color:var(--sap-error);border:1px solid var(--sap-error-border);padding:3px 7px;border-radius:6px;font-size:11px;font-weight:700;cursor:pointer;">Xóa</button>
+            <td class="master-nl-actions-cell" style="text-align:right;white-space:nowrap;">
+              <div class="master-nl-actions">
+                <button type="button" class="master-nl-action-btn" onclick="duaNguyenLieuMasterVaoStudio('${escapeHtml(item.docId)}')" title="Đưa thẳng sang bảng tính giá Studio" style="background:#ecfdf5;color:#047857;border:1px solid #6ee7b7;">+ Dùng</button>
+                <button type="button" class="master-nl-action-btn" onclick="suaNguyenLieuMaster('${escapeHtml(item.docId)}')" style="background:var(--sap-brand-light);color:var(--sap-brand);border:1px solid var(--sap-brand-border);">Sửa</button>
+                <button type="button" class="master-nl-action-btn" onclick="xoaFirestore('DM_NguyenLieu', '${escapeHtml(item.docId)}', 'nguyên liệu')" style="background:var(--sap-error-bg);color:var(--sap-error);border:1px solid var(--sap-error-border);">Xóa</button>
+              </div>
             </td>
           </tr>`);
       });
@@ -4246,10 +4253,15 @@
         dinhMuc: Number(item.dinhMuc) > 0 ? Number(item.dinhMuc) : 1
       });
       window.chuyenManHinhKapella('STUDIO');
+      if (window.innerWidth <= 768) {
+        window.chuyenTabMobile('FORM');
+      }
       window.batTatKhungTinhGiaNguyenLieu(true);
       window.renderDanhSachNguyenLieuBom();
       window.tinhGiaThanhNguyenLieu(true);
-      document.getElementById('sapBomCostingWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => {
+        document.getElementById('sapBomCostingWrap')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 70);
       hienToast(`✅ Đã mang nguyên liệu [${item.tenNL}] sang Studio!`);
     };
 
@@ -4407,7 +4419,7 @@
           <div class="bom-item-card">
             <div class="bom-item-top">
               <span style="font-size:11.5px;font-weight:800;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${idx + 1}. ${escapeHtml(row.tenNL)}</span>
-              <button type="button" onclick="xoaDongNguyenLieuBom(${idx})" title="Xóa nguyên liệu này" style="background:#fff1f2;color:#be123c;border:1px solid #fecdd3;border-radius:5px;padding:1px 6px;font-size:10.5px;font-weight:800;cursor:pointer;flex-shrink:0;">✕</button>
+              <button type="button" class="bom-btn-del" onclick="xoaDongNguyenLieuBom(${idx})" title="Xóa nguyên liệu này">✕</button>
             </div>
             <div class="bom-item-controls">
               <select onchange="capNhatDongNguyenLieuBom(${idx}, 'loaiTinh', this.value)" title="Đơn vị tính của nguyên liệu">
@@ -4416,8 +4428,8 @@
                 <option value="PER_DOZEN_12" ${row.loaiTinh === 'PER_DOZEN_12' ? 'selected' : ''}>÷ Chục 12</option>
                 <option value="PER_ORDER" ${row.loaiTinh === 'PER_ORDER' ? 'selected' : ''}>÷ Cả Đơn</option>
               </select>
-              <input type="number" value="${row.donGiaVnd}" min="0" step="any" title="Giá tiền nguyên liệu (VNĐ)" oninput="capNhatDongNguyenLieuBom(${idx}, 'donGiaVnd', this.value)">
-              <input type="number" value="${row.dinhMuc}" min="0" step="any" title="Số lượng / Hệ số định mức" oninput="capNhatDongNguyenLieuBom(${idx}, 'dinhMuc', this.value)" style="text-align:center;">
+              <input type="number" inputmode="decimal" value="${row.donGiaVnd}" min="0" step="any" title="Giá tiền nguyên liệu (VNĐ)" placeholder="Giá VNĐ" oninput="capNhatDongNguyenLieuBom(${idx}, 'donGiaVnd', this.value)">
+              <input type="number" inputmode="decimal" value="${row.dinhMuc}" min="0" step="any" title="Số lượng / Hệ số định mức" placeholder="ĐM" oninput="capNhatDongNguyenLieuBom(${idx}, 'dinhMuc', this.value)" style="text-align:center;">
             </div>
             <div class="bom-item-subcalc" id="bomSubCalc_${idx}">${calc.formulaNote}</div>
           </div>`;
@@ -5652,14 +5664,14 @@
           ? `<span style="font-size:9.5px;color:#64748b;font-weight:600;" title="Agribank Hội sở không niêm yết CNY trực tuyến nên tham chiếu tỷ giá Vietcombank">(${item.refBank})</span>`
           : ((curRateType === 'cash' && item?.noCash) ? `<span style="font-size:9.5px;color:#64748b;font-weight:600;" title="Ngân hàng chỉ mua chuyển khoản đồng này">(CK)</span>` : '');
         return `
-          <div style="background:#ffffff; border:1px solid #d5e2ef; border-radius:7px; padding:5px 8px; display:flex; justify-content:space-between; align-items:center; gap:4px;">
+          <div class="fx-rate-tile">
             <span style="font-weight:700; color:var(--sap-text-secondary); white-space:nowrap;">${code} ${subTag}</span>
             <div style="display:inline-flex; align-items:center; gap:2px; min-width:0;">
-              <input type="text" value="${dinhDangSoTyGiaVN(r[code])}"
+              <input type="text" inputmode="decimal" class="fx-rate-input" value="${dinhDangSoTyGiaVN(r[code])}"
                 title="Chạm để nhập tỷ giá chốt tay ưu đãi nếu cần"
                 onblur="capNhatTyGiaThuCongTuO('${code}', this.value)"
                 onkeydown="if(event.key==='Enter') this.blur()"
-                style="width:74px; text-align:right; border:none; background:transparent; padding:1px 2px; font-size:12px; font-weight:800; color:${colorCss}; font-variant-numeric:tabular-nums; outline:none;">
+                style="color:${colorCss};">
               <span style="font-weight:700; color:${colorCss}; font-size:11px;">đ</span>
             </div>
           </div>`;
@@ -5683,7 +5695,7 @@
           </span>
         </div>
 
-        <div style="display:flex; gap:5px; align-items:center;">
+        <div class="fx-bank-controls">
           <select onchange="window.currentBankCode=this.value; taiTyGiaNgoaiTeClient(false);" style="flex:1.45; padding:5px 7px; font-weight:700; font-size:11.5px; border-radius:7px;">
             ${bankOpts}
           </select>
@@ -5697,15 +5709,15 @@
           </button>
         </div>
 
-        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px; margin-top:1px;">
+        <div class="fx-rate-grid">
           ${buildRateTile('USD', 'var(--sap-brand)')}
           ${buildRateTile('CNY', 'var(--sap-warning)')}
           ${buildRateTile('EUR', 'var(--sap-success)')}
           ${buildRateTile('GBP', 'var(--sap-joule)')}
         </div>
 
-        <div style="display:flex; align-items:center; gap:5px; padding-top:6px; border-top:1px dashed #bdd8f7;">
-          <span style="font-size:11px; font-weight:700; color:#354a5f; white-space:nowrap;">Quy đổi giá:</span>
+        <div class="fx-convert-row">
+          <span class="fx-convert-label" style="font-size:11px; font-weight:700; color:#354a5f; white-space:nowrap;">Quy đổi giá:</span>
           <select id="fxConvertFrom" style="flex:1; padding:4px 6px; font-size:11.5px; font-weight:700; border-radius:6px;">
             ${buildCurOpts(prevFrom)}
           </select>
