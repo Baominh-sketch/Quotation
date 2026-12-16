@@ -136,6 +136,7 @@
 
   /* Tương thích biến cũ và biến màu chủ đạo chứng từ A4 (tất cả ở dạng #RRGGBB tương thích 100% html2canvas) */
   --doc-primary: #007a3d;
+  --logo-size: 100px;
   --doc-primary-soft: #edf6f1;
   --doc-primary-12: #deefe6;
   --doc-primary-border: #b8dac9;
@@ -1782,10 +1783,92 @@ input[type="file"]::file-selector-button:hover {
   border-bottom: 1.5px solid #cbd5e1;
 }
 .company-logo {
-  max-height: 85px;
-  max-width: 210px;
+  height: var(--logo-size, 100px);
+  max-height: none;
+  width: auto;
+  max-width: 380px;
   display: none;
   object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* Khung kéo phóng to / thu nhỏ trực tiếp Logo trên trang A4 (tự ẩn hoàn toàn khi xuất PDF / in) */
+.a4-logo-resizable {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 6px;
+  transition: outline-color 0.12s ease;
+}
+.a4-logo-resizable.has-logo {
+  cursor: pointer;
+}
+.a4-logo-resizable.has-logo:hover,
+.a4-logo-resizable.has-logo.is-selected,
+.a4-logo-resizable.has-logo.is-resizing {
+  outline: 1.5px dashed #0070f2;
+  outline-offset: 4px;
+}
+.a4-logo-handle,
+.a4-logo-size-badge {
+  display: none;
+}
+.a4-logo-resizable.has-logo:hover .a4-logo-handle,
+.a4-logo-resizable.has-logo.is-selected .a4-logo-handle,
+.a4-logo-resizable.has-logo.is-resizing .a4-logo-handle {
+  display: block;
+}
+.a4-logo-resizable.has-logo:hover .a4-logo-size-badge,
+.a4-logo-resizable.has-logo.is-selected .a4-logo-size-badge,
+.a4-logo-resizable.has-logo.is-resizing .a4-logo-size-badge {
+  display: inline-block;
+}
+.a4-logo-handle {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  background: #0070f2;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.32);
+  z-index: 30;
+  touch-action: none;
+}
+.a4-logo-handle.handle-se {
+  right: -9px;
+  bottom: -9px;
+  cursor: nwse-resize;
+}
+.a4-logo-handle.handle-sw {
+  left: -9px;
+  bottom: -9px;
+  cursor: nesw-resize;
+}
+.a4-logo-size-badge {
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(15, 23, 42, 0.88);
+  color: #ffffff;
+  font-family: 'Inter', sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 31;
+}
+.pdf-exporting-mode .a4-logo-handle,
+.pdf-exporting-mode .a4-logo-size-badge {
+  display: none !important;
+}
+.pdf-exporting-mode .a4-logo-resizable {
+  outline: none !important;
 }
 .company-info {
   text-align: right;
@@ -2463,9 +2546,6 @@ input[type="file"]::file-selector-button:hover {
   padding-bottom: 6px !important;
   margin-bottom: 12px !important;
 }
-.a4-paper.theme-canva-mono .company-logo {
-  max-height: 62px;
-}
 .a4-paper.theme-canva-mono .company-info {
   text-align: left !important;
   padding-left: 0 !important;
@@ -2798,7 +2878,6 @@ input[type="file"]::file-selector-button:hover {
   margin-bottom: 18px !important;
   gap: 6px;
 }
-.a4-paper.theme-canva-ivory .company-logo { max-height: 62px; }
 .a4-paper.theme-canva-ivory .company-info {
   text-align: center !important;
   padding-left: 0 !important;
@@ -2924,7 +3003,6 @@ input[type="file"]::file-selector-button:hover {
   border-bottom: 1.5px solid var(--doc-primary-border) !important;
 }
 .a4-paper.theme-canva-sage .company-logo {
-  max-height: 62px;
   background: #ffffff;
   padding: 6px 10px;
   border-radius: 14px;
@@ -3085,7 +3163,6 @@ input[type="file"]::file-selector-button:hover {
   padding-bottom: 13px !important;
   margin-bottom: 16px !important;
 }
-.a4-paper.theme-canva-geometric .company-logo { max-height: 62px; }
 .a4-paper.theme-canva-geometric .company-info { text-align: left !important; padding-left: 0 !important; }
 .a4-paper.theme-canva-geometric .company-name { font-size: 15.5px !important; }
 .a4-paper.theme-canva-geometric .executive-banner {
@@ -3541,6 +3618,12 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
     max-width: 185px;
     text-overflow: ellipsis;
   }
+  .a4-logo-handle {
+    width: 18px;
+    height: 18px;
+  }
+  .a4-logo-handle.handle-se { right: -11px; bottom: -11px; }
+  .a4-logo-handle.handle-sw { left: -11px; bottom: -11px; }
 
   .sap-joule-drawer {
     position: fixed;
@@ -3579,6 +3662,8 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
   }
   .a4-wrapper { transform: none !important; }
   .a4-paper { box-shadow: none !important; margin: 0 !important; width: 210mm !important; min-height: 297mm !important; }
+  .a4-logo-handle, .a4-logo-size-badge { display: none !important; }
+  .a4-logo-resizable { outline: none !important; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
 

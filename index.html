@@ -866,6 +866,13 @@
                   <img id="studioLogoPreviewImg" src="" alt="Logo Preview">
                   <span id="studioLogoPreviewName" style="font-size:11.5px;font-weight:700;color:var(--sap-brand);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;"></span>
                 </div>
+                <div style="display:flex;align-items:center;gap:8px;margin-top:9px;width:100%;">
+                  <span style="font-size:11.5px;color:var(--sap-text-secondary);font-weight:700;white-space:nowrap;">Kích thước:</span>
+                  <input type="range" id="logoSizeSlider" min="48" max="220" value="100" oninput="doiKichThuocLogo(this.value)" style="flex:1;min-width:0;accent-color:var(--sap-brand);cursor:pointer;margin:0;">
+                  <span id="logoSizeLabel" style="font-size:11.5px;font-weight:800;color:var(--sap-brand);min-width:40px;text-align:right;">100px</span>
+                  <button type="button" onclick="doiKichThuocLogo(100)" title="Đặt lại kích thước chuẩn 100px" style="background:#f1f5f9;border:1px solid #cbd5e1;color:#475569;border-radius:6px;padding:2px 6px;font-size:10px;font-weight:700;cursor:pointer;flex-shrink:0;">Chuẩn</button>
+                </div>
+                <div style="font-size:10.5px;color:var(--sap-muted);margin-top:4px;line-height:1.35;">Kéo thanh trượt hoặc nắm góc Logo trực tiếp trên trang A4 để phóng to / thu nhỏ.</div>
                 <details style="margin-top:7px;">
                   <summary style="font-size:11px;color:var(--sap-muted);cursor:pointer;font-weight:600;user-select:none;">+ Tải ảnh tạm từ máy (không lưu Master)</summary>
                   <input type="file" id="inLogoFile" accept="image/png, image/jpeg, image/webp" onchange="loadLogo(this)" style="margin-top:6px;">
@@ -984,7 +991,12 @@
 
               <div class="a4-content-body">
                 <div class="header-top">
-                  <div><img id="sysLogo" src="" alt="Logo" class="company-logo"></div>
+                  <div class="a4-logo-resizable" id="a4LogoWrap" contenteditable="false">
+                    <img id="sysLogo" src="" alt="Logo" class="company-logo" draggable="false">
+                    <span class="a4-logo-size-badge" id="a4LogoSizeBadge">100px</span>
+                    <span class="a4-logo-handle handle-sw" data-dir="sw" title="Kéo để phóng to / thu nhỏ Logo"></span>
+                    <span class="a4-logo-handle handle-se" data-dir="se" title="Kéo để phóng to / thu nhỏ Logo"></span>
+                  </div>
                   <div class="company-info">
                     <div class="company-name" id="sysTen">CÔNG TY CỔ PHẦN GOODS LINK</div>
                     <div class="company-desc"><span id="sysDiaChi">TP. Hồ Chí Minh, Việt Nam</span><br><span id="sysLienHeCty"></span></div>

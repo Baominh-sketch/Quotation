@@ -23,6 +23,7 @@
     window.rawWatermarkBase64 = '';
     window.processedWatermarkBase64 = '';
     window.wmOpacityPercent = 20;
+    window.logoSizePx = parseInt(localStorage.getItem('argon_logo_size_px') || '100', 10) || 100;
     window.kpChartInstance = null;
     window.autoSaveCloudEnabled = true;
     window.savedA4CustomHtml = {};
@@ -648,6 +649,9 @@
           }
         }
 
+        if (typeof d.logoSize === 'number' && d.logoSize !== window.logoSizePx) {
+          window.doiKichThuocLogo(d.logoSize, true);
+        }
         if (typeof d.wmOpacity === 'number' && d.wmOpacity !== window.wmOpacityPercent) {
           window.wmOpacityPercent = d.wmOpacity;
           setIfNotFocused('wmOpacitySlider', d.wmOpacity);
@@ -980,6 +984,7 @@
         orderLogistics: (typeof window.thuThapDuLieuLogisticsDonHienTai === 'function') ? window.thuThapDuLieuLogisticsDonHienTai() : null,
         draftGiaAppliedOrderCostCur: Number(window.draftGiaAppliedOrderCostCur) || 0,
         logoMasterId: window.selectedLogoMasterId || '',
+        logoSize: Number(window.logoSizePx) || 100,
         wmMasterId: window.selectedWmMasterId || '',
         wmOpacity: window.wmOpacityPercent || 20,
         a4CustomHtml: window.thuThapDinhDangA4TuyChinh(),
@@ -1596,17 +1601,139 @@
       });
     };
 
+    function capNhatKichThuocDomLogo(sizePx) {
+      const clamped = Math.max(48, Math.min(220, Math.round(Number(sizePx) || 100)));
+      window.logoSizePx = clamped;
+      document.documentElement.style.setProperty('--logo-size', clamped + 'px');
+
+      const slider = document.getElementById('logoSizeSlider');
+      if (slider && document.activeElement !== slider) slider.value = String(clamped);
+      else if (slider && slider.value !== String(clamped)) slider.value = String(clamped);
+
+      const lbl = document.getElementById('logoSizeLabel');
+      if (lbl) lbl.innerText = clamped + 'px';
+      const badge = document.getElementById('a4LogoSizeBadge');
+      if (badge) badge.innerText = clamped + 'px';
+
+      const logoEl = document.getElementById('sysLogo');
+      if (logoEl && logoEl.src && logoEl.style.display !== 'none') {
+        if (logoEl.naturalWidth > 0 && logoEl.naturalHeight > 0) {
+          const maxW = 380;
+          const scale = Math.min(maxW / logoEl.naturalWidth, clamped / logoEl.naturalHeight);
+          const finalW = Math.max(1, Math.round(logoEl.naturalWidth * scale));
+          const finalH = Math.max(1, Math.round(logoEl.naturalHeight * scale));
+          logoEl.style.setProperty('width', finalW + 'px', 'important');
+          logoEl.style.setProperty('height', finalH + 'px', 'important');
+        } else {
+          logoEl.style.removeProperty('width');
+          logoEl.style.setProperty('height', clamped + 'px', 'important');
+        }
+      }
+    }
+
+    window.doiKichThuocLogo = function(val, silent = false) {
+      const clamped = Math.max(48, Math.min(220, Math.round(Number(val) || 100)));
+      capNhatKichThuocDomLogo(clamped);
+      try { localStorage.setItem('argon_logo_size_px', String(clamped)); } catch (e) {}
+      if (window.innerWidth <= 768 && typeof window.tuDongZoomA4TrenMobile === 'function') {
+        window.tuDongZoomA4TrenMobile();
+      }
+      if (!silent && !dangNapDuLieuDon) {
+        duLieuDaThayDoiBoiNguoiDung = true;
+        window.tuDongLuuLenCloud(380);
+      }
+    };
+
+    function kichHoatKeoThaKichThuocLogoA4() {
+      const wrap = document.getElementById('a4LogoWrap');
+      if (!wrap || wrap.dataset.resizeBound === '1') return;
+      wrap.dataset.resizeBound = '1';
+
+      wrap.addEventListener('click', (e) => {
+        if (!wrap.classList.contains('has-logo')) return;
+        e.stopPropagation();
+        wrap.classList.add('is-selected');
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!wrap.contains(e.target)) {
+          wrap.classList.remove('is-selected');
+        }
+      });
+
+      const handles = wrap.querySelectorAll('.a4-logo-handle');
+      handles.forEach(handle => {
+        handle.addEventListener('pointerdown', (e) => {
+          const logoEl = document.getElementById('sysLogo');
+          if (!logoEl || logoEl.style.display === 'none') return;
+          e.preventDefault();
+          e.stopPropagation();
+          try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+
+          const paper = document.getElementById('a4Paper');
+          const zoom = (paper ? (paper.getBoundingClientRect().width / 794) : 1) || 1;
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const startSize = Number(window.logoSizePx) || logoEl.offsetHeight || 100;
+          const dir = handle.getAttribute('data-dir') || 'se';
+          const natRatio = (logoEl.naturalWidth > 0 && logoEl.naturalHeight > 0)
+            ? (logoEl.naturalWidth / logoEl.naturalHeight)
+            : 1.35;
+
+          wrap.classList.add('is-resizing', 'is-selected');
+
+          const onMove = (ev) => {
+            ev.preventDefault();
+            const dx = (ev.clientX - startX) / zoom;
+            const dy = (ev.clientY - startY) / zoom;
+            const hFromX = (dir === 'sw' ? -dx : dx) / natRatio;
+            const deltaH = Math.abs(hFromX) >= Math.abs(dy) ? hFromX : dy;
+            const nextSize = Math.max(48, Math.min(220, Math.round(startSize + deltaH)));
+            capNhatKichThuocDomLogo(nextSize);
+          };
+
+          const onUp = (ev) => {
+            handle.removeEventListener('pointermove', onMove);
+            handle.removeEventListener('pointerup', onUp);
+            handle.removeEventListener('pointercancel', onUp);
+            try { handle.releasePointerCapture(ev.pointerId); } catch (err) {}
+            wrap.classList.remove('is-resizing');
+            try { localStorage.setItem('argon_logo_size_px', String(window.logoSizePx || 100)); } catch (err) {}
+            if (window.innerWidth <= 768 && typeof window.tuDongZoomA4TrenMobile === 'function') {
+              window.tuDongZoomA4TrenMobile();
+            }
+            if (!dangNapDuLieuDon) {
+              duLieuDaThayDoiBoiNguoiDung = true;
+              window.tuDongLuuLenCloud(350);
+            }
+          };
+
+          handle.addEventListener('pointermove', onMove);
+          handle.addEventListener('pointerup', onUp);
+          handle.addEventListener('pointercancel', onUp);
+        });
+      });
+    }
+
     function apDungLogo(dataUrl, labelName = '') {
       const logoEl = document.getElementById('sysLogo');
+      const logoWrap = document.getElementById('a4LogoWrap');
       const btnXoa = document.getElementById('btnXoaLogo');
       const wrap = document.getElementById('studioLogoPreviewWrap');
       const prevImg = document.getElementById('studioLogoPreviewImg');
       const prevName = document.getElementById('studioLogoPreviewName');
       if (!logoEl) return;
 
+      kichHoatKeoThaKichThuocLogoA4();
+
       if (dataUrl) {
+        logoEl.onload = function() {
+          capNhatKichThuocDomLogo(window.logoSizePx || 100);
+        };
         logoEl.src = dataUrl;
         logoEl.style.setProperty('display', 'block', 'important');
+        if (logoWrap) logoWrap.classList.add('has-logo');
+        capNhatKichThuocDomLogo(window.logoSizePx || 100);
         if (btnXoa) btnXoa.style.display = 'inline-block';
         if (wrap && prevImg) {
           prevImg.src = dataUrl;
@@ -1614,8 +1741,12 @@
           wrap.style.display = 'flex';
         }
       } else {
+        logoEl.onload = null;
         logoEl.src = '';
         logoEl.style.setProperty('display', 'none', 'important');
+        logoEl.style.removeProperty('width');
+        logoEl.style.removeProperty('height');
+        if (logoWrap) logoWrap.classList.remove('has-logo', 'is-selected', 'is-resizing');
         if (btnXoa) btnXoa.style.display = 'none';
         if (wrap) wrap.style.display = 'none';
       }
@@ -3256,6 +3387,9 @@
       }
 
       // Khôi phục Logo & Watermark từ Master Data gắn với đơn hàng (nếu có)
+      if (typeof d.logoSize === 'number') {
+        window.doiKichThuocLogo(d.logoSize, true);
+      }
       if (typeof d.wmOpacity === 'number') {
         window.wmOpacityPercent = d.wmOpacity;
         if (document.getElementById('wmOpacitySlider')) document.getElementById('wmOpacitySlider').value = d.wmOpacity;
@@ -3376,20 +3510,23 @@
         }
       }
 
-      // 2. Giữ nguyên tỷ lệ gốc cho Logo Công ty (object-fit: contain trong khung 200x75)
+      // 2. Giữ nguyên tỷ lệ gốc & đúng kích thước người dùng đã chỉnh cho Logo Công ty khi xuất PDF
       const logoImg = cloneRoot.querySelector('#sysLogo');
+      const liveLogo = document.getElementById('sysLogo');
       if (logoImg && logoImg.src && logoImg.style.display !== 'none') {
         await waitImg(logoImg);
         const natW = logoImg.naturalWidth;
         const natH = logoImg.naturalHeight;
         if (natW > 0 && natH > 0) {
-          const maxW = 200;
-          const maxH = 75;
-          const scale = Math.min(maxW / natW, maxH / natH, 1);
-          const finalW = Math.round(natW * scale);
-          const finalH = Math.round(natH * scale);
+          const desiredH = Math.max(48, Math.min(220, Number(window.logoSizePx) || (liveLogo && liveLogo.offsetHeight) || 100));
+          const maxW = 380;
+          const scale = Math.min(maxW / natW, desiredH / natH);
+          const finalW = Math.max(1, Math.round(natW * scale));
+          const finalH = Math.max(1, Math.round(natH * scale));
           logoImg.style.setProperty('width', finalW + 'px', 'important');
           logoImg.style.setProperty('height', finalH + 'px', 'important');
+          logoImg.style.setProperty('max-width', 'none', 'important');
+          logoImg.style.setProperty('max-height', 'none', 'important');
           logoImg.style.setProperty('object-fit', 'fill', 'important');
         }
       }
@@ -6083,6 +6220,10 @@
 
     function khoiPhucLogoVaWatermarkTuBoNho() {
       try {
+        kichHoatKeoThaKichThuocLogoA4();
+        const savedLogoSize = parseInt(localStorage.getItem('argon_logo_size_px') || '100', 10) || 100;
+        capNhatKichThuocDomLogo(savedLogoSize);
+
         const savedLogo = localStorage.getItem('argon_saved_logo');
         const savedLogoName = localStorage.getItem('argon_saved_logo_name') || 'Logo đã chọn';
         if (savedLogo) apDungLogo(savedLogo, savedLogoName);
