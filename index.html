@@ -28,7 +28,7 @@
   <!-- 3. FONT HỖ TRỢ, ICON & THƯ VIỆN KẾT XUẤT PDF / BIỂU ĐỒ -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@mdi/font@7.2.96/css/materialdesignicons.min.css">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
@@ -940,13 +940,13 @@
                   <option value="theme-luxury-grid">Luxury Grid</option>
                   <option value="theme-classic">Classic Box</option>
                 </optgroup>
-                <optgroup label="Mẫu Mở Không Khung (Canva Editorial)">
-                  <option value="theme-canva-mono">Canva Monograph (Mở Đen Trắng)</option>
-                  <option value="theme-canva-blush">Canva Boutique Blush (Kem Hồng Mở)</option>
-                  <option value="theme-canva-ivory">Canva Magazine Serif (Tạp Chí Mở)</option>
-                  <option value="theme-canva-sage">Canva Nordic Airy (Thảo Mộc Mở)</option>
-                  <option value="theme-canva-geometric">Canva Asymmetric Rail (Lề Dọc Mở)</option>
-                  <option value="theme-canva-navy-gold">Canva Royal Open (Hải Quân Mở)</option>
+                <optgroup label="Mẫu Mở Không Khung (Editorial)">
+                  <option value="theme-canva-mono">Monograph Minimal (Đen Trắng Mở)</option>
+                  <option value="theme-canva-blush">Boutique Blush (Kem Hồng Mở)</option>
+                  <option value="theme-canva-ivory">Editorial Ivory (Tạp Chí Mở)</option>
+                  <option value="theme-canva-sage">Nordic Botanical (Thảo Mộc Mở)</option>
+                  <option value="theme-canva-geometric">Modern Left-Rail (Lề Dọc Mở)</option>
+                  <option value="theme-canva-navy-gold">Royal Navy Open (Hải Quân Mở)</option>
                 </optgroup>
               </select>
             </div>
@@ -1014,11 +1014,6 @@
                   </div>
                 </div>
 
-                <div class="a4-editorial-scope" id="boxEditorialScope">
-                  <div class="editorial-scope-label" id="lblEditorialScope">Quotation Overview</div>
-                  <div class="editorial-scope-text" id="txtEditorialScope">We are pleased to provide you with the following quotation based on your requirements.</div>
-                </div>
-
                 <table class="modern-table"><thead><tr id="tableHeaderRow"></tr></thead><tbody id="preTable"></tbody></table>
 
                 <div class="amount-in-words-box" id="boxAmountInWords">
@@ -1048,7 +1043,6 @@
                     </div>
 
                     <div id="boxEnNotePre" style="display:none;margin-top:12px;font-size:11.5px;font-style:italic;color:#334155;line-height:1.5;"><span id="preEnNote"></span></div>
-                    <div class="a4-editorial-thankyou" id="txtEditorialThankYou">Thank you for your business!</div>
                   </div>
 
                   <div class="signatures-xk-container" id="sigXKContainer" style="display:none;">
@@ -1555,6 +1549,8 @@
         <div>
           <label style="font-size:12px; font-weight:700; color:var(--sap-text); display:block; margin-bottom:5px;">Phông chữ (Font Family):</label>
           <select id="wordFontFamilySelect" onchange="apDungFontWord2026(this.value)" style="font-weight:700;">
+            <option value="'Be Vietnam Pro', 'Inter', sans-serif">Be Vietnam Pro (Chuẩn Tiếng Việt Hiện Đại)</option>
+            <option value="'Playfair Display', 'Be Vietnam Pro', serif">Playfair Display (Serif Sang Trọng Tiếng Việt)</option>
             <option value="'Segoe UI', 'Inter', sans-serif">Aptos / Segoe UI (Body)</option>
             <option value="'72', 'Plus Jakarta Sans', sans-serif">SAP 72 (Morning Horizon)</option>
             <option value="'Microsoft YaHei', 'PingFang SC', 'Plus Jakarta Sans', sans-serif">Microsoft YaHei / 微软雅黑 (EN-中文)</option>
@@ -1563,7 +1559,6 @@
             <option value="Arial, sans-serif">Arial</option>
             <option value="'Plus Jakarta Sans', sans-serif">Plus Jakarta Sans</option>
             <option value="Tahoma, sans-serif">Tahoma</option>
-            <option value="Georgia, serif">Georgia</option>
           </select>
         </div>
 

@@ -31,8 +31,7 @@
     const A4_FORMATTABLE_IDS = [
       'sysTen', 'sysDiaChi', 'sysLienHeCty', 'docTitleMain',
       'preKhach', 'preLienHe', 'preDieuKhoan', 'preNotesRieng',
-      'prePaymentTerm', 'preBankInfo', 'preEnNote', 'preAmountInWords',
-      'lblEditorialScope', 'txtEditorialScope', 'txtEditorialThankYou'
+      'prePaymentTerm', 'preBankInfo', 'preEnNote', 'preAmountInWords'
     ];
 
     function coDinhDangHtmlTuyChinh(htmlStr) {
@@ -1899,15 +1898,10 @@
         if (applyPresetColor && THEME_PRESET_COLORS[themeClass]) {
           const picker = document.getElementById('liveColorPicker');
           const hexTxt = document.getElementById('liveColorHex');
-          const curHex = chuanHoaHex6(picker?.value || '#007a3d');
-          if (KNOWN_PRESET_HEX.has(curHex)) {
-            const nextHex = THEME_PRESET_COLORS[themeClass];
-            if (picker) picker.value = nextHex;
-            if (hexTxt) hexTxt.value = nextHex.toUpperCase();
-            window.capNhatBienMauPhuA4(nextHex);
-          } else {
-            window.capNhatBienMauPhuA4(curHex);
-          }
+          const nextHex = THEME_PRESET_COLORS[themeClass];
+          if (picker) picker.value = nextHex;
+          if (hexTxt) hexTxt.value = nextHex.toUpperCase();
+          window.capNhatBienMauPhuA4(nextHex);
         } else {
           const curHex = chuanHoaHex6(document.getElementById('liveColorPicker')?.value || '#007a3d');
           window.capNhatBienMauPhuA4(curHex);
@@ -2428,13 +2422,13 @@
 
       if (mode === 'BG_VN') {
         headerRow.innerHTML = `
-          <th width="36">STT</th>
+          <th width="42">STT</th>
           <th>TÊN SẢN PHẨM / QUY CÁCH</th>
           <th width="48">ĐVT</th>
-          ${showVolume ? '<th width="50">SL</th>' : ''}
-          <th width="84">ĐƠN GIÁ</th>
+          ${showVolume ? '<th width="52">SL</th>' : ''}
+          <th width="86">ĐƠN GIÁ</th>
           <th width="48">VAT</th>
-          <th width="94">THÀNH TIỀN</th>
+          <th width="96">THÀNH TIỀN</th>
           ${showImage ? '<th width="174">HÌNH ẢNH</th>' : ''}
         `;
 
@@ -2758,33 +2752,6 @@
       const enNoteVal = document.getElementById('inEnNote')?.value.trim() || '';
       document.getElementById('boxEnNotePre').style.display = (isExport && enNoteVal) ? 'block' : 'none';
       capNhatTextGiuDinhDang('preEnNote', enNoteVal);
-
-      // Đồng bộ nội dung khối Mở Không Khung (Editorial Scope & Thank You) theo ngôn ngữ chứng từ
-      const lblScope = document.getElementById('lblEditorialScope');
-      const txtScope = document.getElementById('txtEditorialScope');
-      const txtThanks = document.getElementById('txtEditorialThankYou');
-      const addrClean = (document.getElementById('sysDiaChi')?.innerText || '').trim();
-      if (lblScope) {
-        lblScope.innerText = isXK
-          ? 'Thông tin xuất kho'
-          : (isCN ? (isPI ? 'Overview / 发票概述' : 'Overview / 报价说明') : (isExport ? (isPI ? 'Proforma Overview' : 'Quotation Scope') : 'Nội dung báo giá'));
-      }
-      if (txtScope) {
-        const defaultScope = isXK
-          ? `Phiếu xuất kho kiêm biên bản bàn giao hàng hóa xuất từ Công ty Cổ phần Goods Link${addrClean ? ' (' + addrClean + ')' : ''}.`
-          : (isCN
-            ? `We are pleased to provide you with the following quotation based on your requirements. / 兹根据贵司需求荣幸报价如下（Goods Link JSC${addrClean ? ' • ' + addrClean : ''}）。`
-            : (isExport
-              ? `We are pleased to provide you with the following ${isPI ? 'proforma invoice' : 'quotation'} based on your requirements.${addrClean ? ' Origin: ' + addrClean + '.' : ''}`
-              : `Trân trọng gửi đến Quý khách hàng bảng báo giá chi tiết theo yêu cầu từ Công ty Cổ phần Goods Link${addrClean ? ' (' + addrClean + ')' : ''}.`));
-        capNhatTextGiuDinhDang('txtEditorialScope', defaultScope);
-      }
-      if (txtThanks) {
-        capNhatTextGiuDinhDang(
-          'txtEditorialThankYou',
-          isCN ? 'Thank you for your business! / 感谢您的惠顾与合作！' : (isExport ? 'Thank you for your business!' : 'Trân trọng cảm ơn sự hợp tác của Quý khách!')
-        );
-      }
 
       window.datLaiNoiDungMacDinh(false);
       window.tuDongLuuLenCloud();

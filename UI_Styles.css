@@ -2251,8 +2251,8 @@ input[type="file"]::file-selector-button:hover {
 }
 .a4-paper.theme-luxury-grid .company-name,
 .a4-paper.theme-luxury-grid .doc-title {
-  font-family: Georgia, 'Times New Roman', 'PingFang SC', 'Microsoft YaHei', serif;
-  letter-spacing: 0.4px;
+  font-family: 'Playfair Display', 'Be Vietnam Pro', 'PingFang SC', 'Microsoft YaHei', serif;
+  letter-spacing: 0.3px;
 }
 .a4-paper.theme-luxury-grid .client-card,
 .a4-paper.theme-luxury-grid .doc-badge-card {
@@ -2395,185 +2395,137 @@ input[type="file"]::file-selector-button:hover {
   border-radius: 0 !important;
 }
 
-/* Ẩn mặc định các khối bổ trợ Editorial để giữ nguyên 100% mẫu Executive & 5 mẫu cổ điển */
-.a4-editorial-scope,
-.a4-editorial-thankyou {
-  display: none;
-}
-
 /* ==========================================================================
-   BỘ SƯU TẬP 6 MẪU MỞ KHÔNG ĐÓNG KHUNG — CANVA EDITORIAL PRO
-   (Thoát hoàn toàn khỏi lối thiết kế đóng khung hộp & kẻ ô lưới truyền thống)
+   BỘ SƯU TẬP 6 MẪU MỞ KHÔNG ĐÓNG KHUNG — EDITORIAL OPEN LAYOUTS
+   - Font chuẩn Tiếng Việt 100% ('Be Vietnam Pro' & 'Playfair Display'), không lỗi dấu
+   - Thoát hoàn toàn khỏi khung hộp & đường kẻ dọc, bố cục thoáng, cân đối tỷ lệ
    ========================================================================== */
 
+/* Nền tảng chung cho nhóm 6 mẫu Mở Không Khung */
+.a4-paper.theme-canva-mono,
+.a4-paper.theme-canva-blush,
+.a4-paper.theme-canva-ivory,
+.a4-paper.theme-canva-sage,
+.a4-paper.theme-canva-geometric,
+.a4-paper.theme-canva-navy-gold {
+  font-family: 'Be Vietnam Pro', 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;
+}
+.a4-paper.theme-canva-mono .modern-table th,
+.a4-paper.theme-canva-blush .modern-table th,
+.a4-paper.theme-canva-ivory .modern-table th,
+.a4-paper.theme-canva-sage .modern-table th,
+.a4-paper.theme-canva-geometric .modern-table th,
+.a4-paper.theme-canva-navy-gold .modern-table th {
+  word-break: normal !important;
+  overflow-wrap: normal !important;
+}
+.a4-paper.theme-canva-mono .modern-table th:first-child,
+.a4-paper.theme-canva-blush .modern-table th:first-child,
+.a4-paper.theme-canva-ivory .modern-table th:first-child,
+.a4-paper.theme-canva-sage .modern-table th:first-child,
+.a4-paper.theme-canva-geometric .modern-table th:first-child,
+.a4-paper.theme-canva-navy-gold .modern-table th:first-child {
+  white-space: nowrap !important;
+  padding-left: 4px !important;
+  padding-right: 4px !important;
+}
+.a4-paper.theme-canva-mono .modern-table th:nth-child(2),
+.a4-paper.theme-canva-blush .modern-table th:nth-child(2),
+.a4-paper.theme-canva-ivory .modern-table th:nth-child(2),
+.a4-paper.theme-canva-sage .modern-table th:nth-child(2),
+.a4-paper.theme-canva-geometric .modern-table th:nth-child(2),
+.a4-paper.theme-canva-navy-gold .modern-table th:nth-child(2) {
+  text-align: left !important;
+}
+
 /* --------------------------------------------------------------------------
-   Theme 7: Canva Monograph (Mở Đen Trắng — Chuẩn mẫu MANG MARIO CARS / QUOTATION)
-   - Thương hiệu góc trái trên + Tiêu đề QUOTATION thanh mảnh góc phải trên
-   - Dải Mã số / Ngày lập 2 cột thoáng mở + Khách hàng căn trái không khung
-   - Thanh ngang đặc 12px + Khối mô tả 2 cột (Scope | Greeting & Origin)
-   - Bảng hoàn toàn mở: không khung bao, không kẻ dọc, không kẻ ngang giữa các dòng
-   - Khối Total nền đen chữ trắng nổi bật + Chân trang 2 cột (Điều khoản/Cảm ơn | Ký tên)
+   Theme 7: Monograph Minimal (Đen Trắng Mở — Tối giản kiến trúc mực đen #111827)
    -------------------------------------------------------------------------- */
 .a4-paper.theme-canva-mono {
   background-color: #ffffff !important;
-  color: #0f172a;
+  color: #111827;
 }
 .a4-paper.theme-canva-mono .a4-top-accent { display: none; }
 .a4-paper.theme-canva-mono .a4-content-body {
-  padding: 14mm 17mm 13mm 17mm !important;
+  padding: 13mm 16mm 13mm 16mm !important;
   display: flex;
   flex-direction: column;
 }
 .a4-paper.theme-canva-mono .header-top {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: flex-start;
-  border-bottom: none !important;
-  padding: 0 43% 0 0 !important;
-  margin-bottom: 20px !important;
-  min-height: 66px;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 14px;
+  border-bottom: 2.5px solid #111827 !important;
+  padding-bottom: 14px !important;
+  margin-bottom: 18px !important;
 }
 .a4-paper.theme-canva-mono .company-logo {
-  max-height: 54px;
-  margin-bottom: 6px;
+  max-height: 62px;
 }
 .a4-paper.theme-canva-mono .company-info {
   text-align: left !important;
   padding-left: 0 !important;
 }
 .a4-paper.theme-canva-mono .company-name {
-  font-family: Georgia, 'Times New Roman', 'PingFang SC', 'Microsoft YaHei', serif;
-  font-size: 19px !important;
-  line-height: 1.14 !important;
-  font-weight: 700 !important;
-  color: #0f172a !important;
-  letter-spacing: 0.4px;
-  margin-bottom: 2px !important;
-}
-.a4-paper.theme-canva-mono #sysDiaChi,
-.a4-paper.theme-canva-mono #sysLienHeCty,
-.a4-paper.theme-canva-mono .company-desc > br,
-.a4-paper.theme-canva-mono #sysWebsite > br {
-  display: none !important;
-}
-.a4-paper.theme-canva-mono .sys-website-line {
-  display: block;
-  font-size: 9.5px !important;
-  letter-spacing: 1.4px;
-  text-transform: uppercase;
-  color: #475569 !important;
-  font-weight: 600 !important;
-  margin-top: 2px;
-}
-.a4-paper.theme-canva-mono .doc-title {
-  position: absolute;
-  top: 15mm;
-  right: 17mm;
-  max-width: 41%;
-  text-align: right;
-  font-size: 24.5px !important;
-  font-weight: 400 !important;
-  letter-spacing: 1.8px !important;
-  color: #0f172a !important;
-  margin: 0 !important;
-  line-height: 1.22 !important;
-}
-.a4-paper.theme-canva-mono .executive-banner {
-  flex-direction: column !important;
-  gap: 18px !important;
-  margin-bottom: 4px !important;
-  border: none !important;
-  padding: 0 !important;
-}
-.a4-paper.theme-canva-mono .doc-badge-card {
-  order: 1;
-  width: 100% !important;
-  min-width: 0 !important;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
-  text-align: left !important;
-}
-.a4-paper.theme-canva-mono .meta-table,
-.a4-paper.theme-canva-mono .meta-table tbody {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  justify-content: space-between !important;
-  width: 100% !important;
-  row-gap: 4px !important;
-}
-.a4-paper.theme-canva-mono .meta-table tr {
-  display: inline-flex !important;
-  align-items: baseline !important;
-  gap: 6px !important;
-  width: 48% !important;
-}
-.a4-paper.theme-canva-mono .meta-table tr[style*="none"] { display: none !important; }
-.a4-paper.theme-canva-mono .meta-table tr:nth-child(1) { order: 1; justify-content: flex-start; }
-.a4-paper.theme-canva-mono .meta-table tr:nth-child(2) { order: 2; margin-left: auto; justify-content: flex-end; }
-.a4-paper.theme-canva-mono .meta-table tr:nth-child(4) { order: 3; justify-content: flex-start; }
-.a4-paper.theme-canva-mono .meta-table tr:nth-child(3) { order: 4; margin-left: auto; justify-content: flex-end; }
-.a4-paper.theme-canva-mono .meta-label {
-  font-weight: 500 !important;
-  color: #1e293b !important;
-  padding-right: 0 !important;
+  color: #111827 !important;
+  font-size: 15.5px !important;
+  font-weight: 800 !important;
   letter-spacing: 0.3px;
-}
-.a4-paper.theme-canva-mono .meta-value {
-  font-weight: 600 !important;
-  color: #0f172a !important;
-  letter-spacing: 0.3px;
-}
-.a4-paper.theme-canva-mono .client-card {
-  order: 2;
-  width: 100% !important;
-  background: transparent !important;
-  border: none !important;
-  border-radius: 0 !important;
-  padding: 0 !important;
-}
-.a4-paper.theme-canva-mono .client-card .info-label {
-  font-size: 9.5px !important;
-  letter-spacing: 1.2px;
-  color: #64748b !important;
   margin-bottom: 3px !important;
 }
+.a4-paper.theme-canva-mono .company-desc {
+  color: #4b5563 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+.a4-paper.theme-canva-mono .sys-website-line {
+  color: #111827 !important;
+  font-weight: 700 !important;
+}
+.a4-paper.theme-canva-mono .executive-banner {
+  margin-bottom: 20px !important;
+  padding-bottom: 0 !important;
+  border: none !important;
+  align-items: flex-start !important;
+}
+.a4-paper.theme-canva-mono .client-card,
+.a4-paper.theme-canva-mono .doc-badge-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+.a4-paper.theme-canva-mono .client-card .info-label {
+  color: #6b7280 !important;
+  font-size: 10px !important;
+  letter-spacing: 0.8px;
+  margin-bottom: 4px !important;
+}
 .a4-paper.theme-canva-mono .client-card .info-client-name {
-  font-size: 14.5px !important;
+  font-size: 15px !important;
   font-weight: 800 !important;
-  color: #0f172a !important;
-  margin-bottom: 2px !important;
+  color: #111827 !important;
 }
-.a4-paper.theme-canva-mono .client-card .info-client-contact {
-  font-size: 12px !important;
-  font-weight: 400 !important;
-  color: #1e293b !important;
-  line-height: 1.55 !important;
+.a4-paper.theme-canva-mono .doc-title {
+  color: #111827 !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: 1.2px;
+  margin-bottom: 8px !important;
 }
-.a4-paper.theme-canva-mono .client-card #preGreeting { display: none !important; }
-.a4-paper.theme-canva-mono .a4-editorial-scope {
-  display: flex !important;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 24px;
-  border-top: 12px solid var(--doc-primary);
-  padding-top: 13px;
-  margin: 16px 0 24px 0;
+.a4-paper.theme-canva-mono .meta-table {
+  width: auto !important;
+  margin-left: auto !important;
 }
-.a4-paper.theme-canva-mono .editorial-scope-label {
-  flex: 0 0 175px;
-  font-weight: 800;
-  font-size: 12px;
-  color: #0f172a;
-  line-height: 1.45;
+.a4-paper.theme-canva-mono .meta-label {
+  color: #4b5563 !important;
+  font-weight: 600 !important;
+  padding-right: 12px !important;
 }
-.a4-paper.theme-canva-mono .editorial-scope-text {
-  flex: 1;
-  font-size: 11.8px;
-  color: #1e293b;
-  line-height: 1.55;
+.a4-paper.theme-canva-mono .meta-value {
+  color: #111827 !important;
+  font-weight: 700 !important;
 }
 .a4-paper.theme-canva-mono .modern-table {
   border-collapse: separate !important;
@@ -2584,45 +2536,42 @@ input[type="file"]::file-selector-button:hover {
 }
 .a4-paper.theme-canva-mono .modern-table th {
   background: transparent !important;
-  color: #0f172a !important;
-  font-weight: 800 !important;
-  font-size: 11.2px !important;
+  color: #111827 !important;
+  font-weight: 700 !important;
+  font-size: 10.8px !important;
+  letter-spacing: 0.4px;
   border: none !important;
-  border-bottom: 1.4px solid #0f172a !important;
-  padding: 9px 8px 11px 8px !important;
+  border-top: 1.5px solid #111827 !important;
+  border-bottom: 1.5px solid #111827 !important;
+  padding: 10px 7px !important;
 }
-.a4-paper.theme-canva-mono .modern-table th:nth-child(2) { text-align: left !important; }
 .a4-paper.theme-canva-mono .modern-table td {
   background: transparent !important;
   border: none !important;
-  padding: 13px 8px !important;
-  color: #0f172a !important;
+  border-bottom: 1px solid #e5e7eb !important;
+  padding: 12px 7px !important;
+  color: #111827 !important;
 }
-.a4-paper.theme-canva-mono .modern-table tbody tr:nth-child(even) {
-  background: transparent !important;
-}
+.a4-paper.theme-canva-mono .modern-table tbody tr:nth-child(even) { background: transparent !important; }
 .a4-paper.theme-canva-mono .modern-table tbody tr.a4-last-item-row td,
 .a4-paper.theme-canva-mono .modern-table tbody tr.a4-empty-row td {
-  border-bottom: 1.4px solid #0f172a !important;
+  border-bottom: 1.5px solid #111827 !important;
 }
-.a4-paper.theme-canva-mono .modern-table td img.pdf-product-img {
-  border: none !important;
-}
+.a4-paper.theme-canva-mono .modern-table td img.pdf-product-img { border: none !important; }
 .a4-paper.theme-canva-mono .a4-total-row { background: transparent !important; }
 .a4-paper.theme-canva-mono .a4-total-row td.a4-total-lbl {
   background: transparent !important;
   border: none !important;
-  padding: 14px 14px 4px 8px !important;
-  color: #334155 !important;
-  font-size: 12px !important;
+  padding: 13px 14px 4px 8px !important;
+  color: #111827 !important;
 }
 .a4-paper.theme-canva-mono .a4-total-row td.a4-total-val {
   background: transparent !important;
   border: none !important;
-  padding: 10px 0 4px 0 !important;
+  padding: 9px 0 4px 0 !important;
 }
 .a4-paper.theme-canva-mono .a4-total-row td.a4-total-val .a4-cell-val {
-  background: var(--doc-primary) !important;
+  background: #111827 !important;
   color: #ffffff !important;
   padding: 7px 12px !important;
   text-align: center !important;
@@ -2632,28 +2581,23 @@ input[type="file"]::file-selector-button:hover {
   background: transparent !important;
   border: none !important;
   padding: 0 0 8px 0 !important;
-  margin-bottom: 12px !important;
   text-align: right;
-  font-size: 11.5px;
 }
+.a4-paper.theme-canva-mono #lblAmountInWordsPrefix { color: #111827 !important; }
 .a4-paper.theme-canva-mono .a4-footer-zone {
   margin-top: auto;
-  padding-top: 15px;
-  border-top: 2.5px solid var(--doc-primary);
+  padding-top: 14px;
+  border-top: 2px solid #111827;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 26px;
+  gap: 24px;
 }
-.a4-paper.theme-canva-mono .a4-footer-left-col {
-  flex: 1 1 52%;
-  min-width: 260px;
-}
+.a4-paper.theme-canva-mono .a4-footer-left-col { flex: 1 1 54%; min-width: 260px; }
 .a4-paper.theme-canva-mono .terms-section {
   background: transparent !important;
   border: none !important;
-  border-radius: 0 !important;
   padding: 0 !important;
   margin-bottom: 6px !important;
 }
@@ -2661,47 +2605,19 @@ input[type="file"]::file-selector-button:hover {
   border-top: none !important;
   padding-top: 0 !important;
   margin-top: 5px !important;
-  margin-bottom: 5px !important;
 }
-.a4-paper.theme-canva-mono .terms-title {
-  color: #0f172a !important;
-  font-size: 10.5px !important;
-}
-.a4-paper.theme-canva-mono #boxEnNotePre {
-  margin-top: 6px !important;
-  color: #1e293b !important;
-}
-.a4-paper.theme-canva-mono .a4-editorial-thankyou {
-  display: block !important;
-  margin-top: 12px;
-  font-weight: 800;
-  font-size: 12px;
-  color: #0f172a;
-}
-.a4-paper.theme-canva-mono .signatures-xk-container {
-  width: 100%;
-  margin-top: 10px !important;
-}
-.a4-paper.theme-canva-mono .signatures-single-container {
-  flex: 0 0 235px;
-  margin-top: 0 !important;
-  margin-left: auto;
-}
-.a4-paper.theme-canva-mono .sign-title {
-  font-weight: 600 !important;
-  font-size: 11.5px !important;
-  color: #1e293b !important;
-}
+.a4-paper.theme-canva-mono .terms-title { color: #111827 !important; }
+.a4-paper.theme-canva-mono .signatures-xk-container { width: 100%; }
+.a4-paper.theme-canva-mono .signatures-single-container { flex: 0 0 230px; margin-top: 0 !important; margin-left: auto; }
 .a4-paper.theme-canva-mono #signSubText {
-  margin-top: 48px !important;
+  margin-top: 46px !important;
   margin-bottom: 0 !important;
   padding-top: 6px !important;
-  border-top: 1px solid #1e293b !important;
-  color: #1e293b !important;
+  border-top: 1px solid #111827 !important;
 }
 
 /* --------------------------------------------------------------------------
-   Theme 8: Canva Boutique Blush (Kem Hồng Mở — Hoàn toàn không khung hộp & không kẻ dọc)
+   Theme 8: Boutique Blush (Kem Hồng Mở — Thanh lịch, ấm áp, không khung hộp)
    -------------------------------------------------------------------------- */
 .a4-paper.theme-canva-blush {
   background-color: var(--doc-paper-blush) !important;
@@ -2714,44 +2630,38 @@ input[type="file"]::file-selector-button:hover {
   flex-direction: column;
 }
 .a4-paper.theme-canva-blush .header-top {
-  border-bottom: none !important;
-  padding-bottom: 4px !important;
+  border-bottom: 1px solid var(--doc-primary-border) !important;
+  padding-bottom: 13px !important;
   margin-bottom: 18px !important;
 }
 .a4-paper.theme-canva-blush .company-name {
   color: var(--doc-primary) !important;
-  font-size: 17px !important;
-  letter-spacing: 0.4px;
+  font-size: 16px !important;
+  letter-spacing: 0.3px;
 }
 .a4-paper.theme-canva-blush .company-desc { color: #4a3533 !important; }
 .a4-paper.theme-canva-blush .executive-banner {
-  flex-direction: column !important;
-  gap: 14px !important;
   margin-bottom: 18px !important;
   padding: 0 !important;
   border: none !important;
+  align-items: flex-start !important;
 }
+.a4-paper.theme-canva-blush .client-card,
 .a4-paper.theme-canva-blush .doc-badge-card {
-  order: 1;
-  width: 100% !important;
-  min-width: 0 !important;
   background: transparent !important;
   border: none !important;
+  border-radius: 0 !important;
   padding: 0 !important;
-  text-align: left !important;
+  box-shadow: none !important;
 }
 .a4-paper.theme-canva-blush .doc-title {
-  font-size: 21px !important;
-  letter-spacing: 1px;
-  margin-bottom: 8px !important;
+  font-size: 19.5px !important;
+  letter-spacing: 0.6px;
+  margin-bottom: 7px !important;
 }
-.a4-paper.theme-canva-blush .meta-table { width: auto !important; }
-.a4-paper.theme-canva-blush .meta-table td { padding: 2px 10px 2px 0 !important; text-align: left !important; }
-.a4-paper.theme-canva-blush .client-card {
-  order: 2;
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
+.a4-paper.theme-canva-blush .meta-table {
+  width: auto !important;
+  margin-left: auto !important;
 }
 .a4-paper.theme-canva-blush .modern-table {
   border-collapse: separate !important;
@@ -2763,16 +2673,17 @@ input[type="file"]::file-selector-button:hover {
   background: var(--doc-primary) !important;
   color: #ffffff !important;
   border: none !important;
-  padding: 10px 10px !important;
-  letter-spacing: 0.35px;
+  padding: 10px 8px !important;
+  letter-spacing: 0.3px;
 }
-.a4-paper.theme-canva-blush .modern-table th:nth-child(2) { text-align: left !important; }
+.a4-paper.theme-canva-blush .modern-table th:first-child { border-radius: 4px 0 0 4px; }
+.a4-paper.theme-canva-blush .modern-table th:last-child { border-radius: 0 4px 4px 0; }
 .a4-paper.theme-canva-blush .modern-table td {
   background: transparent !important;
   border: none !important;
   border-bottom: 1px solid var(--doc-primary-border) !important;
   color: #2b1d1c !important;
-  padding: 12px 10px !important;
+  padding: 12px 8px !important;
 }
 .a4-paper.theme-canva-blush .modern-table tbody tr:nth-child(even) { background: transparent !important; }
 .a4-paper.theme-canva-blush .modern-table td img.pdf-product-img { border: none !important; }
@@ -2780,18 +2691,19 @@ input[type="file"]::file-selector-button:hover {
 .a4-paper.theme-canva-blush .a4-total-row td.a4-total-lbl {
   background: transparent !important;
   border: none !important;
-  padding: 14px 14px 4px 8px !important;
+  padding: 13px 14px 4px 8px !important;
   color: #241615 !important;
 }
 .a4-paper.theme-canva-blush .a4-total-row td.a4-total-val {
   background: transparent !important;
   border: none !important;
-  padding: 10px 0 4px 0 !important;
+  padding: 9px 0 4px 0 !important;
 }
 .a4-paper.theme-canva-blush .a4-total-row td.a4-total-val .a4-cell-val {
   background: var(--doc-primary) !important;
   color: #ffffff !important;
   padding: 7px 12px !important;
+  border-radius: 4px;
   text-align: center !important;
 }
 .a4-paper.theme-canva-blush .amount-in-words-box {
@@ -2810,7 +2722,7 @@ input[type="file"]::file-selector-button:hover {
   align-items: flex-start;
   gap: 24px;
 }
-.a4-paper.theme-canva-blush .a4-footer-left-col { flex: 1 1 52%; min-width: 260px; }
+.a4-paper.theme-canva-blush .a4-footer-left-col { flex: 1 1 54%; min-width: 260px; }
 .a4-paper.theme-canva-blush .terms-section {
   background: transparent !important;
   border: none !important;
@@ -2823,15 +2735,8 @@ input[type="file"]::file-selector-button:hover {
   margin-top: 5px !important;
 }
 .a4-paper.theme-canva-blush .terms-title { color: var(--doc-primary-dark) !important; }
-.a4-paper.theme-canva-blush .a4-editorial-thankyou {
-  display: block !important;
-  margin-top: 10px;
-  font-weight: 800;
-  font-size: 12px;
-  color: var(--doc-primary-dark);
-}
 .a4-paper.theme-canva-blush .signatures-xk-container { width: 100%; }
-.a4-paper.theme-canva-blush .signatures-single-container { flex: 0 0 235px; margin-top: 0 !important; margin-left: auto; }
+.a4-paper.theme-canva-blush .signatures-single-container { flex: 0 0 230px; margin-top: 0 !important; margin-left: auto; }
 .a4-paper.theme-canva-blush #signSubText {
   margin-top: 46px !important;
   margin-bottom: 0 !important;
@@ -2840,7 +2745,7 @@ input[type="file"]::file-selector-button:hover {
 }
 
 /* --------------------------------------------------------------------------
-   Theme 9: Canva Magazine Serif (Tạp Chí Kem Ngà Mở — Masthead căn giữa, 0% khung hộp)
+   Theme 9: Editorial Ivory (Tạp Chí Mở — Serif Tiếng Việt Playfair Display sang trọng)
    -------------------------------------------------------------------------- */
 .a4-paper.theme-canva-ivory {
   background-color: #faf6ef !important;
@@ -2857,25 +2762,25 @@ input[type="file"]::file-selector-button:hover {
   justify-content: center !important;
   align-items: center !important;
   text-align: center !important;
-  border-bottom: 1px solid var(--doc-primary-border) !important;
+  border-bottom: 3px double var(--doc-primary-border) !important;
   padding-bottom: 14px !important;
   margin-bottom: 18px !important;
   gap: 6px;
 }
+.a4-paper.theme-canva-ivory .company-logo { max-height: 62px; }
 .a4-paper.theme-canva-ivory .company-info {
   text-align: center !important;
   padding-left: 0 !important;
 }
 .a4-paper.theme-canva-ivory .company-name,
 .a4-paper.theme-canva-ivory .doc-title {
-  font-family: Georgia, 'Times New Roman', 'PingFang SC', 'Microsoft YaHei', serif;
-  letter-spacing: 1px;
+  font-family: 'Playfair Display', 'Be Vietnam Pro', 'PingFang SC', 'Microsoft YaHei', serif !important;
+  letter-spacing: 0.6px;
 }
-.a4-paper.theme-canva-ivory .company-name { font-size: 18.5px !important; }
+.a4-paper.theme-canva-ivory .company-name { font-size: 18px !important; }
 .a4-paper.theme-canva-ivory .executive-banner {
-  border-bottom: 1px solid var(--doc-primary-border) !important;
-  padding-bottom: 14px !important;
-  margin-bottom: 20px !important;
+  margin-bottom: 18px !important;
+  align-items: flex-start !important;
 }
 .a4-paper.theme-canva-ivory .client-card,
 .a4-paper.theme-canva-ivory .doc-badge-card {
@@ -2884,7 +2789,11 @@ input[type="file"]::file-selector-button:hover {
   border-radius: 0 !important;
   padding: 0 !important;
 }
-.a4-paper.theme-canva-ivory .doc-title { font-size: 21px !important; font-weight: 700 !important; }
+.a4-paper.theme-canva-ivory .doc-title { font-size: 20.5px !important; font-weight: 700 !important; }
+.a4-paper.theme-canva-ivory .meta-table {
+  width: auto !important;
+  margin-left: auto !important;
+}
 .a4-paper.theme-canva-ivory .modern-table {
   border-collapse: separate !important;
   border-spacing: 0 !important;
@@ -2897,16 +2806,15 @@ input[type="file"]::file-selector-button:hover {
   border: none !important;
   border-top: 1.5px solid var(--doc-primary) !important;
   border-bottom: 1.5px solid var(--doc-primary) !important;
-  padding: 10px 8px !important;
-  letter-spacing: 0.5px;
+  padding: 10px 7px !important;
+  letter-spacing: 0.4px;
 }
-.a4-paper.theme-canva-ivory .modern-table th:nth-child(2) { text-align: left !important; }
 .a4-paper.theme-canva-ivory .modern-table td {
   background: transparent !important;
   border: none !important;
-  border-bottom: 1px dashed #d8ccbc !important;
+  border-bottom: 1px solid #e6ddd0 !important;
   color: #29221c !important;
-  padding: 12px 8px !important;
+  padding: 12px 7px !important;
 }
 .a4-paper.theme-canva-ivory .modern-table tbody tr:nth-child(even) { background: transparent !important; }
 .a4-paper.theme-canva-ivory .modern-table tbody tr.a4-last-item-row td,
@@ -2918,13 +2826,13 @@ input[type="file"]::file-selector-button:hover {
 .a4-paper.theme-canva-ivory .a4-total-row td.a4-total-lbl {
   background: transparent !important;
   border: none !important;
-  padding: 14px 14px 4px 8px !important;
+  padding: 13px 14px 4px 8px !important;
   color: #29221c !important;
 }
 .a4-paper.theme-canva-ivory .a4-total-row td.a4-total-val {
   background: transparent !important;
   border: none !important;
-  padding: 10px 0 4px 0 !important;
+  padding: 9px 0 4px 0 !important;
 }
 .a4-paper.theme-canva-ivory .a4-total-row td.a4-total-val .a4-cell-val {
   background: var(--doc-primary) !important;
@@ -2940,32 +2848,23 @@ input[type="file"]::file-selector-button:hover {
 }
 .a4-paper.theme-canva-ivory .a4-footer-zone {
   margin-top: auto;
-  padding-top: 15px;
-  border-top: 3px double var(--doc-primary);
+  padding-top: 14px;
+  border-top: 3px double var(--doc-primary-border);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
 }
-.a4-paper.theme-canva-ivory .a4-footer-left-col { flex: 1 1 52%; min-width: 260px; }
+.a4-paper.theme-canva-ivory .a4-footer-left-col { flex: 1 1 54%; min-width: 260px; }
 .a4-paper.theme-canva-ivory .terms-section {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;
 }
 .a4-paper.theme-canva-ivory .terms-block { border-top: none !important; padding-top: 0 !important; margin-top: 5px !important; }
-.a4-paper.theme-canva-ivory .a4-editorial-thankyou {
-  display: block !important;
-  margin-top: 10px;
-  font-family: Georgia, 'Times New Roman', serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 12.5px;
-  color: var(--doc-primary);
-}
 .a4-paper.theme-canva-ivory .signatures-xk-container { width: 100%; }
-.a4-paper.theme-canva-ivory .signatures-single-container { flex: 0 0 235px; margin-top: 0 !important; margin-left: auto; }
+.a4-paper.theme-canva-ivory .signatures-single-container { flex: 0 0 230px; margin-top: 0 !important; margin-left: auto; }
 .a4-paper.theme-canva-ivory #signSubText {
   margin-top: 46px !important;
   margin-bottom: 0 !important;
@@ -2974,7 +2873,7 @@ input[type="file"]::file-selector-button:hover {
 }
 
 /* --------------------------------------------------------------------------
-   Theme 10: Canva Nordic Airy (Thảo Mộc Mở — Không đường kẻ bảng, dải băng mềm thoáng đãng)
+   Theme 10: Nordic Botanical (Thảo Mộc Mở — Dải băng mềm Bắc Âu, không đường kẻ dọc)
    -------------------------------------------------------------------------- */
 .a4-paper.theme-canva-sage {
   background-color: #ffffff !important;
@@ -2982,88 +2881,56 @@ input[type="file"]::file-selector-button:hover {
 }
 .a4-paper.theme-canva-sage .a4-top-accent { display: none; }
 .a4-paper.theme-canva-sage .a4-content-body {
-  padding: 14mm 16mm 13mm 16mm !important;
+  padding: 13mm 16mm 13mm 16mm !important;
   display: flex;
   flex-direction: column;
 }
 .a4-paper.theme-canva-sage .header-top {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 14px;
   border-bottom: none !important;
-  padding: 0 43% 0 0 !important;
-  margin-bottom: 18px !important;
-  min-height: 66px;
+  padding-bottom: 14px !important;
+  margin-bottom: 16px !important;
+  background-image: linear-gradient(90deg, var(--doc-primary) 0%, var(--doc-primary) 28%, var(--doc-primary-border) 28%, var(--doc-primary-border) 100%);
+  background-size: 100% 2.5px;
+  background-position: bottom left;
+  background-repeat: no-repeat;
 }
+.a4-paper.theme-canva-sage .company-logo { max-height: 62px; }
 .a4-paper.theme-canva-sage .company-info { text-align: left !important; padding-left: 0 !important; }
-.a4-paper.theme-canva-sage .doc-title {
-  position: absolute;
-  top: 14mm;
-  right: 16mm;
-  max-width: 41%;
-  text-align: right;
-  font-size: 23px !important;
-  font-weight: 800 !important;
-  letter-spacing: 1px;
-  color: var(--doc-primary) !important;
-  margin: 0 !important;
-}
+.a4-paper.theme-canva-sage .company-name { font-size: 15.5px !important; }
 .a4-paper.theme-canva-sage .executive-banner {
-  flex-direction: column !important;
-  gap: 14px !important;
-  margin-bottom: 6px !important;
+  margin-bottom: 18px !important;
+  align-items: flex-start !important;
 }
-.a4-paper.theme-canva-sage .doc-badge-card,
-.a4-paper.theme-canva-sage .client-card {
+.a4-paper.theme-canva-sage .client-card,
+.a4-paper.theme-canva-sage .doc-badge-card {
   background: transparent !important;
   border: none !important;
+  border-radius: 0 !important;
   padding: 0 !important;
-  width: 100% !important;
-  min-width: 0 !important;
-  text-align: left !important;
 }
-.a4-paper.theme-canva-sage .doc-badge-card { order: 1; }
-.a4-paper.theme-canva-sage .client-card { order: 2; }
-.a4-paper.theme-canva-sage .client-card #preGreeting { display: none !important; }
-.a4-paper.theme-canva-sage .meta-table,
-.a4-paper.theme-canva-sage .meta-table tbody {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  justify-content: space-between !important;
-  width: 100% !important;
+.a4-paper.theme-canva-sage .client-card .info-label {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--doc-primary-soft);
+  color: var(--doc-primary) !important;
+  padding: 2px 9px;
+  border-radius: 999px;
+  margin-bottom: 5px;
 }
-.a4-paper.theme-canva-sage .meta-table tr {
-  display: inline-flex !important;
-  gap: 6px !important;
-  width: 48% !important;
+.a4-paper.theme-canva-sage .doc-title {
+  font-size: 20px !important;
+  letter-spacing: 0.6px;
 }
-.a4-paper.theme-canva-sage .meta-table tr[style*="none"] { display: none !important; }
-.a4-paper.theme-canva-sage .meta-table tr:nth-child(1) { order: 1; }
-.a4-paper.theme-canva-sage .meta-table tr:nth-child(2) { order: 2; margin-left: auto; justify-content: flex-end; }
-.a4-paper.theme-canva-sage .meta-table tr:nth-child(4) { order: 3; }
-.a4-paper.theme-canva-sage .meta-table tr:nth-child(3) { order: 4; margin-left: auto; justify-content: flex-end; }
-.a4-paper.theme-canva-sage .a4-editorial-scope {
-  display: flex !important;
-  gap: 22px;
-  padding-top: 14px;
-  margin: 14px 0 22px 0;
-  border-top: 6px solid var(--doc-primary);
-}
-.a4-paper.theme-canva-sage .editorial-scope-label {
-  flex: 0 0 165px;
-  font-weight: 800;
-  font-size: 12px;
-  color: var(--doc-primary);
-}
-.a4-paper.theme-canva-sage .editorial-scope-text {
-  flex: 1;
-  font-size: 11.8px;
-  color: #334155;
-  line-height: 1.55;
+.a4-paper.theme-canva-sage .meta-table {
+  width: auto !important;
+  margin-left: auto !important;
 }
 .a4-paper.theme-canva-sage .modern-table {
   border-collapse: separate !important;
-  border-spacing: 0 4px !important;
+  border-spacing: 0 3px !important;
   border: none !important;
   background: transparent !important;
 }
@@ -3071,20 +2938,26 @@ input[type="file"]::file-selector-button:hover {
   background: transparent !important;
   color: var(--doc-primary) !important;
   border: none !important;
-  border-bottom: 2px solid var(--doc-primary-border) !important;
-  padding: 8px 10px 10px 10px !important;
+  border-bottom: 2px solid var(--doc-primary) !important;
+  padding: 9px 7px 10px 7px !important;
 }
-.a4-paper.theme-canva-sage .modern-table th:nth-child(2) { text-align: left !important; }
 .a4-paper.theme-canva-sage .modern-table td {
-  background: var(--doc-primary-soft) !important;
+  background: transparent !important;
   border: none !important;
-  padding: 12px 10px !important;
+  padding: 11px 7px !important;
+}
+.a4-paper.theme-canva-sage .modern-table tbody tr.a4-item-row:nth-child(odd) td {
+  background: var(--doc-primary-soft) !important;
 }
 .a4-paper.theme-canva-sage .modern-table tbody tr.a4-item-row:nth-child(even) td {
   background: #ffffff !important;
 }
-.a4-paper.theme-canva-sage .modern-table tbody tr.a4-item-row td:first-child { border-radius: 8px 0 0 8px; }
-.a4-paper.theme-canva-sage .modern-table tbody tr.a4-item-row td:last-child { border-radius: 0 8px 8px 0; }
+.a4-paper.theme-canva-sage .modern-table tbody tr.a4-item-row td:first-child { border-radius: 6px 0 0 6px; }
+.a4-paper.theme-canva-sage .modern-table tbody tr.a4-item-row td:last-child { border-radius: 0 6px 6px 0; }
+.a4-paper.theme-canva-sage .modern-table tbody tr.a4-empty-row td {
+  background: transparent !important;
+  border-bottom: 1.5px solid var(--doc-primary-border) !important;
+}
 .a4-paper.theme-canva-sage .modern-table td img.pdf-product-img { border: none !important; }
 .a4-paper.theme-canva-sage .a4-total-row { background: transparent !important; }
 .a4-paper.theme-canva-sage .a4-total-row td.a4-total-lbl {
@@ -3113,25 +2986,18 @@ input[type="file"]::file-selector-button:hover {
 .a4-paper.theme-canva-sage .a4-footer-zone {
   margin-top: auto;
   padding-top: 14px;
-  border-top: 2px solid var(--doc-primary-border);
+  border-top: 1.5px solid var(--doc-primary-border);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-start;
   gap: 24px;
 }
-.a4-paper.theme-canva-sage .a4-footer-left-col { flex: 1 1 52%; min-width: 260px; }
+.a4-paper.theme-canva-sage .a4-footer-left-col { flex: 1 1 54%; min-width: 260px; }
 .a4-paper.theme-canva-sage .terms-section { background: transparent !important; border: none !important; padding: 0 !important; }
 .a4-paper.theme-canva-sage .terms-block { border-top: none !important; padding-top: 0 !important; margin-top: 5px !important; }
-.a4-paper.theme-canva-sage .a4-editorial-thankyou {
-  display: block !important;
-  margin-top: 10px;
-  font-weight: 800;
-  font-size: 12px;
-  color: var(--doc-primary);
-}
 .a4-paper.theme-canva-sage .signatures-xk-container { width: 100%; }
-.a4-paper.theme-canva-sage .signatures-single-container { flex: 0 0 235px; margin-top: 0 !important; margin-left: auto; }
+.a4-paper.theme-canva-sage .signatures-single-container { flex: 0 0 230px; margin-top: 0 !important; margin-left: auto; }
 .a4-paper.theme-canva-sage #signSubText {
   margin-top: 46px !important;
   margin-bottom: 0 !important;
@@ -3140,11 +3006,11 @@ input[type="file"]::file-selector-button:hover {
 }
 
 /* --------------------------------------------------------------------------
-   Theme 11: Canva Asymmetric Rail (Lề Dọc Hiện Đại Mở — Thanh màu chạy dọc mép trái trang A4)
+   Theme 11: Modern Left-Rail (Lề Dọc Mở — Dải màu chạy dọc mép trái hiện đại)
    -------------------------------------------------------------------------- */
 .a4-paper.theme-canva-geometric {
   background-color: #ffffff !important;
-  border-left: 11px solid var(--doc-primary) !important;
+  border-left: 10px solid var(--doc-primary) !important;
 }
 .a4-paper.theme-canva-geometric .a4-top-accent { display: none; }
 .a4-paper.theme-canva-geometric .a4-content-body {
@@ -3153,15 +3019,19 @@ input[type="file"]::file-selector-button:hover {
   flex-direction: column;
 }
 .a4-paper.theme-canva-geometric .header-top {
-  border-bottom: none !important;
-  padding-bottom: 10px !important;
-  margin-bottom: 14px !important;
-}
-.a4-paper.theme-canva-geometric .executive-banner {
-  border-top: 1px solid #e2e8f0 !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 14px;
   border-bottom: 1px solid #e2e8f0 !important;
-  padding: 14px 0 !important;
-  margin-bottom: 20px !important;
+  padding-bottom: 13px !important;
+  margin-bottom: 16px !important;
+}
+.a4-paper.theme-canva-geometric .company-logo { max-height: 62px; }
+.a4-paper.theme-canva-geometric .company-info { text-align: left !important; padding-left: 0 !important; }
+.a4-paper.theme-canva-geometric .company-name { font-size: 15.5px !important; }
+.a4-paper.theme-canva-geometric .executive-banner {
+  margin-bottom: 18px !important;
+  align-items: flex-start !important;
 }
 .a4-paper.theme-canva-geometric .client-card,
 .a4-paper.theme-canva-geometric .doc-badge-card {
@@ -3171,9 +3041,13 @@ input[type="file"]::file-selector-button:hover {
   padding: 0 !important;
 }
 .a4-paper.theme-canva-geometric .doc-title {
-  font-size: 22px !important;
-  letter-spacing: 0.8px;
-  color: #0f172a !important;
+  font-size: 20.5px !important;
+  letter-spacing: 0.6px;
+  color: var(--doc-primary) !important;
+}
+.a4-paper.theme-canva-geometric .meta-table {
+  width: auto !important;
+  margin-left: auto !important;
 }
 .a4-paper.theme-canva-geometric .modern-table {
   border-collapse: separate !important;
@@ -3186,14 +3060,13 @@ input[type="file"]::file-selector-button:hover {
   color: var(--doc-primary) !important;
   border: none !important;
   border-bottom: 2.5px solid var(--doc-primary) !important;
-  padding: 9px 8px 11px 8px !important;
+  padding: 9px 7px 11px 7px !important;
 }
-.a4-paper.theme-canva-geometric .modern-table th:nth-child(2) { text-align: left !important; }
 .a4-paper.theme-canva-geometric .modern-table td {
   background: transparent !important;
   border: none !important;
   border-bottom: 1px solid #e8eef5 !important;
-  padding: 12px 8px !important;
+  padding: 12px 7px !important;
 }
 .a4-paper.theme-canva-geometric .modern-table tbody tr:nth-child(even) { background: transparent !important; }
 .a4-paper.theme-canva-geometric .modern-table tbody tr.a4-last-item-row td,
@@ -3205,12 +3078,12 @@ input[type="file"]::file-selector-button:hover {
 .a4-paper.theme-canva-geometric .a4-total-row td.a4-total-lbl {
   background: transparent !important;
   border: none !important;
-  padding: 14px 14px 4px 8px !important;
+  padding: 13px 14px 4px 8px !important;
 }
 .a4-paper.theme-canva-geometric .a4-total-row td.a4-total-val {
   background: transparent !important;
   border: none !important;
-  padding: 10px 0 4px 0 !important;
+  padding: 9px 0 4px 0 !important;
 }
 .a4-paper.theme-canva-geometric .a4-total-row td.a4-total-val .a4-cell-val {
   background: var(--doc-primary) !important;
@@ -3235,18 +3108,11 @@ input[type="file"]::file-selector-button:hover {
   align-items: flex-start;
   gap: 24px;
 }
-.a4-paper.theme-canva-geometric .a4-footer-left-col { flex: 1 1 52%; min-width: 260px; }
+.a4-paper.theme-canva-geometric .a4-footer-left-col { flex: 1 1 54%; min-width: 260px; }
 .a4-paper.theme-canva-geometric .terms-section { background: transparent !important; border: none !important; padding: 0 !important; }
 .a4-paper.theme-canva-geometric .terms-block { border-top: none !important; padding-top: 0 !important; margin-top: 5px !important; }
-.a4-paper.theme-canva-geometric .a4-editorial-thankyou {
-  display: block !important;
-  margin-top: 10px;
-  font-weight: 800;
-  font-size: 12px;
-  color: var(--doc-primary);
-}
 .a4-paper.theme-canva-geometric .signatures-xk-container { width: 100%; }
-.a4-paper.theme-canva-geometric .signatures-single-container { flex: 0 0 235px; margin-top: 0 !important; margin-left: auto; }
+.a4-paper.theme-canva-geometric .signatures-single-container { flex: 0 0 230px; margin-top: 0 !important; margin-left: auto; }
 .a4-paper.theme-canva-geometric #signSubText {
   margin-top: 46px !important;
   margin-bottom: 0 !important;
@@ -3255,7 +3121,7 @@ input[type="file"]::file-selector-button:hover {
 }
 
 /* --------------------------------------------------------------------------
-   Theme 12: Canva Royal Open (Hải Quân & Vàng Mở — Banner sang trọng nhưng thân dưới mở 100%)
+   Theme 12: Royal Navy Open (Hải Quân Mở — Banner Navy & Vàng, thân dưới mở 100%)
    -------------------------------------------------------------------------- */
 .a4-paper.theme-canva-navy-gold .a4-top-accent { display: none; }
 .a4-paper.theme-canva-navy-gold .a4-content-body {
@@ -3276,8 +3142,8 @@ input[type="file"]::file-selector-button:hover {
 }
 .a4-paper.theme-canva-navy-gold .company-name {
   color: #ffffff !important;
-  font-size: 17.5px !important;
-  letter-spacing: 0.6px;
+  font-size: 16.5px !important;
+  letter-spacing: 0.4px;
 }
 .a4-paper.theme-canva-navy-gold .company-desc { color: #dce6f5 !important; }
 .a4-paper.theme-canva-navy-gold .header-top .sys-website-line { color: #f4cf7b !important; }
@@ -3285,6 +3151,7 @@ input[type="file"]::file-selector-button:hover {
   border-bottom: 1px solid #e2e8f0 !important;
   padding-bottom: 14px !important;
   margin-bottom: 18px !important;
+  align-items: flex-start !important;
 }
 .a4-paper.theme-canva-navy-gold .client-card,
 .a4-paper.theme-canva-navy-gold .doc-badge-card {
@@ -3292,6 +3159,10 @@ input[type="file"]::file-selector-button:hover {
   border: none !important;
   border-radius: 0 !important;
   padding: 0 !important;
+}
+.a4-paper.theme-canva-navy-gold .meta-table {
+  width: auto !important;
+  margin-left: auto !important;
 }
 .a4-paper.theme-canva-navy-gold .modern-table {
   border-collapse: separate !important;
@@ -3304,14 +3175,13 @@ input[type="file"]::file-selector-button:hover {
   color: var(--doc-primary) !important;
   border: none !important;
   border-bottom: 2.5px solid #c99a3b !important;
-  padding: 9px 8px 11px 8px !important;
+  padding: 9px 7px 11px 7px !important;
 }
-.a4-paper.theme-canva-navy-gold .modern-table th:nth-child(2) { text-align: left !important; }
 .a4-paper.theme-canva-navy-gold .modern-table td {
   background: transparent !important;
   border: none !important;
   border-bottom: 1px solid #e8edf4 !important;
-  padding: 12px 8px !important;
+  padding: 12px 7px !important;
 }
 .a4-paper.theme-canva-navy-gold .modern-table tbody tr:nth-child(even) { background: transparent !important; }
 .a4-paper.theme-canva-navy-gold .modern-table tbody tr.a4-last-item-row td,
@@ -3323,12 +3193,12 @@ input[type="file"]::file-selector-button:hover {
 .a4-paper.theme-canva-navy-gold .a4-total-row td.a4-total-lbl {
   background: transparent !important;
   border: none !important;
-  padding: 14px 14px 4px 8px !important;
+  padding: 13px 14px 4px 8px !important;
 }
 .a4-paper.theme-canva-navy-gold .a4-total-row td.a4-total-val {
   background: transparent !important;
   border: none !important;
-  padding: 10px 0 4px 0 !important;
+  padding: 9px 0 4px 0 !important;
 }
 .a4-paper.theme-canva-navy-gold .a4-total-row td.a4-total-val .a4-cell-val {
   background: var(--doc-primary) !important;
@@ -3353,18 +3223,11 @@ input[type="file"]::file-selector-button:hover {
   align-items: flex-start;
   gap: 24px;
 }
-.a4-paper.theme-canva-navy-gold .a4-footer-left-col { flex: 1 1 52%; min-width: 260px; }
+.a4-paper.theme-canva-navy-gold .a4-footer-left-col { flex: 1 1 54%; min-width: 260px; }
 .a4-paper.theme-canva-navy-gold .terms-section { background: transparent !important; border: none !important; padding: 0 !important; }
 .a4-paper.theme-canva-navy-gold .terms-block { border-top: none !important; padding-top: 0 !important; margin-top: 5px !important; }
-.a4-paper.theme-canva-navy-gold .a4-editorial-thankyou {
-  display: block !important;
-  margin-top: 10px;
-  font-weight: 800;
-  font-size: 12px;
-  color: var(--doc-primary);
-}
 .a4-paper.theme-canva-navy-gold .signatures-xk-container { width: 100%; }
-.a4-paper.theme-canva-navy-gold .signatures-single-container { flex: 0 0 235px; margin-top: 0 !important; margin-left: auto; }
+.a4-paper.theme-canva-navy-gold .signatures-single-container { flex: 0 0 230px; margin-top: 0 !important; margin-left: auto; }
 .a4-paper.theme-canva-navy-gold #signSubText {
   margin-top: 46px !important;
   margin-bottom: 0 !important;
@@ -3373,6 +3236,9 @@ input[type="file"]::file-selector-button:hover {
 }
 
 /* Tương thích ngược nếu đơn cũ lưu theme-canva-bento -> Hiển thị dạng Swiss Open Hairline thoáng mở */
+.a4-paper.theme-canva-bento {
+  font-family: 'Be Vietnam Pro', 'Inter', 'PingFang SC', 'Microsoft YaHei', sans-serif !important;
+}
 .a4-paper.theme-canva-bento .a4-content-body { display: flex; flex-direction: column; }
 .a4-paper.theme-canva-bento .client-card,
 .a4-paper.theme-canva-bento .doc-badge-card,
