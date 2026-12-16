@@ -3144,6 +3144,9 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
     flex-direction: column;
     gap: 8px;
   }
+  .master-nl-form-row .form-group {
+    max-width: 100% !important;
+  }
   #searchMasterNL {
     width: 100%;
   }
@@ -3208,5 +3211,206 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
 @media screen and (max-width: 375px) {
   .bom-summary-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   18. BẢNG TÍNH CHI PHÍ CHUNG CẢ ĐƠN / CONTAINER (CƯỚC BIỂN, KÉO CONT, HẢI QUAN)
+   ========================================================================== */
+.sap-ordcost-wrap {
+  margin-top: 12px;
+  margin-bottom: 0;
+  border-color: #bae6fd;
+  background: #f8fbff;
+}
+.sap-ordcost-wrap.open {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);
+  box-shadow: 0 3px 12px rgba(2, 132, 199, 0.08);
+}
+.sap-ordcost-header {
+  background: linear-gradient(90deg, #e0f2fe 0%, #f8fafc 100%);
+}
+.sap-ordcost-header:hover {
+  background: #d2edfd;
+}
+.ordcost-jump-chip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px dashed #7dd3fc;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  text-align: left;
+}
+.ordcost-jump-chip:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+.ordcost-volume-pill {
+  margin-top: 7px;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  color: #0c4a6e;
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.ordcost-quick-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid #bae6fd;
+  background: #f0f9ff;
+  color: #0369a1;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
+  white-space: nowrap;
+}
+.ordcost-quick-tag:hover {
+  background: #0284c7;
+  border-color: #0284c7;
+  color: #ffffff;
+}
+.ordcost-price-cur-grid {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.ordcost-cur-select {
+  width: 82px !important;
+  flex-shrink: 0;
+  padding: 6px 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0369a1;
+}
+.ordcost-item-controls {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 0.72fr;
+  gap: 5px;
+  align-items: center;
+}
+.ordcost-item-controls input,
+.ordcost-item-controls select {
+  padding: 4px 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border-radius: 6px;
+  height: 29px;
+  min-width: 0;
+}
+.ordcost-markup-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  background: #ffffff;
+  border: 1px solid #d8e2ee;
+  border-radius: 8px;
+  padding: 7px 10px;
+  cursor: pointer;
+  font-size: 11.5px;
+  color: #1e293b;
+  line-height: 1.35;
+}
+.ordcost-markup-toggle input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: #0284c7;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.ordcost-markup-toggle small {
+  display: block;
+  font-size: 10.5px;
+  color: #64748b;
+  font-weight: 500;
+  margin-top: 2px;
+}
+.ordcost-grand-summary {
+  background: linear-gradient(135deg, #f0f9ff 0%, #ecfdf5 100%);
+  border: 1px solid #7dd3fc;
+  border-radius: 9px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: #1e293b;
+}
+.ordcost-grand-title {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: #0369a1;
+  margin-bottom: 2px;
+}
+.ordcost-grand-divider {
+  border-top: 1px dashed #93c5fd;
+  padding-top: 4px;
+  margin-top: 2px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+@media screen and (max-width: 768px) {
+  .ordcost-jump-chip {
+    padding: 9px 11px;
+    font-size: 12px;
+    min-height: 38px;
+  }
+  .ordcost-quick-tag {
+    min-height: 31px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+  .ordcost-price-cur-grid {
+    display: grid;
+    grid-template-columns: 1fr 96px;
+    gap: 7px;
+  }
+  .ordcost-cur-select {
+    width: 100% !important;
+  }
+  .ordcost-item-controls {
+    grid-template-columns: 1fr 94px;
+    gap: 6px;
+  }
+  .ordcost-item-controls select.ordcost-scope-sel {
+    grid-column: 1 / -1;
+  }
+  .ordcost-item-controls input,
+  .ordcost-item-controls select {
+    font-size: 16px !important;
+    height: 38px !important;
+    padding: 6px 9px !important;
+  }
+  .ordcost-markup-toggle {
+    padding: 9px 11px;
+    font-size: 12.5px;
+  }
+  .ordcost-markup-toggle input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+  }
+  .ordcost-grand-summary {
+    padding: 10px 12px;
+    font-size: 12px;
+    gap: 5px;
   }
 }
