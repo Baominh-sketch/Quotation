@@ -134,8 +134,14 @@
   --sap-shadow-float: 0 8px 28px rgba(29, 45, 62, 0.14), 0 0 1px rgba(29, 45, 62, 0.16);
   --sap-shadow-modal: 0 20px 44px rgba(15, 23, 42, 0.24), 0 0 1px rgba(15, 23, 42, 0.2);
 
-  /* Tương thích biến cũ và biến màu chủ đạo chứng từ A4 */
+  /* Tương thích biến cũ và biến màu chủ đạo chứng từ A4 (tất cả ở dạng #RRGGBB tương thích 100% html2canvas) */
   --doc-primary: #007a3d;
+  --doc-primary-soft: #edf6f1;
+  --doc-primary-12: #deefe6;
+  --doc-primary-border: #b8dac9;
+  --doc-primary-dark: #046237;
+  --doc-paper-tint: #ecf4ef;
+  --doc-paper-blush: #f1e5e2;
   --argon-primary: #0070f2;
   --argon-success: #256f3a;
   --argon-danger: #aa0808;
@@ -2066,159 +2072,828 @@ input[type="file"]::file-selector-button:hover {
 }
 .sign-title { font-weight: 800; color: #000000; text-transform: uppercase; margin-bottom: 4px; }
 
-/* 6 BIẾN THỂ CHỦ ĐỀ PDF A4 */
-/* Theme 2: Modern Dark Banner */
-.a4-paper.theme-dark-banner {
-  position: relative;
-  padding-bottom: 50px !important;
-}
+/* ==========================================================================
+   12 CHỦ ĐỀ A4 (GIỮ NGUYÊN 100% CẤU TRÚC EXECUTIVE + TỐI ƯU 5 MẪU CŨ + 6 MẪU CANVA PRO)
+   Lưu ý: Chỉ dùng mã HEX / RGB / RGBA chuẩn để html2canvas xuất PDF sắc nét 100%
+   ========================================================================== */
+
+/* Theme 2: Modern Dark (Tối ưu khít viền A4, không vỡ tiêu đề song ngữ, chân trang không đè chữ ký) */
 .a4-paper.theme-dark-banner .a4-top-accent { display: none; }
 .a4-paper.theme-dark-banner .header-top {
   background: #0f172a !important;
   color: #ffffff !important;
-  margin: -15mm -15mm 20px -15mm !important;
-  padding: 24px 15mm !important;
+  margin: -11mm -14mm 16px -14mm !important;
+  padding: 18px 14mm !important;
   border-bottom: 4px solid var(--doc-primary) !important;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+}
+.a4-paper.theme-dark-banner .company-logo {
+  background: #ffffff;
+  padding: 6px 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
 }
 .a4-paper.theme-dark-banner .company-name {
-  color: var(--doc-primary) !important;
-  font-size: 20px !important;
-  letter-spacing: 3px !important;
-  text-transform: uppercase;
+  color: #ffffff !important;
+  font-size: 17.5px !important;
+  letter-spacing: 0.8px !important;
   font-weight: 800 !important;
 }
 .a4-paper.theme-dark-banner .company-desc {
   color: #cbd5e1 !important;
-  font-size: 11px !important;
+  font-size: 11.5px !important;
+}
+.a4-paper.theme-dark-banner .header-top .sys-website-line {
+  color: #86efac !important;
 }
 .a4-paper.theme-dark-banner .executive-banner {
-  background: transparent !important;
-  border: none !important;
-  padding: 0 0 15px 0 !important;
-  margin-bottom: 18px !important;
+  padding-bottom: 14px !important;
+  margin-bottom: 15px !important;
   border-bottom: 1.5px solid #e2e8f0 !important;
 }
-.a4-paper.theme-dark-banner .client-card,
+.a4-paper.theme-dark-banner .client-card {
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
+  border-left: 4px solid var(--doc-primary) !important;
+  border-radius: 6px !important;
+  padding: 10px 14px !important;
+}
 .a4-paper.theme-dark-banner .doc-badge-card {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
-  padding: 0 !important;
+  padding: 2px 0 !important;
 }
 .a4-paper.theme-dark-banner .doc-title {
-  color: var(--doc-primary) !important;
-  font-size: 26px !important;
-  letter-spacing: 5px !important;
+  color: #0f172a !important;
+  font-size: 19.5px !important;
+  letter-spacing: 0.6px !important;
   font-weight: 800 !important;
-  text-transform: uppercase;
-  margin-bottom: 8px !important;
+  margin-bottom: 7px !important;
 }
 .a4-paper.theme-dark-banner .modern-table {
-  border: 1px solid #334155 !important;
-  border-collapse: collapse !important;
+  border: 1.5px solid #0f172a !important;
 }
 .a4-paper.theme-dark-banner .modern-table th {
-  background: #e2e8f0 !important;
-  color: #0f172a !important;
-  border: 1px solid #475569 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
+  background: #0f172a !important;
+  color: #ffffff !important;
+  border: 1px solid #334155 !important;
+  border-bottom: 3px solid var(--doc-primary) !important;
+  letter-spacing: 0.4px;
   font-weight: 800 !important;
-  padding: 10px 8px !important;
+  padding: 9.5px 7px !important;
 }
 .a4-paper.theme-dark-banner .modern-table td {
-  border: 1px solid #94a3b8 !important;
-  padding: 9px 8px !important;
+  border: 1px solid #cbd5e1 !important;
 }
-.a4-paper.theme-dark-banner .summary-row td {
+.a4-paper.theme-dark-banner .a4-total-row td.a4-total-lbl {
   background: #f1f5f9 !important;
   border-top: 2px solid #0f172a !important;
-  font-weight: 800 !important;
+  color: #0f172a !important;
+}
+.a4-paper.theme-dark-banner .a4-total-row td.a4-total-val {
+  background: #0f172a !important;
+  border-top: 2px solid #0f172a !important;
+  color: #ffffff !important;
 }
 .a4-paper.theme-dark-banner .terms-section {
-  background: #f1f5f9 !important;
-  border: none !important;
+  background: #f8fafc !important;
+  border: 1px solid #e2e8f0 !important;
   border-left: 4px solid #0f172a !important;
-  border-radius: 0 !important;
-  padding: 12px 16px !important;
+  border-radius: 4px !important;
+  padding: 11px 15px !important;
 }
 .a4-paper.theme-dark-banner::after {
-  content: "THANK YOU FOR YOUR BUSINESS!   •   GOODS LINK JOINT STOCK COMPANY   •   www.golifresh.com";
-  position: absolute;
-  bottom: 0; left: 0; right: 0;
-  height: 34px;
+  content: "THANK YOU FOR YOUR BUSINESS   •   www.golifresh.com";
+  margin-top: auto;
+  flex-shrink: 0;
+  height: 28px;
   background: #0f172a;
-  border-top: 4px solid var(--doc-primary);
-  color: #ffffff;
+  border-top: 3px solid var(--doc-primary);
+  color: #f8fafc;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 1.5px;
+  letter-spacing: 1.4px;
 }
 
-/* Theme 3: Split Bold */
+/* Theme 3: Split Bold (Tối ưu đồng bộ khối Khách hàng - Khối Chứng từ - Tổng tiền) */
 .a4-paper.theme-split-pro .a4-top-accent {
-  height: 12px !important;
-  background: linear-gradient(90deg, var(--doc-primary) 65%, #0f172a 35%) !important;
+  height: 10px !important;
+  background: linear-gradient(90deg, var(--doc-primary) 0%, var(--doc-primary) 62%, #0f172a 62%, #0f172a 100%) !important;
+}
+.a4-paper.theme-split-pro .header-top {
+  border-bottom: 2px solid #e2e8f0 !important;
+}
+.a4-paper.theme-split-pro .client-card {
+  background: var(--doc-primary-soft) !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-left: 5px solid var(--doc-primary) !important;
+  border-radius: 10px !important;
 }
 .a4-paper.theme-split-pro .doc-badge-card {
   background: var(--doc-primary) !important;
   color: #ffffff !important;
-  border-radius: 8px !important;
-  padding: 14px 18px !important;
+  border: 1px solid var(--doc-primary-dark) !important;
+  border-radius: 10px !important;
+  padding: 12px 16px !important;
 }
-.a4-paper.theme-split-pro .doc-badge-card .doc-title,
-.a4-paper.theme-split-pro .doc-badge-card .meta-label,
+.a4-paper.theme-split-pro .doc-badge-card .doc-title {
+  color: #ffffff !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.26);
+  padding-bottom: 6px;
+  margin-bottom: 7px;
+}
+.a4-paper.theme-split-pro .doc-badge-card .meta-label {
+  color: rgba(255, 255, 255, 0.88) !important;
+}
 .a4-paper.theme-split-pro .doc-badge-card .meta-value {
   color: #ffffff !important;
+}
+.a4-paper.theme-split-pro .modern-table {
+  border: 1.5px solid #0f172a !important;
 }
 .a4-paper.theme-split-pro .modern-table th {
   background: #0f172a !important;
   color: #ffffff !important;
+  border: 1px solid #1e293b !important;
   border-bottom: 3px solid var(--doc-primary) !important;
 }
-.a4-paper.theme-split-pro .modern-table tbody tr:nth-child(even) {
-  background-color: #f8fafc !important;
+.a4-paper.theme-split-pro .a4-total-row td.a4-total-lbl {
+  background: var(--doc-primary-soft) !important;
+  border-top: 2px solid var(--doc-primary) !important;
+  color: #0f172a !important;
+}
+.a4-paper.theme-split-pro .a4-total-row td.a4-total-val {
+  background: var(--doc-primary) !important;
+  border-top: 2px solid var(--doc-primary) !important;
+  color: #ffffff !important;
+}
+.a4-paper.theme-split-pro .terms-section {
+  background: #f8fafc !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-left: 4px solid #0f172a !important;
 }
 
-/* Theme 4: Luxury Grid */
+/* Theme 4: Luxury Grid (Khung viền kép sang trọng có lề chuẩn in ấn, chữ Serif tinh tế) */
+.a4-paper.theme-luxury-grid .a4-top-accent { display: none; }
 .a4-paper.theme-luxury-grid .a4-content-body {
-  border: 2px solid #0f172a;
-  padding: 16px;
-  border-radius: 4px;
+  margin: 7mm 8mm !important;
+  padding: 7mm 9mm !important;
+  border: 1.5px solid #1e293b;
+  box-shadow: inset 0 0 0 3px #ffffff, inset 0 0 0 4px var(--doc-primary-border);
+  border-radius: 2px;
 }
 .a4-paper.theme-luxury-grid .header-top {
   border-bottom: 3px double var(--doc-primary) !important;
   padding-bottom: 12px !important;
 }
-.a4-paper.theme-luxury-grid .modern-table th {
-  background: transparent !important;
-  color: var(--doc-primary) !important;
+.a4-paper.theme-luxury-grid .company-name,
+.a4-paper.theme-luxury-grid .doc-title {
+  font-family: Georgia, 'Times New Roman', 'PingFang SC', 'Microsoft YaHei', serif;
+  letter-spacing: 0.4px;
+}
+.a4-paper.theme-luxury-grid .client-card,
+.a4-paper.theme-luxury-grid .doc-badge-card {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  border-top: 2.5px solid var(--doc-primary) !important;
+  border-radius: 2px !important;
+}
+.a4-paper.theme-luxury-grid .modern-table {
+  border: none !important;
   border-top: 2px solid #0f172a !important;
   border-bottom: 2px solid #0f172a !important;
+}
+.a4-paper.theme-luxury-grid .modern-table th {
+  background: var(--doc-primary-soft) !important;
+  color: #0f172a !important;
+  border: none !important;
+  border-bottom: 1.5px solid var(--doc-primary) !important;
   font-weight: 800 !important;
 }
+.a4-paper.theme-luxury-grid .modern-table td {
+  border: none !important;
+  border-bottom: 1px solid #dbe2ea !important;
+}
+.a4-paper.theme-luxury-grid .modern-table tbody tr:nth-child(even) {
+  background: #fcfdfd !important;
+}
+.a4-paper.theme-luxury-grid .a4-total-row td {
+  background: var(--doc-primary-soft) !important;
+  border-top: 1.5px solid #0f172a !important;
+  border-bottom: none !important;
+}
+.a4-paper.theme-luxury-grid .terms-section {
+  background: #fcfdfd !important;
+  border: 1px solid #cbd5e1 !important;
+  border-radius: 2px !important;
+}
 
-/* Theme 5: Minimalist */
+/* Theme 5: Minimalist (Phong cách Bắc Âu tối giản, kẻ ngang thanh thoát, không lệch bảng mã số) */
 .a4-paper.theme-minimal .a4-top-accent { display: none; }
-.a4-paper.theme-minimal .executive-banner { flex-direction: row-reverse; border-bottom: 2px solid var(--doc-primary); padding-bottom: 16px; }
+.a4-paper.theme-minimal .header-top {
+  border-bottom: 1px solid #e2e8f0 !important;
+  padding-bottom: 14px !important;
+  margin-bottom: 16px !important;
+}
+.a4-paper.theme-minimal .company-name {
+  color: #0f172a !important;
+}
+.a4-paper.theme-minimal .executive-banner {
+  border-bottom: 1.5px solid #0f172a !important;
+  padding-bottom: 14px !important;
+  margin-bottom: 16px !important;
+}
 .a4-paper.theme-minimal .client-card,
-.a4-paper.theme-minimal .doc-badge-card { background: transparent; border: none; padding: 0; text-align: left; }
-.a4-paper.theme-minimal .modern-table { border: none; border-bottom: 2px solid var(--doc-primary); }
-.a4-paper.theme-minimal .modern-table th { background: transparent; color: var(--doc-primary); border: none; border-bottom: 2px solid var(--doc-primary); }
-.a4-paper.theme-minimal .modern-table td { border: none; border-bottom: 1px solid #cbd5e1; }
+.a4-paper.theme-minimal .doc-badge-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+}
+.a4-paper.theme-minimal .modern-table {
+  border: none !important;
+}
+.a4-paper.theme-minimal .modern-table th {
+  background: transparent !important;
+  color: var(--doc-primary) !important;
+  border: none !important;
+  border-bottom: 2px solid var(--doc-primary) !important;
+  padding: 9px 6px !important;
+}
+.a4-paper.theme-minimal .modern-table td {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+.a4-paper.theme-minimal .modern-table tbody tr:nth-child(even) {
+  background: transparent !important;
+}
+.a4-paper.theme-minimal .a4-total-row td {
+  background: transparent !important;
+  border-top: 1.5px solid #0f172a !important;
+  border-bottom: 3px double #0f172a !important;
+}
+.a4-paper.theme-minimal .amount-in-words-box {
+  background: transparent !important;
+  border-left: 2.5px solid var(--doc-primary) !important;
+  padding: 4px 0 4px 10px !important;
+}
+.a4-paper.theme-minimal .terms-section {
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid #e2e8f0 !important;
+  border-radius: 0 !important;
+  padding: 12px 0 0 0 !important;
+}
 
-/* Theme 6: Classic Box */
-.a4-paper.theme-classic .modern-table,
-.a4-paper.theme-classic .modern-table th,
-.a4-paper.theme-classic .modern-table td { border: 1px solid #000000; }
+/* Theme 6: Classic Box (Chuẩn Thương Mại Quốc Tế / Hải Quan sắc nét khi in đen trắng lẫn in màu) */
+.a4-paper.theme-classic .a4-top-accent {
+  height: 5px !important;
+  background: #0f172a !important;
+}
+.a4-paper.theme-classic .header-top {
+  border-bottom: 2px solid #0f172a !important;
+}
 .a4-paper.theme-classic .client-card,
-.a4-paper.theme-classic .doc-badge-card { border-radius: 0; border: 1px solid #000000; }
+.a4-paper.theme-classic .doc-badge-card {
+  background: #ffffff !important;
+  border-radius: 0 !important;
+  border: 1px solid #0f172a !important;
+  border-top: 3px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-classic .modern-table {
+  border: 1.5px solid #0f172a !important;
+}
+.a4-paper.theme-classic .modern-table th {
+  background: var(--doc-primary-12) !important;
+  color: #0f172a !important;
+  border: 1px solid #0f172a !important;
+  font-weight: 800 !important;
+}
+.a4-paper.theme-classic .modern-table td {
+  border: 1px solid #334155 !important;
+}
+.a4-paper.theme-classic .modern-table tbody tr:nth-child(even) {
+  background: #ffffff !important;
+}
+.a4-paper.theme-classic .a4-total-row td {
+  background: var(--doc-primary-soft) !important;
+  border: 1px solid #0f172a !important;
+  border-top: 1.5px solid #0f172a !important;
+}
+.a4-paper.theme-classic .amount-in-words-box {
+  background: #ffffff !important;
+  border: 1px solid #0f172a !important;
+  border-left: 4px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-classic .terms-section {
+  background: #ffffff !important;
+  border: 1px solid #0f172a !important;
+  border-radius: 0 !important;
+}
+
+/* ==========================================================================
+   BỘ SƯU TẬP 6 MẪU CANVA BUSINESS QUOTATION PRO
+   ========================================================================== */
+
+/* Theme 7: Canva Boutique Blush (Chuẩn mẫu Canva nền kem hồng nhạt + rượu vang đỏ đô sang trọng) */
+.a4-paper.theme-canva-blush {
+  background-color: var(--doc-paper-blush) !important;
+  color: #2b1d1c;
+}
+.a4-paper.theme-canva-blush .a4-top-accent { display: none; }
+.a4-paper.theme-canva-blush .header-top {
+  border-bottom: none !important;
+  padding-bottom: 6px !important;
+  margin-bottom: 14px !important;
+}
+.a4-paper.theme-canva-blush .company-name {
+  color: var(--doc-primary) !important;
+  font-size: 17px !important;
+  letter-spacing: 0.4px;
+}
+.a4-paper.theme-canva-blush .company-desc {
+  color: #4a3533 !important;
+}
+.a4-paper.theme-canva-blush .executive-banner {
+  margin-bottom: 16px !important;
+  padding-bottom: 6px !important;
+  border-bottom: 1px solid var(--doc-primary-border) !important;
+}
+.a4-paper.theme-canva-blush .client-card,
+.a4-paper.theme-canva-blush .doc-badge-card {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+}
+.a4-paper.theme-canva-blush .info-label {
+  color: var(--doc-primary) !important;
+  letter-spacing: 0.5px;
+}
+.a4-paper.theme-canva-blush .info-client-name,
+.a4-paper.theme-canva-blush .meta-value,
+.a4-paper.theme-canva-blush .a4-desc-title {
+  color: #241615 !important;
+}
+.a4-paper.theme-canva-blush .meta-label,
+.a4-paper.theme-canva-blush .info-sub-greeting,
+.a4-paper.theme-canva-blush .a4-desc-spec {
+  color: #57413f !important;
+}
+.a4-paper.theme-canva-blush .modern-table {
+  border: 1px solid var(--doc-primary-border) !important;
+  background: rgba(255, 255, 255, 0.24);
+}
+.a4-paper.theme-canva-blush .modern-table th {
+  background: var(--doc-primary) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  padding: 10px 8px !important;
+  letter-spacing: 0.35px;
+}
+.a4-paper.theme-canva-blush .modern-table td {
+  background: transparent !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  color: #2b1d1c !important;
+  padding: 10px 10px !important;
+}
+.a4-paper.theme-canva-blush .modern-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.28) !important;
+}
+.a4-paper.theme-canva-blush .a4-total-row {
+  background: transparent !important;
+}
+.a4-paper.theme-canva-blush .a4-total-row td.a4-total-lbl {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  color: #241615 !important;
+}
+.a4-paper.theme-canva-blush .a4-total-row td.a4-total-val {
+  background: var(--doc-primary) !important;
+  border: 1px solid var(--doc-primary) !important;
+  color: #ffffff !important;
+  text-align: center !important;
+}
+.a4-paper.theme-canva-blush .amount-in-words-box {
+  background: rgba(255, 255, 255, 0.42) !important;
+  border-left: 3.5px solid var(--doc-primary) !important;
+  border-radius: 4px;
+}
+.a4-paper.theme-canva-blush .terms-section {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 6px 0 4px 0 !important;
+}
+.a4-paper.theme-canva-blush .terms-title {
+  color: var(--doc-primary-dark) !important;
+  font-size: 11.5px !important;
+  letter-spacing: 0.3px;
+}
+.a4-paper.theme-canva-blush .terms-content {
+  color: #3b2827 !important;
+}
+.a4-paper.theme-canva-blush .terms-block {
+  border-top-color: var(--doc-primary-border) !important;
+}
+.a4-paper.theme-canva-blush .sign-title,
+.a4-paper.theme-canva-blush .sig-title-xk {
+  color: var(--doc-primary-dark) !important;
+}
+
+/* Theme 8: Canva Warm Editorial (Giấy kem ngà Ivory cao cấp + chữ tiêu đề Serif tạp chí) */
+.a4-paper.theme-canva-ivory {
+  background-color: #faf6ef !important;
+  color: #29221c;
+}
+.a4-paper.theme-canva-ivory .a4-top-accent {
+  height: 6px !important;
+  background: var(--doc-primary) !important;
+}
+.a4-paper.theme-canva-ivory .header-top {
+  border-bottom: 1.5px solid var(--doc-primary-border) !important;
+  padding-bottom: 13px !important;
+}
+.a4-paper.theme-canva-ivory .company-name,
+.a4-paper.theme-canva-ivory .doc-title {
+  font-family: Georgia, 'Times New Roman', 'PingFang SC', 'Microsoft YaHei', serif;
+  letter-spacing: 0.4px;
+}
+.a4-paper.theme-canva-ivory .client-card,
+.a4-paper.theme-canva-ivory .doc-badge-card {
+  background: rgba(255, 255, 255, 0.76) !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-radius: 6px !important;
+}
+.a4-paper.theme-canva-ivory .client-card {
+  border-left: 3.5px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-canva-ivory .modern-table {
+  border: none !important;
+  border-top: 2px solid var(--doc-primary) !important;
+  border-bottom: 2px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-canva-ivory .modern-table th {
+  background: var(--doc-primary) !important;
+  color: #fffdf9 !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+.a4-paper.theme-canva-ivory .modern-table th:last-child {
+  border-right: none !important;
+}
+.a4-paper.theme-canva-ivory .modern-table td {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1px solid #e4dbce !important;
+  color: #29221c !important;
+}
+.a4-paper.theme-canva-ivory .modern-table tbody tr:nth-child(even) {
+  background: rgba(255, 255, 255, 0.62) !important;
+}
+.a4-paper.theme-canva-ivory .a4-total-row td.a4-total-lbl {
+  background: rgba(255, 255, 255, 0.8) !important;
+  border-top: 1.5px solid var(--doc-primary) !important;
+  color: #29221c !important;
+}
+.a4-paper.theme-canva-ivory .a4-total-row td.a4-total-val {
+  background: var(--doc-primary) !important;
+  border-top: 1.5px solid var(--doc-primary) !important;
+  color: #ffffff !important;
+  text-align: center !important;
+}
+.a4-paper.theme-canva-ivory .amount-in-words-box {
+  background: rgba(255, 255, 255, 0.76) !important;
+  border-left: 3.5px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-canva-ivory .terms-section {
+  background: rgba(255, 255, 255, 0.74) !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-radius: 6px !important;
+}
+
+/* Theme 9: Canva Botanical Soft (Xanh thảo mộc nông sản xuất khẩu + thẻ trắng bo tròn tinh tế) */
+.a4-paper.theme-canva-sage {
+  background-color: var(--doc-paper-tint) !important;
+}
+.a4-paper.theme-canva-sage .a4-top-accent { display: none; }
+.a4-paper.theme-canva-sage .header-top {
+  background: #ffffff !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-radius: 14px !important;
+  padding: 13px 18px !important;
+  margin-bottom: 12px !important;
+}
+.a4-paper.theme-canva-sage .client-card,
+.a4-paper.theme-canva-sage .doc-badge-card {
+  background: #ffffff !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-radius: 14px !important;
+  padding: 12px 16px !important;
+}
+.a4-paper.theme-canva-sage .client-card {
+  border-left: 4.5px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-canva-sage .info-label {
+  display: inline-block;
+  align-self: flex-start;
+  background: var(--doc-primary-soft);
+  color: var(--doc-primary) !important;
+  padding: 2px 9px;
+  border-radius: 999px;
+  margin-bottom: 5px;
+}
+.a4-paper.theme-canva-sage .modern-table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+}
+.a4-paper.theme-canva-sage .modern-table th {
+  background: var(--doc-primary) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+.a4-paper.theme-canva-sage .modern-table th:last-child {
+  border-right: none !important;
+}
+.a4-paper.theme-canva-sage .modern-table td {
+  background: #ffffff !important;
+  border: none !important;
+  border-right: 1px solid #e3ece7 !important;
+  border-bottom: 1px solid #e3ece7 !important;
+}
+.a4-paper.theme-canva-sage .modern-table td:last-child {
+  border-right: none !important;
+}
+.a4-paper.theme-canva-sage .modern-table tbody tr:nth-child(even) td {
+  background: var(--doc-primary-soft) !important;
+}
+.a4-paper.theme-canva-sage .modern-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+.a4-paper.theme-canva-sage .a4-total-row td.a4-total-lbl {
+  background: var(--doc-primary-12) !important;
+  border-top: 1.5px solid var(--doc-primary) !important;
+  color: #0f172a !important;
+}
+.a4-paper.theme-canva-sage .a4-total-row td.a4-total-val {
+  background: var(--doc-primary) !important;
+  border-top: 1.5px solid var(--doc-primary) !important;
+  color: #ffffff !important;
+}
+.a4-paper.theme-canva-sage .amount-in-words-box {
+  background: #ffffff !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-left: 4px solid var(--doc-primary) !important;
+  border-radius: 10px !important;
+}
+.a4-paper.theme-canva-sage .terms-section {
+  background: #ffffff !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-radius: 14px !important;
+  padding: 12px 16px !important;
+}
+
+/* Theme 10: Canva Royal Navy & Gold (Xanh Hải Quân Hoàng Gia phối viền Vàng Champagne) */
+.a4-paper.theme-canva-navy-gold .a4-top-accent { display: none; }
+.a4-paper.theme-canva-navy-gold .header-top {
+  margin: -11mm -14mm 16px -14mm !important;
+  padding: 18px 14mm !important;
+  background: linear-gradient(135deg, #0b1d36 0%, var(--doc-primary) 100%) !important;
+  border-bottom: 3.5px solid #c99a3b !important;
+  color: #ffffff !important;
+}
+.a4-paper.theme-canva-navy-gold .company-logo {
+  background: #ffffff;
+  padding: 6px 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.a4-paper.theme-canva-navy-gold .company-name {
+  color: #ffffff !important;
+  font-size: 17.5px !important;
+  letter-spacing: 0.6px;
+}
+.a4-paper.theme-canva-navy-gold .company-desc {
+  color: #dce6f5 !important;
+}
+.a4-paper.theme-canva-navy-gold .header-top .sys-website-line {
+  color: #f4cf7b !important;
+}
+.a4-paper.theme-canva-navy-gold .client-card {
+  background: #f8fafd !important;
+  border: 1px solid #d5dfec !important;
+  border-left: 4px solid #c99a3b !important;
+  border-radius: 8px !important;
+}
+.a4-paper.theme-canva-navy-gold .doc-badge-card {
+  background: #f8fafd !important;
+  border: 1px solid #d5dfec !important;
+  border-top: 3.5px solid var(--doc-primary) !important;
+  border-radius: 8px !important;
+}
+.a4-paper.theme-canva-navy-gold .modern-table {
+  border: 1.5px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-canva-navy-gold .modern-table th {
+  background: var(--doc-primary) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  border-bottom: 3px solid #c99a3b !important;
+}
+.a4-paper.theme-canva-navy-gold .a4-total-row td.a4-total-lbl {
+  background: #fcf8ee !important;
+  border-top: 2px solid #c99a3b !important;
+  color: #0f172a !important;
+}
+.a4-paper.theme-canva-navy-gold .a4-total-row td.a4-total-val {
+  background: var(--doc-primary) !important;
+  border-top: 2px solid #c99a3b !important;
+  color: #fae09e !important;
+}
+.a4-paper.theme-canva-navy-gold .terms-section {
+  background: #f8fafd !important;
+  border: 1px solid #d5dfec !important;
+  border-left: 4px solid #c99a3b !important;
+}
+.a4-paper.theme-canva-navy-gold::after {
+  content: "INTERNATIONAL COMMERCIAL QUOTATION   •   www.golifresh.com";
+  margin-top: auto;
+  flex-shrink: 0;
+  height: 26px;
+  background: #0b1d36;
+  border-top: 2.5px solid #c99a3b;
+  color: #f4cf7b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+/* Theme 11: Canva Geometric Pro (Mảng chéo đôi hiện đại chuẩn Agency doanh nghiệp quốc tế) */
+.a4-paper.theme-canva-geometric .a4-top-accent { display: none; }
+.a4-paper.theme-canva-geometric .header-top {
+  margin: -11mm -14mm 16px -14mm !important;
+  padding: 18px 14mm !important;
+  background: linear-gradient(112deg, var(--doc-primary-dark) 0%, var(--doc-primary) 57%, #0f172a 57.3%, #0f172a 100%) !important;
+  border-bottom: none !important;
+  color: #ffffff !important;
+}
+.a4-paper.theme-canva-geometric .company-logo {
+  background: #ffffff;
+  padding: 6px 10px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.a4-paper.theme-canva-geometric .company-name {
+  color: #ffffff !important;
+  font-size: 17.5px !important;
+}
+.a4-paper.theme-canva-geometric .company-desc {
+  color: #e2e8f0 !important;
+}
+.a4-paper.theme-canva-geometric .header-top .sys-website-line {
+  color: #93c5fd !important;
+}
+.a4-paper.theme-canva-geometric .client-card {
+  background: #ffffff !important;
+  border: 1px solid #dbe3ee !important;
+  border-top: 3.5px solid var(--doc-primary) !important;
+  border-left: 1px solid #dbe3ee !important;
+  border-radius: 10px !important;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.04);
+}
+.a4-paper.theme-canva-geometric .doc-badge-card {
+  background: var(--doc-primary-soft) !important;
+  border: 1px solid var(--doc-primary-border) !important;
+  border-top: 3.5px solid #0f172a !important;
+  border-radius: 10px !important;
+}
+.a4-paper.theme-canva-geometric .modern-table {
+  border: 1.5px solid #cbd5e1 !important;
+}
+.a4-paper.theme-canva-geometric .modern-table th {
+  background: var(--doc-primary) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+.a4-paper.theme-canva-geometric .modern-table th:first-child {
+  background: #0f172a !important;
+}
+.a4-paper.theme-canva-geometric .a4-total-row td.a4-total-lbl {
+  background: #f1f5f9 !important;
+  border-top: 2px solid #0f172a !important;
+  color: #0f172a !important;
+}
+.a4-paper.theme-canva-geometric .a4-total-row td.a4-total-val {
+  background: var(--doc-primary) !important;
+  border-top: 2px solid var(--doc-primary) !important;
+  color: #ffffff !important;
+}
+.a4-paper.theme-canva-geometric .terms-section {
+  background: #ffffff !important;
+  border: 1px solid #dbe3ee !important;
+  border-radius: 10px !important;
+}
+.a4-paper.theme-canva-geometric .terms-title {
+  display: inline-block;
+  background: var(--doc-primary-soft);
+  color: var(--doc-primary) !important;
+  padding: 2px 8px;
+  border-radius: 5px;
+  margin-bottom: 4px;
+}
+
+/* Theme 12: Canva Modern Bento (Bố cục thẻ Bento trắng nổi trên nền xám xanh Slate tối tân) */
+.a4-paper.theme-canva-bento {
+  background-color: #f3f6f9 !important;
+}
+.a4-paper.theme-canva-bento .a4-top-accent {
+  height: 6px !important;
+  background: linear-gradient(90deg, var(--doc-primary) 0%, var(--doc-primary-dark) 100%) !important;
+}
+.a4-paper.theme-canva-bento .header-top {
+  background: #ffffff !important;
+  border: 1px solid #dde5ee !important;
+  border-radius: 12px !important;
+  padding: 13px 18px !important;
+  margin-bottom: 12px !important;
+}
+.a4-paper.theme-canva-bento .client-card,
+.a4-paper.theme-canva-bento .doc-badge-card {
+  background: #ffffff !important;
+  border: 1px solid #dde5ee !important;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+}
+.a4-paper.theme-canva-bento .client-card {
+  border-left: 4px solid var(--doc-primary) !important;
+}
+.a4-paper.theme-canva-bento .modern-table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  border: 1px solid #dde5ee !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  background: #ffffff !important;
+}
+.a4-paper.theme-canva-bento .modern-table th {
+  background: var(--doc-primary) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+.a4-paper.theme-canva-bento .modern-table th:last-child {
+  border-right: none !important;
+}
+.a4-paper.theme-canva-bento .modern-table td {
+  background: #ffffff !important;
+  border: none !important;
+  border-right: 1px solid #e8eef5 !important;
+  border-bottom: 1px solid #e8eef5 !important;
+}
+.a4-paper.theme-canva-bento .modern-table td:last-child {
+  border-right: none !important;
+}
+.a4-paper.theme-canva-bento .modern-table tbody tr:nth-child(even) td {
+  background: #fafcfe !important;
+}
+.a4-paper.theme-canva-bento .modern-table tbody tr:last-child td {
+  border-bottom: none !important;
+}
+.a4-paper.theme-canva-bento .a4-total-row td.a4-total-lbl {
+  background: var(--doc-primary-soft) !important;
+  border-top: 1.5px solid var(--doc-primary-border) !important;
+  color: #0f172a !important;
+}
+.a4-paper.theme-canva-bento .a4-total-row td.a4-total-val {
+  background: var(--doc-primary) !important;
+  border-top: 1.5px solid var(--doc-primary) !important;
+  color: #ffffff !important;
+}
+.a4-paper.theme-canva-bento .amount-in-words-box {
+  background: #ffffff !important;
+  border: 1px solid #dde5ee !important;
+  border-left: 4px solid var(--doc-primary) !important;
+  border-radius: 10px !important;
+}
+.a4-paper.theme-canva-bento .terms-section {
+  background: #ffffff !important;
+  border: 1px solid #dde5ee !important;
+  border-radius: 12px !important;
+  padding: 12px 16px !important;
+}
 
 /* Chống cắt đôi dòng sản phẩm, điều khoản & chữ ký khi xuất PDF nhiều trang */
 .pdf-exporting-mode .modern-table tr,
@@ -2437,6 +3112,10 @@ body.pdf-fontmetrics-fix > div:not(.sap-shell-bar):not(.sap-body-shell):not([id]
     padding: 8px 10px;
     width: 100%;
     gap: 6px;
+  }
+  .preview-toolbar #pdfThemeSelect {
+    max-width: 185px;
+    text-overflow: ellipsis;
   }
 
   .sap-joule-drawer {

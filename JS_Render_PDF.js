@@ -15,7 +15,11 @@
   function doiGiaoDienPDF(themeClass) { _el('a4Paper').className = 'a4-paper ' + themeClass; }
   function doiTyLeZoom(scaleVal) { _el('a4Wrapper').style.transform = `scale(${scaleVal})`; }
 function doiMauChungTu(hexColor) {
-    document.documentElement.style.setProperty('--doc-primary', hexColor);
+    if (typeof window.capNhatBienMauPhuA4 === 'function') {
+      window.capNhatBienMauPhuA4(hexColor);
+    } else {
+      document.documentElement.style.setProperty('--doc-primary', hexColor);
+    }
   }
 
   // Khi chấm màu trên bảng màu -> Cập nhật sang ô gõ text HEX & đổi màu tờ A4 ngay

@@ -931,13 +931,23 @@
           <div class="preview-toolbar">
             <div class="toolbar-item">
               <span style="color:var(--sap-text-secondary);">Mẫu A4:</span>
-              <select id="pdfThemeSelect" onchange="doiGiaoDienPDF(this.value)" style="width:auto;padding:5px 10px;font-weight:700;font-size:12px;">
-                <option value="theme-executive">Executive</option>
-                <option value="theme-dark-banner">Modern Dark</option>
-                <option value="theme-split-pro">Split Bold</option>
-                <option value="theme-luxury-grid">Luxury Grid</option>
-                <option value="theme-minimal">Minimalist</option>
-                <option value="theme-classic">Classic Box</option>
+              <select id="pdfThemeSelect" onchange="doiGiaoDienPDF(this.value, true)" style="width:auto;padding:5px 10px;font-weight:700;font-size:12px;">
+                <optgroup label="Mẫu Chuẩn Doanh Nghiệp">
+                  <option value="theme-executive">Executive (Mặc định)</option>
+                  <option value="theme-dark-banner">Modern Dark</option>
+                  <option value="theme-split-pro">Split Bold</option>
+                  <option value="theme-luxury-grid">Luxury Grid</option>
+                  <option value="theme-minimal">Minimalist</option>
+                  <option value="theme-classic">Classic Box</option>
+                </optgroup>
+                <optgroup label="Mẫu Thiết Kế Canva Pro">
+                  <option value="theme-canva-blush">Canva Boutique Blush</option>
+                  <option value="theme-canva-ivory">Canva Warm Editorial</option>
+                  <option value="theme-canva-sage">Canva Botanical Soft</option>
+                  <option value="theme-canva-navy-gold">Canva Royal Navy &amp; Gold</option>
+                  <option value="theme-canva-geometric">Canva Geometric Pro</option>
+                  <option value="theme-canva-bento">Canva Modern Bento</option>
+                </optgroup>
               </select>
             </div>
 

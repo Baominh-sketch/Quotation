@@ -641,7 +641,11 @@
         if (d.docColor && /^#([0-9A-F]{3}){1,2}$/i.test(d.docColor)) {
           setIfNotFocused('liveColorPicker', d.docColor);
           setIfNotFocused('liveColorHex', d.docColor.toUpperCase());
-          document.documentElement.style.setProperty('--doc-primary', d.docColor);
+          if (typeof window.capNhatBienMauPhuA4 === 'function') {
+            window.capNhatBienMauPhuA4(d.docColor);
+          } else {
+            document.documentElement.style.setProperty('--doc-primary', d.docColor);
+          }
         }
 
         if (typeof d.wmOpacity === 'number' && d.wmOpacity !== window.wmOpacityPercent) {
@@ -748,7 +752,7 @@
         webSpan = document.createElement('span');
         webSpan.id = 'sysWebsite';
         // Thêm thẻ <br> ở trước để chắc chắn xuống dòng đẹp mắt
-        webSpan.innerHTML = `<br><span style="font-weight:700; color:var(--doc-primary, #007a3d);">Website: www.golifresh.com</span>`;
+        webSpan.innerHTML = `<br><span class="sys-website-line" style="font-weight:700; color:var(--doc-primary, #007a3d);">Website: www.golifresh.com</span>`;
         diaChiEl.insertAdjacentElement('afterend', webSpan);
       }
     }
@@ -1833,11 +1837,83 @@
     // =====================================================
     // 2. ĐIỀU HƯỚNG MÀN HÌNH
     // =====================================================
-    window.doiGiaoDienPDF = function(themeClass) {
+    const THEME_PRESET_COLORS = {
+      'theme-executive': '#007a3d',
+      'theme-dark-banner': '#007a3d',
+      'theme-split-pro': '#007a3d',
+      'theme-luxury-grid': '#0f5132',
+      'theme-minimal': '#007a3d',
+      'theme-classic': '#007a3d',
+      'theme-canva-blush': '#6e3431',
+      'theme-canva-ivory': '#7c4a27',
+      'theme-canva-sage': '#1e6b4b',
+      'theme-canva-navy-gold': '#16355d',
+      'theme-canva-geometric': '#0b5cab',
+      'theme-canva-bento': '#0f766e'
+    };
+    const KNOWN_PRESET_HEX = new Set(Object.values(THEME_PRESET_COLORS).map(c => c.toLowerCase()));
+
+    function chuanHoaHex6(rawHex, fallback = '#007a3d') {
+      let h = String(rawHex || '').trim();
+      if (!h.startsWith('#')) h = '#' + h;
+      if (/^#[0-9a-fA-F]{3}$/.test(h)) {
+        h = '#' + h[1] + h[1] + h[2] + h[2] + h[3] + h[3];
+      }
+      return /^#[0-9a-fA-F]{6}$/.test(h) ? h.toLowerCase() : fallback;
+    }
+
+    function phaMauHex(r1, g1, b1, r2, g2, b2, ratio1) {
+      const w1 = Math.max(0, Math.min(1, ratio1));
+      const w2 = 1 - w1;
+      const r = Math.round(r1 * w1 + r2 * w2);
+      const g = Math.round(g1 * w1 + g2 * w2);
+      const b = Math.round(b1 * w1 + b2 * w2);
+      return '#' + [r, g, b].map(v => Math.max(0, Math.min(255, v)).toString(16).padStart(2, '0')).join('');
+    }
+
+    // Tính sẵn dải biến màu phụ dạng #RRGGBB thuần túy để html2canvas xuất PDF 100% không lỗi parser
+    window.capNhatBienMauPhuA4 = function(hexColor) {
+      const hex = chuanHoaHex6(hexColor, '#007a3d');
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      const root = document.documentElement;
+      root.style.setProperty('--doc-primary', hex);
+      root.style.setProperty('--doc-primary-soft', phaMauHex(r, g, b, 255, 255, 255, 0.07));
+      root.style.setProperty('--doc-primary-12', phaMauHex(r, g, b, 255, 255, 255, 0.13));
+      root.style.setProperty('--doc-primary-border', phaMauHex(r, g, b, 255, 255, 255, 0.28));
+      root.style.setProperty('--doc-primary-dark', phaMauHex(r, g, b, 15, 23, 42, 0.74));
+      root.style.setProperty('--doc-paper-tint', phaMauHex(r, g, b, 252, 252, 251, 0.075));
+      root.style.setProperty('--doc-paper-blush', phaMauHex(r, g, b, 253, 246, 244, 0.085));
+      try { localStorage.setItem('argon_pdf_color', hex); } catch (e) {}
+    };
+
+    window.doiGiaoDienPDF = function(themeClass, applyPresetColor = false) {
       const paper = document.getElementById('a4Paper');
       if (paper && themeClass) {
         paper.className = 'a4-paper ' + themeClass;
         try { localStorage.setItem('argon_pdf_theme', themeClass); } catch (e) {}
+
+        if (applyPresetColor && THEME_PRESET_COLORS[themeClass]) {
+          const picker = document.getElementById('liveColorPicker');
+          const hexTxt = document.getElementById('liveColorHex');
+          const curHex = chuanHoaHex6(picker?.value || '#007a3d');
+          if (KNOWN_PRESET_HEX.has(curHex)) {
+            const nextHex = THEME_PRESET_COLORS[themeClass];
+            if (picker) picker.value = nextHex;
+            if (hexTxt) hexTxt.value = nextHex.toUpperCase();
+            window.capNhatBienMauPhuA4(nextHex);
+          } else {
+            window.capNhatBienMauPhuA4(curHex);
+          }
+        } else {
+          const curHex = chuanHoaHex6(document.getElementById('liveColorPicker')?.value || '#007a3d');
+          window.capNhatBienMauPhuA4(curHex);
+        }
+
+        if (window.innerWidth <= 768 && typeof window.tuDongZoomA4TrenMobile === 'function') {
+          setTimeout(window.tuDongZoomA4TrenMobile, 40);
+        }
         if (!dangNapDuLieuDon && duLieuDaThayDoiBoiNguoiDung) {
           window.tuDongLuuLenCloud(420);
         }
@@ -2385,9 +2461,9 @@
 
           if (showTotal) {
             tableRows.push(`
-              <tr style="background:#f8fafc; font-weight:800;">
-                <td colspan="${showVolume ? 6 : 5}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">TỔNG CỘNG THANH TOÁN (ĐÃ GỒM VAT):</div></td>
-                <td colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:13.5px;"><div class="a4-cell-val">${Math.round(tongTien).toLocaleString('vi-VN')} VNĐ</div></td>
+              <tr class="a4-total-row" style="background:#f8fafc; font-weight:800;">
+                <td class="a4-total-lbl" colspan="${showVolume ? 6 : 5}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">TỔNG CỘNG THANH TOÁN (ĐÃ GỒM VAT):</div></td>
+                <td class="a4-total-val" colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:13.5px;"><div class="a4-cell-val">${Math.round(tongTien).toLocaleString('vi-VN')} VNĐ</div></td>
               </tr>`);
           }
         }
@@ -2470,9 +2546,9 @@
 
           if (isPI && showTotal) {
             tableRows.push(`
-              <tr style="background:#f8fafc; font-weight:800;">
-                <td colspan="${showVolume ? 4 : 3}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">${isCN ? `TOTAL AMOUNT / 总金额 (${currency}):` : `TOTAL AMOUNT (${currency}):`}</div></td>
-                <td colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:14px;"><div class="a4-cell-val">${tongTien.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</div></td>
+              <tr class="a4-total-row" style="background:#f8fafc; font-weight:800;">
+                <td class="a4-total-lbl" colspan="${showVolume ? 4 : 3}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">${isCN ? `TOTAL AMOUNT / 总金额 (${currency}):` : `TOTAL AMOUNT (${currency}):`}</div></td>
+                <td class="a4-total-val" colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:14px;"><div class="a4-cell-val">${tongTien.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</div></td>
               </tr>`);
           }
         }
@@ -2517,9 +2593,9 @@
           });
           if (showVolume) {
             tableRows.push(`
-              <tr style="background:#f8fafc; font-weight:800;">
-                <td colspan="3" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">TỔNG SỐ LƯỢNG XUẤT:</div></td>
-                <td colspan="${showImage ? 2 : 1}" style="text-align:center; color:var(--doc-primary); font-size:14px;"><div class="a4-cell-val">${tongSL.toLocaleString('vi-VN')}</div></td>
+              <tr class="a4-total-row" style="background:#f8fafc; font-weight:800;">
+                <td class="a4-total-lbl" colspan="3" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">TỔNG SỐ LƯỢNG XUẤT:</div></td>
+                <td class="a4-total-val" colspan="${showImage ? 2 : 1}" style="text-align:center; color:var(--doc-primary); font-size:14px;"><div class="a4-cell-val">${tongSL.toLocaleString('vi-VN')}</div></td>
               </tr>`);
           }
         }
@@ -3142,12 +3218,16 @@
       }
       if (d.pdfTheme && document.getElementById('pdfThemeSelect')) {
         document.getElementById('pdfThemeSelect').value = d.pdfTheme;
-        window.doiGiaoDienPDF(d.pdfTheme);
+        window.doiGiaoDienPDF(d.pdfTheme, false);
       }
       if (d.docColor && /^#([0-9A-F]{3}){1,2}$/i.test(d.docColor)) {
         if (document.getElementById('liveColorPicker')) document.getElementById('liveColorPicker').value = d.docColor;
         if (document.getElementById('liveColorHex')) document.getElementById('liveColorHex').value = d.docColor.toUpperCase();
-        document.documentElement.style.setProperty('--doc-primary', d.docColor);
+        if (typeof window.capNhatBienMauPhuA4 === 'function') {
+          window.capNhatBienMauPhuA4(d.docColor);
+        } else {
+          document.documentElement.style.setProperty('--doc-primary', d.docColor);
+        }
       }
       if (d.draftSp) {
         if (document.getElementById('inMaSPMoi')) document.getElementById('inMaSPMoi').value = d.draftSp.maSP || '';
@@ -3337,15 +3417,26 @@
       const safeFileBase = maDon.replace(/[\\/:*?"<>|]+/g, '_');
       const fileName = `${safeFileBase}.pdf`;
 
+      const compPaper = window.getComputedStyle(paper);
+      let paperBgHex = '#ffffff';
+      const rawBg = compPaper.backgroundColor || '';
+      const rgbMatch = rawBg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+      if (rgbMatch && (rgbMatch[4] === undefined || parseFloat(rgbMatch[4]) > 0.05)) {
+        paperBgHex = '#' + [rgbMatch[1], rgbMatch[2], rgbMatch[3]]
+          .map(n => Math.max(0, Math.min(255, parseInt(n, 10) || 0)).toString(16).padStart(2, '0'))
+          .join('');
+      }
+      const paperBgImg = compPaper.backgroundImage || 'none';
+
       document.body.classList.add('pdf-fontmetrics-fix');
       const tempStage = document.createElement('div');
       tempStage.id = 'sapPdfExportTempStage';
-      tempStage.style.cssText = 'position:fixed; top:0; left:0; width:794px; background:#ffffff; z-index:99990; margin:0; padding:0; overflow:visible; pointer-events:none; line-height:normal;';
+      tempStage.style.cssText = `position:fixed; top:0; left:0; width:794px; background:${paperBgHex}; z-index:99990; margin:0; padding:0; overflow:visible; pointer-events:none; line-height:normal;`;
 
       const clonePaper = paper.cloneNode(true);
       clonePaper.removeAttribute('contenteditable');
       clonePaper.classList.add('pdf-exporting-mode');
-      clonePaper.style.cssText = 'width:794px !important; min-width:794px !important; max-width:794px !important; min-height:1120px !important; height:auto !important; overflow:visible !important; margin:0 !important; transform:none !important; box-shadow:none !important; position:relative !important; left:0 !important; top:0 !important; background:#ffffff !important;';
+      clonePaper.style.cssText = `width:794px !important; min-width:794px !important; max-width:794px !important; min-height:1122px !important; height:auto !important; overflow:visible !important; margin:0 !important; transform:none !important; box-shadow:none !important; border-radius:0 !important; position:relative !important; left:0 !important; top:0 !important; background-color:${paperBgHex} !important; background-image:${paperBgImg} !important;`;
 
       const cloneWm = clonePaper.querySelector('#watermarkImg');
       if (cloneWm) cloneWm.style.setProperty('display', 'none', 'important');
@@ -3373,7 +3464,7 @@
             scale: 2,
             useCORS: true,
             allowTaint: true,
-            backgroundColor: '#ffffff',
+            backgroundColor: paperBgHex,
             x: 0,
             y: 0,
             scrollX: 0,
@@ -3391,7 +3482,7 @@
                 clonedDoc.body.style.setProperty('height', 'auto', 'important');
                 clonedDoc.body.style.setProperty('overflow', 'visible', 'important');
                 clonedDoc.body.style.setProperty('line-height', 'normal', 'important');
-                clonedDoc.body.style.setProperty('background', '#ffffff', 'important');
+                clonedDoc.body.style.setProperty('background', paperBgHex, 'important');
               }
             }
           },
@@ -6905,10 +6996,23 @@
     function dongBoSapIconsToanHeThong() {
       capNhatTrangThaiNutAutoCloud('Tự động lưu Cloud: BẬT', false);
       try {
+        const savedColor = localStorage.getItem('argon_pdf_color');
+        if (savedColor && /^#[0-9a-fA-F]{6}$/.test(savedColor)) {
+          const picker = document.getElementById('liveColorPicker');
+          const hexTxt = document.getElementById('liveColorHex');
+          if (picker) picker.value = savedColor;
+          if (hexTxt) hexTxt.value = savedColor.toUpperCase();
+          window.capNhatBienMauPhuA4(savedColor);
+        } else {
+          window.capNhatBienMauPhuA4(document.getElementById('liveColorPicker')?.value || '#007a3d');
+        }
         const savedTheme = localStorage.getItem('argon_pdf_theme');
         if (savedTheme && document.getElementById('pdfThemeSelect')) {
-          document.getElementById('pdfThemeSelect').value = savedTheme;
-          window.doiGiaoDienPDF(savedTheme);
+          const sel = document.getElementById('pdfThemeSelect');
+          if (Array.from(sel.options).some(o => o.value === savedTheme)) {
+            sel.value = savedTheme;
+            window.doiGiaoDienPDF(savedTheme, false);
+          }
         }
       } catch (e) {}
     }
