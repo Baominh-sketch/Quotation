@@ -2522,10 +2522,10 @@ input[type="file"]::file-selector-button:hover {
 }
 
 /* --------------------------------------------------------------------------
-   Theme 7: Mono Studio (Kiến trúc Studio Đen - Trắng tương phản cao:
+   Theme 7: Mono Studio (Kiến trúc Studio tương phản cao — mặc định #111111, đổi màu tự do theo --doc-primary:
    - Thông tin công ty căn trái + Logo đặt góc phải đối xứng
-   - Dải băng đen đặc #111111 chạy ngang toàn trang chứa Tiêu đề (trái) & Mã số/Ngày (phải)
-   - Khối khách hàng kẻ vạch đen dọc tối giản + Bảng kẻ chỉ đen sắc lạnh)
+   - Dải băng màu chủ đạo chạy ngang toàn trang chứa Tiêu đề (trái) & Mã số/Ngày (phải)
+   - Khối khách hàng kẻ vạch dọc tối giản + Bảng kẻ chỉ đôi sắc nét)
    -------------------------------------------------------------------------- */
 .a4-paper.theme-canva-mono {
   background-color: #ffffff !important;
@@ -2551,7 +2551,7 @@ input[type="file"]::file-selector-button:hover {
   padding-left: 0 !important;
 }
 .a4-paper.theme-canva-mono .company-name {
-  color: #111111 !important;
+  color: var(--doc-primary) !important;
   font-size: 16px !important;
   font-weight: 800 !important;
   letter-spacing: 0.5px;
@@ -2563,7 +2563,7 @@ input[type="file"]::file-selector-button:hover {
   font-weight: 500 !important;
 }
 .a4-paper.theme-canva-mono .sys-website-line {
-  color: #111111 !important;
+  color: var(--doc-primary) !important;
   font-weight: 700 !important;
 }
 .a4-paper.theme-canva-mono .executive-banner {
@@ -2577,7 +2577,7 @@ input[type="file"]::file-selector-button:hover {
 .a4-paper.theme-canva-mono .doc-badge-card {
   width: 100% !important;
   min-width: 0 !important;
-  background: #111111 !important;
+  background: var(--doc-primary) !important;
   color: #ffffff !important;
   border: none !important;
   border-radius: 0 !important;
@@ -2606,7 +2606,7 @@ input[type="file"]::file-selector-button:hover {
   padding: 1.5px 0 !important;
 }
 .a4-paper.theme-canva-mono .meta-label {
-  color: #a1a1aa !important;
+  color: rgba(255, 255, 255, 0.82) !important;
   font-weight: 500 !important;
   padding-right: 12px !important;
   font-size: 11px;
@@ -2619,13 +2619,13 @@ input[type="file"]::file-selector-button:hover {
 .a4-paper.theme-canva-mono .client-card {
   background: transparent !important;
   border: none !important;
-  border-left: 3px solid #111111 !important;
+  border-left: 3.5px solid var(--doc-primary) !important;
   border-radius: 0 !important;
   padding: 2px 0 2px 14px !important;
   box-shadow: none !important;
 }
 .a4-paper.theme-canva-mono .client-card .info-label {
-  color: #71717a !important;
+  color: var(--doc-primary) !important;
   font-size: 9.5px !important;
   letter-spacing: 1.2px;
   margin-bottom: 3px !important;
@@ -2644,13 +2644,13 @@ input[type="file"]::file-selector-button:hover {
 }
 .a4-paper.theme-canva-mono .modern-table th {
   background: transparent !important;
-  color: #111111 !important;
+  color: var(--doc-primary) !important;
   font-weight: 800 !important;
   font-size: 10.5px !important;
   letter-spacing: 0.6px;
   border: none !important;
-  border-top: 2px solid #111111 !important;
-  border-bottom: 2px solid #111111 !important;
+  border-top: 2px solid var(--doc-primary) !important;
+  border-bottom: 2px solid var(--doc-primary) !important;
   padding: 9px 7px !important;
 }
 .a4-paper.theme-canva-mono .modern-table td {
@@ -2663,7 +2663,7 @@ input[type="file"]::file-selector-button:hover {
 .a4-paper.theme-canva-mono .modern-table tbody tr:nth-child(even) { background: transparent !important; }
 .a4-paper.theme-canva-mono .modern-table tbody tr.a4-last-item-row td,
 .a4-paper.theme-canva-mono .modern-table tbody tr.a4-empty-row td {
-  border-bottom: 2px solid #111111 !important;
+  border-bottom: 2px solid var(--doc-primary) !important;
 }
 .a4-paper.theme-canva-mono .modern-table td img.pdf-product-img {
   border: none !important;
@@ -2682,7 +2682,7 @@ input[type="file"]::file-selector-button:hover {
   padding: 9px 0 4px 0 !important;
 }
 .a4-paper.theme-canva-mono .a4-total-row td.a4-total-val .a4-cell-val {
-  background: #111111 !important;
+  background: var(--doc-primary) !important;
   color: #ffffff !important;
   padding: 7px 12px !important;
   text-align: center !important;
@@ -2694,11 +2694,11 @@ input[type="file"]::file-selector-button:hover {
   padding: 0 0 8px 0 !important;
   text-align: right;
 }
-.a4-paper.theme-canva-mono #lblAmountInWordsPrefix { color: #111111 !important; }
+.a4-paper.theme-canva-mono #lblAmountInWordsPrefix { color: var(--doc-primary) !important; }
 .a4-paper.theme-canva-mono .a4-footer-zone {
   margin-top: auto;
   padding-top: 14px;
-  border-top: 2.5px solid #111111;
+  border-top: 2.5px solid var(--doc-primary);
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -2717,14 +2717,14 @@ input[type="file"]::file-selector-button:hover {
   padding-top: 0 !important;
   margin-top: 5px !important;
 }
-.a4-paper.theme-canva-mono .terms-title { color: #111111 !important; letter-spacing: 0.5px; }
+.a4-paper.theme-canva-mono .terms-title { color: var(--doc-primary) !important; letter-spacing: 0.5px; }
 .a4-paper.theme-canva-mono .signatures-xk-container { width: 100%; }
 .a4-paper.theme-canva-mono .signatures-single-container { flex: 0 0 230px; margin-top: 0 !important; margin-left: auto; }
 .a4-paper.theme-canva-mono #signSubText {
   margin-top: 46px !important;
   margin-bottom: 0 !important;
   padding-top: 6px !important;
-  border-top: 1.5px solid #111111 !important;
+  border-top: 1.5px solid var(--doc-primary) !important;
 }
 
 /* --------------------------------------------------------------------------
