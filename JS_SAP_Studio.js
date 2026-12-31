@@ -2641,21 +2641,27 @@
       } else if (isExport) {
         const contTypeShort = volType.includes('20RF') ? "20'RF" : "40'RF";
         const fmtContNum = (n) => Number.isInteger(n) ? String(n).padStart(2, '0') : String(n);
+        const hasMultiCont = (window.gioHang || []).some(it => Math.abs((Math.max(0.1, Number(it.soCont) || 1)) - 1) > 0.001);
+        const showPiContCol = Boolean(isPI && showVolume && hasMultiCont);
 
         if (isPI) {
           headerRow.innerHTML = isCN ? `
             <th width="38"><span class="th-en">NO.</span><span class="th-sub-cn">序号</span></th>
             <th><span class="th-en">DESCRIPTION OF GOODS</span><span class="th-sub-cn">货物名称及规格</span></th>
-            ${showVolume ? `<th width="76"><span class="th-en">CTNS/CONT</span><span class="th-sub-cn">单柜箱数</span></th><th width="72"><span class="th-en">CONTS</span><span class="th-sub-cn">柜数 (${contTypeShort})</span></th>` : ''}
-            <th width="102"><span class="th-en">UNIT PRICE (${currency})</span><span class="th-sub-cn">单价 (${currency}/箱)</span></th>
-            <th width="98"><span class="th-en">AMOUNT (${currency})</span><span class="th-sub-cn">金额 (${currency})</span></th>
+            ${showVolume ? (showPiContCol
+              ? `<th width="76"><span class="th-en">CTNS/CONT</span><span class="th-sub-cn">单柜箱数</span></th><th width="72"><span class="th-en">CONTS</span><span class="th-sub-cn">柜数 (${contTypeShort})</span></th>`
+              : `<th width="86"><span class="th-en">QTY (CTN)</span><span class="th-sub-cn">数量 (箱)</span></th>`) : ''}
+            <th width="106"><span class="th-en">UNIT PRICE (${currency})</span><span class="th-sub-cn">单价 (${currency}/箱)</span></th>
+            <th width="108"><span class="th-en">AMOUNT (${currency})</span><span class="th-sub-cn">金额 (${currency})</span></th>
             ${showImage ? '<th width="164"><span class="th-en">PHOTO</span><span class="th-sub-cn">产品图片</span></th>' : ''}
           ` : `
             <th width="36">NO.</th>
             <th>DESCRIPTION OF GOODS</th>
-            ${showVolume ? `<th width="74">CTNS /<br>CONT</th><th width="68">CONTS<br>(${contTypeShort})</th>` : ''}
-            <th width="92">UNIT PRICE<br>(${currency}/CTN)</th>
-            <th width="96">AMOUNT<br>(${currency})</th>
+            ${showVolume ? (showPiContCol
+              ? `<th width="74">CTNS /<br>CONT</th><th width="68">CONTS<br>(${contTypeShort})</th>`
+              : `<th width="78">QTY (CTN)</th>`) : ''}
+            <th width="96">UNIT PRICE<br>(${currency}/CTN)</th>
+            <th width="106">AMOUNT<br>(${currency})</th>
             ${showImage ? '<th width="166">PHOTO</th>' : ''}
           `;
         } else {
@@ -2674,7 +2680,7 @@
           `;
         }
 
-        const colSpanEmpty = (isPI ? (showVolume ? 6 : 4) : (3 + (showVolume ? 1 : 0))) + (showImage ? 1 : 0);
+        const colSpanEmpty = (isPI ? (showVolume ? (showPiContCol ? 6 : 5) : 3) : (3 + (showVolume ? 1 : 0))) + (showImage ? 1 : 0);
         if (window.gioHang.length === 0) {
           tableRows.push(`<tr class="a4-empty-row"><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">${isCN ? 'No items added yet / 暂无产品明细' : 'No items added yet'}</td></tr>`);
         } else {
@@ -2695,14 +2701,17 @@
               const contSubLine = soCont !== 1
                 ? `<div style="font-size:10px;font-weight:700;color:#475569;margin-top:2px;">(${Math.round(tongSlDong).toLocaleString('en-US')} ${isCN ? '箱' : 'CTNS'})</div>`
                 : '';
+              const piQtyCells = showVolume
+                ? (showPiContCol
+                  ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${slPerCont.toLocaleString('en-US')}</div></td>
+                     <td style="text-align:center;font-weight:800;color:var(--doc-primary);"><div class="a4-cell-val">${fmtContNum(soCont)}</div>${contSubLine}</td>`
+                  : `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${slPerCont.toLocaleString('en-US')}</div></td>`)
+                : '';
               tableRows.push(`
                 <tr class="${itemRowCls}">
                   <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                   <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
-                  ${showVolume ? `
-                    <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${slPerCont.toLocaleString('en-US')}</div></td>
-                    <td style="text-align:center;font-weight:800;color:var(--doc-primary);"><div class="a4-cell-val">${fmtContNum(soCont)}</div>${contSubLine}</td>
-                  ` : ''}
+                  ${piQtyCells}
                   <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></td>
                   <td style="text-align:right;font-weight:700;"><div class="a4-cell-val">${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></td>
                   ${showImage ? `<td style="text-align:center;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
@@ -2723,14 +2732,15 @@
           });
 
           if (isPI && showTotal) {
-            const totalSummaryTag = showVolume
+            const totalSummaryTag = showPiContCol
               ? (isCN
                 ? `TOTAL AMOUNT / 总金额 (${fmtContNum(tongSoContPI)}x${contTypeShort} • ${Math.round(tongThungPI).toLocaleString('en-US')}箱):`
                 : `TOTAL AMOUNT (${fmtContNum(tongSoContPI)} x ${contTypeShort} — ${Math.round(tongThungPI).toLocaleString('en-US')} CTNS):`)
               : (isCN ? `TOTAL AMOUNT / 总金额 (${currency}):` : `TOTAL AMOUNT (${currency}):`);
+            const totalLblColSpan = showVolume ? (showPiContCol ? 5 : 4) : 3;
             tableRows.push(`
               <tr class="a4-total-row" style="background:#f8fafc; font-weight:800;">
-                <td class="a4-total-lbl" colspan="${showVolume ? 5 : 3}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">${totalSummaryTag}</div></td>
+                <td class="a4-total-lbl" colspan="${totalLblColSpan}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">${totalSummaryTag}</div></td>
                 <td class="a4-total-val" colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:14px;"><div class="a4-cell-val">${tongTien.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</div></td>
               </tr>`);
           }
@@ -3742,6 +3752,14 @@
       clonePaper.classList.add('pdf-exporting-mode');
       clonePaper.style.cssText = `width:794px !important; min-width:794px !important; max-width:794px !important; min-height:0px !important; height:auto !important; overflow:visible !important; margin:0 !important; transform:none !important; box-shadow:none !important; border-radius:0 !important; position:relative !important; left:0 !important; top:0 !important; background-color:${paperBgHex} !important; background-image:${paperBgImg} !important;`;
 
+      // Gỡ bỏ vật lý 100% nút kéo xanh & nhãn 100px của Logo trên bản clone trước khi chụp PDF
+      clonePaper.querySelectorAll('.a4-logo-handle, .a4-logo-size-badge').forEach(el => el.remove());
+      const cloneLogoWrap = clonePaper.querySelector('#a4LogoWrap');
+      if (cloneLogoWrap) {
+        cloneLogoWrap.classList.remove('is-selected', 'is-resizing', 'has-logo');
+        cloneLogoWrap.style.setProperty('outline', 'none', 'important');
+      }
+
       const cloneWm = clonePaper.querySelector('#watermarkImg');
       if (cloneWm) cloneWm.style.setProperty('display', 'none', 'important');
 
@@ -3752,42 +3770,62 @@
         try { await document.fonts.ready; } catch (e) {}
       }
 
-      // Tính chiều cao tối đa chuẩn 1 trang A4 trong html2pdf (tránh lỗi 1122.5px * 2 = 2246 > 2245 gây rớt trang 2 trắng)
-      const calcExactOnePageHeightPx = (wPx) => Math.floor(((wPx * pdfScale * 297) / 210) / pdfScale) - 1;
-      let fitW = 794;
+      // Chiều cao chuẩn 1 trang A4 tại khổ cố định 794px (= 210mm của html2pdf, tuyệt đối không lệch lề trái/phải)
+      const baseMaxH = Math.floor(((794 * pdfScale * 297) / 210) / pdfScale) - 1; // 1121px
       let lockedSinglePageH = 0;
 
-      const baseMaxH = calcExactOnePageHeightPx(794); // 1121px
       let naturalH = Math.ceil(clonePaper.getBoundingClientRect().height || clonePaper.scrollHeight);
+      if (isFitOnePage && naturalH > baseMaxH) {
+        clonePaper.classList.add('pdf-compact-fit');
+      }
+
+      // Chuẩn hóa ảnh SP & Logo sắc nét 3x trước khi tính tỷ lệ khung cuối
+      await chuanHoaAnhKhongMeoChoPDF(clonePaper);
+      naturalH = Math.ceil(clonePaper.getBoundingClientRect().height || clonePaper.scrollHeight);
 
       if (isFitOnePage) {
-        // Bước 1: Nếu vượt nhẹ 1 trang (>1121px), thu gọn khoảng thở thừa trước để giữ nguyên 100% cỡ chữ
         if (naturalH > baseMaxH) {
-          clonePaper.classList.add('pdf-compact-fit');
-          naturalH = Math.ceil(clonePaper.getBoundingClientRect().height || clonePaper.scrollHeight);
+          // Giữ nguyên clonePaper = 794px x 1121px (khớp 100% khung 210mm của html2pdf không bao giờ lệch trang),
+          // thu phóng đồng tỷ lệ lớp nội dung bên trong (width = innerW / s, scale = s) để vừa khít 100% không mất chữ cuối trang
+          const innerW = clonePaper.clientWidth || 794;
+          const footerBarReserve = clonePaper.classList.contains('theme-dark-banner') ? 28 : 0;
+          const availH = baseMaxH - footerBarReserve;
+
+          const scaleWrap = document.createElement('div');
+          scaleWrap.className = 'pdf-inner-scale-wrap';
+          const topAccentEl = clonePaper.querySelector('.a4-top-accent');
+          const contentBodyEl = clonePaper.querySelector('.a4-content-body');
+          if (topAccentEl) scaleWrap.appendChild(topAccentEl);
+          if (contentBodyEl) scaleWrap.appendChild(contentBodyEl);
+          clonePaper.insertBefore(scaleWrap, clonePaper.firstChild);
+
+          let s = Math.min(1, (availH - 2) / Math.max(1, naturalH));
+          for (let i = 0; i < 5; i++) {
+            const preW = Math.round(innerW / s);
+            scaleWrap.style.cssText = `width:${preW}px !important; min-height:0px !important; height:auto !important; display:flex !important; flex-direction:column !important; margin:0 !important; padding:0 !important; transform:none !important;`;
+            const preH = Math.ceil(scaleWrap.getBoundingClientRect().height || scaleWrap.scrollHeight);
+            if (preH * s <= availH) {
+              const idealS = Math.min(1, (availH - 2) / Math.max(1, preH));
+              if (idealS > s + 0.012) {
+                s = idealS;
+                continue;
+              }
+              break;
+            }
+            s = Math.max(0.54, (availH - 3) / Math.max(1, preH));
+          }
+
+          const finalPreW = Math.round(innerW / s);
+          const finalPreMinH = Math.floor((availH - 2) / s);
+          scaleWrap.style.cssText = `width:${finalPreW}px !important; min-height:${finalPreMinH}px !important; display:flex !important; flex-direction:column !important; margin:0 !important; padding:0 !important; transform:scale(${s.toFixed(4)}) !important; transform-origin:top left !important;`;
         }
 
-        // Bước 2: Nếu nội dung vẫn cao hơn 1 trang, nới đồng tỷ lệ khung giấy theo đúng chuẩn A4 (210:297)
-        // để giữ tràn viền 100%, không méo chữ/ảnh và không bao giờ bị hở lề trắng hai bên
-        const MAX_SINGLE_PAGE_FIT_W = 1420;
-        let iter = 0;
-        while (naturalH > calcExactOnePageHeightPx(fitW) && fitW < MAX_SINGLE_PAGE_FIT_W && iter < 6) {
-          fitW = Math.min(MAX_SINGLE_PAGE_FIT_W, Math.ceil((naturalH * 210) / 297) + 8);
-          tempStage.style.width = fitW + 'px';
-          clonePaper.style.setProperty('width', fitW + 'px', 'important');
-          clonePaper.style.setProperty('min-width', fitW + 'px', 'important');
-          clonePaper.style.setProperty('max-width', fitW + 'px', 'important');
-          naturalH = Math.ceil(clonePaper.getBoundingClientRect().height || clonePaper.scrollHeight);
-          iter++;
-        }
-
-        lockedSinglePageH = calcExactOnePageHeightPx(fitW);
-        clonePaper.style.setProperty('min-height', lockedSinglePageH + 'px', 'important');
-        clonePaper.style.setProperty('height', lockedSinglePageH + 'px', 'important');
-        clonePaper.style.setProperty('max-height', lockedSinglePageH + 'px', 'important');
+        lockedSinglePageH = baseMaxH;
+        clonePaper.style.setProperty('min-height', baseMaxH + 'px', 'important');
+        clonePaper.style.setProperty('height', baseMaxH + 'px', 'important');
+        clonePaper.style.setProperty('max-height', baseMaxH + 'px', 'important');
         clonePaper.style.setProperty('overflow', 'hidden', 'important');
       } else {
-        // Chế độ Tự ngắt nhiều trang: vẫn chống rớt trang 2 trắng khi đơn chỉ cao xấp xỉ 1 trang (<= 1132px)
         if (naturalH <= baseMaxH + 11) {
           lockedSinglePageH = baseMaxH;
           clonePaper.style.setProperty('min-height', baseMaxH + 'px', 'important');
@@ -3799,8 +3837,6 @@
         }
       }
 
-      // Chống méo / bóp ảnh sau khi đã chốt kích thước khung A4 cuối cùng
-      await chuanHoaAnhKhongMeoChoPDF(clonePaper);
       await new Promise(r => setTimeout(r, 80));
 
       try {
@@ -3819,12 +3855,10 @@
             useCORS: true,
             allowTaint: true,
             backgroundColor: paperBgHex,
-            x: 0,
-            y: 0,
             scrollX: 0,
             scrollY: 0,
-            width: fitW,
-            windowWidth: fitW,
+            width: 794,
+            windowWidth: 794,
             ...(lockedSinglePageH > 0 ? { height: lockedSinglePageH } : {}),
             onclone: function(clonedDoc) {
               if (clonedDoc && clonedDoc.documentElement) {
