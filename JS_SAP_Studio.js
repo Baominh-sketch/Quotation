@@ -192,7 +192,8 @@
       inTenSP: 'Mô tả sản phẩm',
       inMaSPMoi: 'Mã SP',
       inDVT: 'Đơn vị tính',
-      inSL: 'Số lượng SP',
+      inSL: 'SL / 1 Cont',
+      inSoCont: 'Số Cont SP',
       inGia: 'Đơn giá SP',
       inVAT: 'Thuế VAT',
       bomPcsPerCarton: 'Số trái / thùng',
@@ -614,6 +615,7 @@
           if (d.draftSp.tenSP !== undefined) setIfNotFocused('inTenSP', d.draftSp.tenSP);
           if (d.draftSp.dvt !== undefined) setIfNotFocused('inDVT', d.draftSp.dvt);
           if (d.draftSp.sl !== undefined) setIfNotFocused('inSL', d.draftSp.sl);
+          if (d.draftSp.soCont !== undefined) setIfNotFocused('inSoCont', d.draftSp.soCont);
           if (d.draftSp.gia !== undefined) setIfNotFocused('inGia', d.draftSp.gia);
           if (d.draftSp.vat !== undefined) setIfNotFocused('inVAT', d.draftSp.vat);
         }
@@ -977,6 +979,7 @@
           tenSP: document.getElementById('inTenSP')?.value ?? '',
           dvt: document.getElementById('inDVT')?.value ?? 'CTN',
           sl: document.getElementById('inSL')?.value ?? '1',
+          soCont: document.getElementById('inSoCont')?.value ?? '1',
           gia: document.getElementById('inGia')?.value ?? '0',
           vat: document.getElementById('inVAT')?.value ?? '8'
         },
@@ -2355,6 +2358,8 @@
       const tenSP = document.getElementById('inTenSP')?.value.trim();
       const dvt = document.getElementById('inDVT')?.value.trim() || 'CTN';
       const sl = parseFloat(document.getElementById('inSL')?.value) || 1;
+      const soContRaw = parseFloat(document.getElementById('inSoCont')?.value);
+      const soCont = (soContRaw && soContRaw > 0) ? soContRaw : 1;
       const gia = parseFloat(document.getElementById('inGia')?.value) || 0;
       const vat = document.getElementById('inVAT')?.value || '8';
       const anh = window.currentSpImageBase64 || '';
@@ -2378,6 +2383,7 @@
         tenSP,
         dvt,
         sl,
+        soCont,
         gia,
         vat,
         anh,
@@ -2407,6 +2413,9 @@
       window.draftBaseGoodsPriceCur = undefined;
       document.getElementById('inTenSP').value = '';
       document.getElementById('inSL').value = '1';
+      if (document.getElementById('inSoCont')) document.getElementById('inSoCont').value = '1';
+      dongBoTrangThaiNutChonCont(1);
+      dongBoTongSoContGioHangXuongLogistics();
       xoaAnhSpTam();
 
       renderTable();
@@ -2424,6 +2433,9 @@
       document.getElementById('inTenSP').value = item.tenSP || '';
       document.getElementById('inDVT').value = item.dvt || 'CTN';
       document.getElementById('inSL').value = item.sl || 1;
+      const itemCont = Math.max(0.1, Number(item.soCont) || 1);
+      if (document.getElementById('inSoCont')) document.getElementById('inSoCont').value = itemCont;
+      dongBoTrangThaiNutChonCont(itemCont);
       document.getElementById('inGia').value = item.gia || 0;
       if (document.getElementById('inVAT')) document.getElementById('inVAT').value = item.vat || '8';
 
@@ -2468,6 +2480,7 @@
         const btnAdd = document.getElementById('btnAddCartMain');
         if (btnAdd) btnAdd.innerText = '+ Thêm Sản Phẩm Vào Đơn';
       }
+      dongBoTongSoContGioHangXuongLogistics();
       renderTable();
       updatePreview();
       hienToast("🗑️ Đã xóa dòng sản phẩm khỏi bảng báo giá!");
@@ -2500,6 +2513,8 @@
         const miniRows = [];
         window.gioHang.forEach((item, idx) => {
           const tenNgan = (item.tenSP || '').split('\n')[0];
+          const itemCont = Math.max(0.1, Number(item.soCont) || 1);
+          const itemTotalQty = (Number(item.sl) || 0) * itemCont;
           const bomCount = item.bomSnapshot?.items?.length || 0;
           const bomPcs = item.bomSnapshot?.pcsPerCarton || 9;
           const hasOrdFreight = (Number(item.appliedOrderCostInCur) || 0) > 0;
@@ -2513,10 +2528,18 @@
             <tr>
               <td>
                 <div style="font-weight:700;color:var(--sap-text);">${escapeHtml(item.maSP)}</div>
-                <div style="font-size:11px;color:var(--sap-text-secondary);max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(tenNgan)}">${escapeHtml(tenNgan)}</div>
+                <div style="font-size:11px;color:var(--sap-text-secondary);max-width:136px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escapeHtml(tenNgan)}">${escapeHtml(tenNgan)}</div>
                 ${bomMiniBadge}
               </td>
-              <td style="font-weight:700;white-space:nowrap;">${item.sl} <span style="font-size:10.5px;color:var(--sap-muted);">${escapeHtml(item.dvt)}</span></td>
+              <td style="font-weight:700;white-space:nowrap;">
+                <div>${(Number(item.sl) || 0).toLocaleString('vi-VN')} <span style="font-size:10px;color:var(--sap-muted);">${escapeHtml(item.dvt)}/cont</span></div>
+                <div style="display:inline-flex;align-items:center;gap:3px;margin-top:3px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:1px 3px;">
+                  <button type="button" onclick="doiSoContTrongGio(${idx}, -1)" title="Giảm 1 Cont" style="border:none;background:#ffffff;color:#1d4ed8;font-weight:800;font-size:11px;width:17px;height:17px;border-radius:4px;cursor:pointer;line-height:1;padding:0;">−</button>
+                  <span style="font-size:10.5px;font-weight:800;color:#1d4ed8;min-width:38px;text-align:center;">${itemCont} Cont</span>
+                  <button type="button" onclick="doiSoContTrongGio(${idx}, 1)" title="Tăng 1 Cont" style="border:none;background:#ffffff;color:#1d4ed8;font-weight:800;font-size:11px;width:17px;height:17px;border-radius:4px;cursor:pointer;line-height:1;padding:0;">+</button>
+                </div>
+                ${itemCont !== 1 ? `<div style="font-size:10px;color:#047857;font-weight:800;margin-top:1px;">= ${Math.round(itemTotalQty).toLocaleString('vi-VN')} ${escapeHtml(item.dvt)}</div>` : ''}
+              </td>
               <td>${item.anh ? `<img src="${item.anh}" style="height:38px;width:44px;object-fit:cover;border-radius:5px;border:1px solid #cbd5e1;background:#fff;">` : '<span style="color:#94a3b8;font-size:10.5px;">—</span>'}</td>
               <td style="text-align:right; white-space:nowrap;">
                 <button type="button" onclick="diChuyenGio(${idx}, -1)" title="Đưa lên" style="background:#f1f5f9; color:var(--sap-text-secondary); border:1px solid #cbd5e1; padding:3px 6px; border-radius:6px; font-size:10.5px; font-weight:700; cursor:pointer;">↑</button>
@@ -2568,18 +2591,24 @@
           tableRows.push(`<tr class="a4-empty-row"><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">Chưa có sản phẩm trong bảng báo giá</td></tr>`);
         } else {
           window.gioHang.forEach((item, idx) => {
-            const tienTruocThue = item.sl * item.gia;
+            const slPerCont = Number(item.sl) || 0;
+            const soCont = Math.max(0.1, Number(item.soCont) || 1);
+            const tongSlDong = slPerCont * soCont;
+            const tienTruocThue = tongSlDong * item.gia;
             const vatNum = (item.vat === 'KKKNT') ? 0 : (parseFloat(item.vat) || 0);
             const thanhTien = tienTruocThue + (tienTruocThue * vatNum / 100);
             tongTien += thanhTien;
             const itemRowCls = idx === window.gioHang.length - 1 ? 'a4-item-row a4-last-item-row' : 'a4-item-row';
+            const slCellVn = soCont !== 1
+              ? `<div class="a4-cell-val">${slPerCont.toLocaleString('vi-VN')}</div><div style="font-size:10px;font-weight:800;color:var(--doc-primary);margin-top:2px;">× ${soCont} Cont (${Math.round(tongSlDong).toLocaleString('vi-VN')})</div>`
+              : `<div class="a4-cell-val">${slPerCont.toLocaleString('vi-VN')}</div>`;
 
             tableRows.push(`
               <tr class="${itemRowCls}">
                 <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                 <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
                 <td style="text-align:center;"><div class="a4-cell-val">${escapeHtml(item.dvt)}</div></td>
-                ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('vi-VN')}</div></td>` : ''}
+                ${showVolume ? `<td style="text-align:center;font-weight:700;">${slCellVn}</td>` : ''}
                 <td style="text-align:right;"><div class="a4-cell-val">${item.gia.toLocaleString('vi-VN')}</div></td>
                 <td style="text-align:center;"><div class="a4-cell-val">${item.vat === 'KKKNT' ? 'KKKNT' : item.vat + '%'}</div></td>
                 <td style="text-align:right;font-weight:700;"><div class="a4-cell-val">${Math.round(thanhTien).toLocaleString('vi-VN')}</div></td>
@@ -2610,21 +2639,24 @@
           }
         }
       } else if (isExport) {
+        const contTypeShort = volType.includes('20RF') ? "20'RF" : "40'RF";
+        const fmtContNum = (n) => Number.isInteger(n) ? String(n).padStart(2, '0') : String(n);
+
         if (isPI) {
           headerRow.innerHTML = isCN ? `
-            <th width="42"><span class="th-en">NO.</span><span class="th-sub-cn">序号</span></th>
+            <th width="38"><span class="th-en">NO.</span><span class="th-sub-cn">序号</span></th>
             <th><span class="th-en">DESCRIPTION OF GOODS</span><span class="th-sub-cn">货物名称及规格</span></th>
-            ${showVolume ? '<th width="86"><span class="th-en">QTY (CTN)</span><span class="th-sub-cn">数量 (箱)</span></th>' : ''}
-            <th width="112"><span class="th-en">UNIT PRICE (${currency})</span><span class="th-sub-cn">单价 (${currency}/箱)</span></th>
-            <th width="106"><span class="th-en">AMOUNT (${currency})</span><span class="th-sub-cn">金额 (${currency})</span></th>
-            ${showImage ? '<th width="174"><span class="th-en">PHOTO</span><span class="th-sub-cn">产品图片</span></th>' : ''}
+            ${showVolume ? `<th width="76"><span class="th-en">CTNS/CONT</span><span class="th-sub-cn">单柜箱数</span></th><th width="72"><span class="th-en">CONTS</span><span class="th-sub-cn">柜数 (${contTypeShort})</span></th>` : ''}
+            <th width="102"><span class="th-en">UNIT PRICE (${currency})</span><span class="th-sub-cn">单价 (${currency}/箱)</span></th>
+            <th width="98"><span class="th-en">AMOUNT (${currency})</span><span class="th-sub-cn">金额 (${currency})</span></th>
+            ${showImage ? '<th width="164"><span class="th-en">PHOTO</span><span class="th-sub-cn">产品图片</span></th>' : ''}
           ` : `
-            <th width="38">NO.</th>
+            <th width="36">NO.</th>
             <th>DESCRIPTION OF GOODS</th>
-            ${showVolume ? '<th width="78">QTY (CTN)</th>' : ''}
-            <th width="96">UNIT PRICE<br>(${currency}/CTN)</th>
-            <th width="98">AMOUNT (${currency})</th>
-            ${showImage ? '<th width="174">PHOTO</th>' : ''}
+            ${showVolume ? `<th width="74">CTNS /<br>CONT</th><th width="68">CONTS<br>(${contTypeShort})</th>` : ''}
+            <th width="92">UNIT PRICE<br>(${currency}/CTN)</th>
+            <th width="96">AMOUNT<br>(${currency})</th>
+            ${showImage ? '<th width="166">PHOTO</th>' : ''}
           `;
         } else {
           headerRow.innerHTML = isCN ? `
@@ -2642,31 +2674,48 @@
           `;
         }
 
-        const colSpanEmpty = (isPI ? 4 : 3) + (showVolume ? 1 : 0) + (showImage ? 1 : 0);
+        const colSpanEmpty = (isPI ? (showVolume ? 6 : 4) : (3 + (showVolume ? 1 : 0))) + (showImage ? 1 : 0);
         if (window.gioHang.length === 0) {
           tableRows.push(`<tr class="a4-empty-row"><td colspan="${colSpanEmpty}" style="text-align:center;color:#94a3b8;padding:20px;font-style:italic;">${isCN ? 'No items added yet / 暂无产品明细' : 'No items added yet'}</td></tr>`);
         } else {
+          let tongSoContPI = 0;
+          let tongThungPI = 0;
+
           window.gioHang.forEach((item, idx) => {
-            const amount = item.sl * item.gia;
+            const slPerCont = Number(item.sl) || 0;
+            const soCont = Math.max(0.1, Number(item.soCont) || 1);
+            const tongSlDong = slPerCont * soCont;
+            const amount = tongSlDong * item.gia;
             tongTien += amount;
+            tongSoContPI += soCont;
+            tongThungPI += tongSlDong;
             const itemRowCls = idx === window.gioHang.length - 1 ? 'a4-item-row a4-last-item-row' : 'a4-item-row';
 
             if (isPI) {
+              const contSubLine = soCont !== 1
+                ? `<div style="font-size:10px;font-weight:700;color:#475569;margin-top:2px;">(${Math.round(tongSlDong).toLocaleString('en-US')} ${isCN ? '箱' : 'CTNS'})</div>`
+                : '';
               tableRows.push(`
                 <tr class="${itemRowCls}">
                   <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                   <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
-                  ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('en-US')}</div></td>` : ''}
+                  ${showVolume ? `
+                    <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${slPerCont.toLocaleString('en-US')}</div></td>
+                    <td style="text-align:center;font-weight:800;color:var(--doc-primary);"><div class="a4-cell-val">${fmtContNum(soCont)}</div>${contSubLine}</td>
+                  ` : ''}
                   <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></td>
                   <td style="text-align:right;font-weight:700;"><div class="a4-cell-val">${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></td>
                   ${showImage ? `<td style="text-align:center;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
                 </tr>`);
             } else {
+              const quoteMultiContSub = soCont !== 1
+                ? `<div style="font-size:10px;font-weight:800;color:var(--doc-primary);margin-top:2px;">${isCN ? `× ${fmtContNum(soCont)}柜 (共 ${Math.round(tongSlDong).toLocaleString('en-US')} 箱)` : `× ${fmtContNum(soCont)} x ${contTypeShort} (${Math.round(tongSlDong).toLocaleString('en-US')} CTNS)`}</div>`
+                : '';
               tableRows.push(`
                 <tr class="${itemRowCls}">
                   <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                   <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
-                  ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('en-US')}</div></td>` : ''}
+                  ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${slPerCont.toLocaleString('en-US')}</div>${quoteMultiContSub}</td>` : ''}
                   <td style="text-align:center;font-weight:700;font-size:13px;"><div class="a4-cell-val">${item.gia.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div></td>
                   ${showImage ? `<td style="text-align:center;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
                 </tr>`);
@@ -2674,9 +2723,14 @@
           });
 
           if (isPI && showTotal) {
+            const totalSummaryTag = showVolume
+              ? (isCN
+                ? `TOTAL AMOUNT / 总金额 (${fmtContNum(tongSoContPI)}x${contTypeShort} • ${Math.round(tongThungPI).toLocaleString('en-US')}箱):`
+                : `TOTAL AMOUNT (${fmtContNum(tongSoContPI)} x ${contTypeShort} — ${Math.round(tongThungPI).toLocaleString('en-US')} CTNS):`)
+              : (isCN ? `TOTAL AMOUNT / 总金额 (${currency}):` : `TOTAL AMOUNT (${currency}):`);
             tableRows.push(`
               <tr class="a4-total-row" style="background:#f8fafc; font-weight:800;">
-                <td class="a4-total-lbl" colspan="${showVolume ? 4 : 3}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">${isCN ? `TOTAL AMOUNT / 总金额 (${currency}):` : `TOTAL AMOUNT (${currency}):`}</div></td>
+                <td class="a4-total-lbl" colspan="${showVolume ? 5 : 3}" style="text-align:right; padding-right:12px;"><div class="a4-cell-val">${totalSummaryTag}</div></td>
                 <td class="a4-total-val" colspan="${showImage ? 2 : 1}" style="text-align:right; color:var(--doc-primary); font-size:14px;"><div class="a4-cell-val">${tongTien.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}</div></td>
               </tr>`);
           }
@@ -2710,14 +2764,20 @@
         } else {
           let tongSL = 0;
           window.gioHang.forEach((item, idx) => {
-            tongSL += Number(item.sl) || 0;
+            const slPerCont = Number(item.sl) || 0;
+            const soCont = Math.max(0.1, Number(item.soCont) || 1);
+            const tongSlDong = slPerCont * soCont;
+            tongSL += tongSlDong;
             const itemRowCls = idx === window.gioHang.length - 1 ? 'a4-item-row a4-last-item-row' : 'a4-item-row';
+            const xkSlCell = soCont !== 1
+              ? `<div class="a4-cell-val">${slPerCont.toLocaleString('vi-VN')}</div><div style="font-size:10px;font-weight:800;color:var(--doc-primary);margin-top:2px;">× ${soCont} Cont (${Math.round(tongSlDong).toLocaleString('vi-VN')})</div>`
+              : `<div class="a4-cell-val">${slPerCont.toLocaleString('vi-VN')}</div>`;
             tableRows.push(`
               <tr class="${itemRowCls}">
                 <td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${idx + 1}</div></td>
                 <td style="text-align:left;">${renderMoTaHangHoaA4(item.tenSP)}</td>
                 <td style="text-align:center;"><div class="a4-cell-val">${escapeHtml(item.dvt)}</div></td>
-                ${showVolume ? `<td style="text-align:center;font-weight:700;"><div class="a4-cell-val">${item.sl.toLocaleString('vi-VN')}</div></td>` : ''}
+                ${showVolume ? `<td style="text-align:center;font-weight:700;">${xkSlCell}</td>` : ''}
                 ${showImage ? `<td style="text-align:center;padding:8px;">${item.anh ? `<img src="${item.anh}" class="pdf-product-img">` : ''}</td>` : ''}
               </tr>`);
           });
@@ -3075,36 +3135,59 @@
       }
     };
 
+    function dongBoTrangThaiNutChonCont(activeCont) {
+      document.querySelectorAll('.sp-preset-cont').forEach(btn => {
+        const m = (btn.getAttribute('onclick') || '').match(/\((\d+)\)/);
+        if (m) btn.classList.toggle('active', Number(m[1]) === Number(activeCont));
+      });
+    }
+
+    function dongBoTongSoContGioHangXuongLogistics() {
+      const ordContEl = document.getElementById('ordContCount');
+      if (!ordContEl) return;
+      if (window.gioHang && window.gioHang.length > 0) {
+        const sumCont = window.gioHang.reduce((acc, it) => acc + Math.max(0.1, Number(it.soCont) || 1), 0);
+        ordContEl.value = String(Number(sumCont.toFixed(2)));
+      } else {
+        const draftCont = Math.max(0.1, parseFloat(document.getElementById('inSoCont')?.value) || 1);
+        ordContEl.value = String(draftCont);
+      }
+    }
+
+    window.khiSuaTaySoContSP = function() {
+      const n = Math.max(0.1, parseFloat(document.getElementById('inSoCont')?.value) || 1);
+      dongBoTrangThaiNutChonCont(n);
+      if (!window.gioHang || window.gioHang.length === 0) {
+        const ordContEl = document.getElementById('ordContCount');
+        if (ordContEl) ordContEl.value = String(n);
+      }
+      if (typeof window.tinhChiPhiLogisticsCaDon === 'function') window.tinhChiPhiLogisticsCaDon(true);
+      if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
+    };
+
+    window.doiSoContTrongGio = function(idx, delta) {
+      const item = window.gioHang?.[idx];
+      if (!item) return;
+      const cur = Math.max(1, Math.round(Number(item.soCont) || 1));
+      const next = Math.max(1, cur + delta);
+      if (next === cur) return;
+      item.soCont = next;
+      duLieuDaThayDoiBoiNguoiDung = true;
+      dongBoTongSoContGioHangXuongLogistics();
+      if (typeof window.tinhChiPhiLogisticsCaDon === 'function') window.tinhChiPhiLogisticsCaDon(false);
+      renderTable();
+      updatePreview();
+      const totalCtn = Math.round((Number(item.sl) || 0) * next);
+      hienToast(`📦 Dòng #${idx + 1}: ${(Number(item.sl) || 0).toLocaleString('vi-VN')} × ${next} Cont = ${totalCtn.toLocaleString('vi-VN')} ${item.dvt}`);
+    };
+
     window.chonNhanhSoContSanPham = function(numCont) {
       const n = Math.max(1, Number(numCont) || 1);
-      const volSel = document.getElementById('inVolumeType');
-      const curVol = volSel?.value || '(CTNS/40RF)';
-      const is20 = curVol.includes('20RF');
-      const unitsPerContRaw = parseFloat(document.getElementById('ordUnitsPerCont')?.value);
-      const basePerCont = (unitsPerContRaw && unitsPerContRaw > 0) ? unitsPerContRaw : (is20 ? 1000 : 1980);
-      const totalQty = Math.round(n * basePerCont);
+      const soContEl = document.getElementById('inSoCont');
+      if (soContEl) soContEl.value = String(n);
+      dongBoTrangThaiNutChonCont(n);
 
-      const slEl = document.getElementById('inSL');
-      if (slEl) slEl.value = String(totalQty);
-      const dvtEl = document.getElementById('inDVT');
-      if (dvtEl && (!dvtEl.value.trim() || /^(ctn|ctns|thùng)$/i.test(dvtEl.value.trim()))) {
-        dvtEl.value = (window.cheDoHienTai === 'BG_VN' || window.cheDoHienTai === 'XK') ? 'Thùng' : 'CTN';
-      }
-
-      // Đồng bộ Số lượng Cont xuống bảng Chi phí chung cả đơn / Container
-      const ordContEl = document.getElementById('ordContCount');
-      if (ordContEl) ordContEl.value = String(n);
-
-      // Tự động đồng bộ nhãn cột VOLUME trên Quote khi chọn 1/2/3/4 Cont
-      const isPI = Boolean(document.getElementById('chkIsPI')?.checked);
-      if (volSel && !isPI) {
-        const targetOpt = n === 1
-          ? (is20 ? '(CTNS/20RF)' : '(CTNS/40RF)')
-          : (is20 && n === 2 ? '(CTNS / 2x20RF)' : (!is20 && n <= 4 ? `(CTNS / ${n}x40RF)` : '(CTNS)'));
-        if (Array.from(volSel.options).some(o => o.value === targetOpt)) {
-          volSel.value = targetOpt;
-        }
-      }
+      const is20 = (document.getElementById('inVolumeType')?.value || '').includes('20RF');
       const shipSel = document.getElementById('selContShipment');
       if (shipSel) {
         const shipKey = `${n}x${is20 ? '20' : '40'}RF`;
@@ -3113,11 +3196,25 @@
         }
       }
 
+      // Nếu giỏ hàng đang có sẵn 1 sản phẩm và người dùng chưa gõ thêm SP mới -> cập nhật trực tiếp Số Cont cho SP trong giỏ để nhảy tiền PI ngay!
+      const isTypingNewSp = Boolean(document.getElementById('inTenSP')?.value.trim()) && dangSuaGioIndex === -1;
+      if (!isTypingNewSp && dangSuaGioIndex === -1 && window.gioHang && window.gioHang.length === 1) {
+        window.gioHang[0].soCont = n;
+        duLieuDaThayDoiBoiNguoiDung = true;
+        dongBoTongSoContGioHangXuongLogistics();
+        if (typeof window.tinhChiPhiLogisticsCaDon === 'function') window.tinhChiPhiLogisticsCaDon(true);
+        renderTable();
+        updatePreview();
+        const sl1 = Number(window.gioHang[0].sl) || 0;
+        hienToast(`📦 Đã đặt ${n} Cont (${sl1.toLocaleString('vi-VN')} × ${n} = ${Math.round(sl1 * n).toLocaleString('vi-VN')} ${window.gioHang[0].dvt})!`);
+        return;
+      }
+
       duLieuDaThayDoiBoiNguoiDung = true;
+      dongBoTongSoContGioHangXuongLogistics();
       if (typeof window.tinhChiPhiLogisticsCaDon === 'function') window.tinhChiPhiLogisticsCaDon(true);
       if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
-      renderTable();
-      hienToast(`📦 Đã áp quy mô ${n} Cont = ${totalQty.toLocaleString('vi-VN')} thùng (${basePerCont.toLocaleString('vi-VN')} thùng/cont)!`);
+      hienToast(`📦 Đã chọn ${n} Cont (SL 1 Cont giữ nguyên, tổng tiền PI sẽ tự nhân × ${n} Cont)!`);
     };
 
     window.taoDonMoi = function() {
@@ -3141,6 +3238,9 @@
       document.getElementById('inNgay').value = new Date().toLocaleDateString('vi-VN');
       if (document.getElementById('inDieuKhoan')) document.getElementById('inDieuKhoan').value = '';
       if (document.getElementById('inNotesRieng')) document.getElementById('inNotesRieng').value = '';
+      if (document.getElementById('inSoCont')) document.getElementById('inSoCont').value = '1';
+      if (document.getElementById('ordContCount')) document.getElementById('ordContCount').value = '1';
+      dongBoTrangThaiNutChonCont(1);
       xoaAnhSpTam();
       xoaHieuUngConTroDongNghiep();
       if (typeof window.batTatKhungChiPhiCaDon === 'function') window.batTatKhungChiPhiCaDon(false, true);
@@ -3423,6 +3523,8 @@
         if (document.getElementById('inTenSP')) document.getElementById('inTenSP').value = d.draftSp.tenSP || '';
         if (document.getElementById('inDVT')) document.getElementById('inDVT').value = d.draftSp.dvt || 'CTN';
         if (document.getElementById('inSL')) document.getElementById('inSL').value = d.draftSp.sl || '1';
+        if (document.getElementById('inSoCont')) document.getElementById('inSoCont').value = d.draftSp.soCont || '1';
+        dongBoTrangThaiNutChonCont(parseFloat(d.draftSp.soCont) || 1);
         if (document.getElementById('inGia')) document.getElementById('inGia').value = d.draftSp.gia || '0';
         if (document.getElementById('inVAT') && d.draftSp.vat) document.getElementById('inVAT').value = d.draftSp.vat;
       }
@@ -5115,11 +5217,13 @@
       const pcsRaw = parseFloat(document.getElementById('bomPcsPerCarton')?.value);
       const pcs = (pcsRaw && pcsRaw > 0) ? pcsRaw : 1;
       const orderMode = document.getElementById('bomOrderCalcMode')?.value || 'CARTON';
-      const orderSl = Math.max(0, parseFloat(document.getElementById('inSL')?.value) || 0);
+      const rawSlPerCont = Math.max(0, parseFloat(document.getElementById('inSL')?.value) || 0);
+      const draftSoCont = Math.max(0.1, parseFloat(document.getElementById('inSoCont')?.value) || 1);
+      const orderSl = rawSlPerCont * draftSoCont;
       const marginPct = parseFloat(document.getElementById('bomMarginPct')?.value) || 0;
 
       // Đồng bộ trạng thái nút chọn nhanh 9 / 10 / 12 / 15 / 24 trái/thùng (không chạm nút Cont)
-      document.querySelectorAll('.bom-preset-pcs:not(.ord-preset-cont)').forEach(btn => {
+      document.querySelectorAll('.bom-preset-pcs:not(.ord-preset-cont):not(.sp-preset-cont)').forEach(btn => {
         const m = (btn.getAttribute('onclick') || '').match(/\((\d+)\)/);
         if (m) btn.classList.toggle('active', Number(m[1]) === pcs);
       });
@@ -5390,7 +5494,9 @@
     function tinhTongSanLuongGioHangTheoDonVi(targetUnitType, defaultPcs = 9) {
       let sum = 0;
       (window.gioHang || []).forEach(it => {
-        const sl = Math.max(0, Number(it.sl) || 0);
+        const slPerCont = Math.max(0, Number(it.sl) || 0);
+        const soCont = Math.max(0.1, Number(it.soCont) || 1);
+        const sl = slPerCont * soCont;
         const itPcs = Math.max(1, Number(it.bomSnapshot?.pcsPerCarton) || bocTachSoTraiTuMoTa(it.tenSP) || defaultPcs || 9);
         const isFruit = laDonViTinhTheoTrai(it.dvt);
         if (targetUnitType === 'CARTON') {
@@ -5414,7 +5520,8 @@
       const markupOnLogistics = Boolean(document.getElementById('chkMarkupOnLogistics')?.checked);
 
       const cartSum = tinhTongSanLuongGioHangTheoDonVi(allocUnitType, pcsRef);
-      const draftSl = Math.max(0, parseFloat(document.getElementById('inSL')?.value) || 0);
+      const draftSl = (Math.max(0, parseFloat(document.getElementById('inSL')?.value) || 0))
+        * (Math.max(0.1, parseFloat(document.getElementById('inSoCont')?.value) || 1));
 
       let totalAllocUnits = contCount * unitsPerCont;
       let usedCartFallback = false;
@@ -5797,7 +5904,8 @@
         const scalePerLine = allPlaceholderOnes ? (alloc.totalAllocUnits / window.gioHang.length) : 1;
 
         window.gioHang.forEach(it => {
-          const effQty = (Math.max(0, Number(it.sl) || 0)) * scalePerLine;
+          const itemCont = Math.max(0.1, Number(it.soCont) || 1);
+          const effQty = (Math.max(0, Number(it.sl) || 0) * itemCont) * scalePerLine;
           const isFruitItem = laDonViTinhTheoTrai(it.dvt);
           const itemRevVnd = (Number(it.gia) || 0) * activeFx * effQty;
           grandRevenueVnd += itemRevVnd;

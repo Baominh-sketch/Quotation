@@ -548,16 +548,17 @@
               </div>
 
               <div class="row">
-                <div class="form-group col"><label>Mã SP</label><input type="text" id="inMaSPMoi" placeholder="Tự động"></div>
-                <div class="form-group col"><label>ĐVT</label><input type="text" id="inDVT" value="CTN" oninput="renderTable()"></div>
-                <div class="form-group col"><label>Số lượng</label><input type="number" inputmode="decimal" id="inSL" value="1" min="0" step="any" oninput="tinhGiaThanhNguyenLieu(false)"></div>
+                <div class="form-group col" style="flex:0.85;"><label>Mã SP</label><input type="text" id="inMaSPMoi" placeholder="Tự động"></div>
+                <div class="form-group col" style="flex:0.75;"><label>ĐVT</label><input type="text" id="inDVT" value="CTN" oninput="renderTable()"></div>
+                <div class="form-group col" style="flex:1.15;"><label title="Số lượng thùng đóng trong 1 Container (VD: 1980)">SL / 1 Cont</label><input type="number" inputmode="decimal" id="inSL" value="1" min="0" step="any" oninput="tinhGiaThanhNguyenLieu(false)"></div>
+                <div class="form-group col" style="flex:0.9;"><label style="color:var(--sap-brand);font-weight:800;" title="Số lượng Container khách đặt (PI sẽ nhân SL 1 Cont × Số Cont × Đơn giá)">Số Cont</label><input type="number" inputmode="decimal" id="inSoCont" value="1" min="0.1" step="any" oninput="khiSuaTaySoContSP()" style="font-weight:800;color:var(--sap-brand);"></div>
               </div>
               <div class="bom-preset-row" style="margin-top:-4px;margin-bottom:10px;">
-                <span style="font-size:10.5px;font-weight:700;color:var(--sap-muted);margin-right:2px;flex-shrink:0;">Nhân nhanh theo Cont:</span>
-                <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoContSanPham(1)" title="Tự điền SL = 1 Cont &amp; đồng bộ tính cước 1 Cont">1 Cont</button>
-                <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoContSanPham(2)" title="Tự điền SL = 2 Cont (VD: 3.960 thùng) &amp; đồng bộ tính cước 2 Cont">2 Cont</button>
-                <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoContSanPham(3)" title="Tự điền SL = 3 Cont &amp; đồng bộ tính cước 3 Cont">3 Cont</button>
-                <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoContSanPham(4)" title="Tự điền SL = 4 Cont &amp; đồng bộ tính cước 4 Cont">4 Cont</button>
+                <span style="font-size:10.5px;font-weight:700;color:var(--sap-muted);margin-right:2px;flex-shrink:0;">Chọn Số Cont:</span>
+                <button type="button" class="bom-preset-pcs sp-preset-cont active" onclick="chonNhanhSoContSanPham(1)" title="Giữ nguyên SL 1 Cont &amp; đặt Số Cont = 1">1 Cont</button>
+                <button type="button" class="bom-preset-pcs sp-preset-cont" onclick="chonNhanhSoContSanPham(2)" title="Giữ nguyên SL 1 Cont &amp; đặt Số Cont = 2 để nhân tiền PI">2 Cont</button>
+                <button type="button" class="bom-preset-pcs sp-preset-cont" onclick="chonNhanhSoContSanPham(3)" title="Giữ nguyên SL 1 Cont &amp; đặt Số Cont = 3 để nhân tiền PI">3 Cont</button>
+                <button type="button" class="bom-preset-pcs sp-preset-cont" onclick="chonNhanhSoContSanPham(4)" title="Giữ nguyên SL 1 Cont &amp; đặt Số Cont = 4 để nhân tiền PI">4 Cont</button>
               </div>
 
               <!-- BẢNG TÍNH GIÁ THÀNH NGUYÊN LIỆU NỘI BỘ (BOM COSTING — CHỈ LƯU NỘI BỘ, KHÔNG IN LÊN TỜ A4) -->
