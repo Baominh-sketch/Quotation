@@ -1067,7 +1067,7 @@
     };
 
     // Theo dõi ô đang nhập & kích hoạt đồng bộ Live ~0.4s kiểu Google Sheets
-    const NON_SYNC_SELECT_IDS = new Set(['savedOrdersSelect', 'khSelect', 'spSelect', 'bankSelect', 'logoMasterSelect', 'wmMasterSelect', 'bomMasterNlSelect', 'ordCostMasterSelect', 'inMailAppSelect', 'zoomSelectBox']);
+    const NON_SYNC_SELECT_IDS = new Set(['savedOrdersSelect', 'khSelect', 'spSelect', 'bankSelect', 'logoMasterSelect', 'wmMasterSelect', 'bomMasterNlSelect', 'ordCostMasterSelect', 'inMailAppSelect', 'zoomSelectBox', 'pdfPageFitSelect', 'selContShipment']);
 
     document.addEventListener('focusin', (e) => {
       const t = e.target;
@@ -3043,11 +3043,25 @@
       duLieuDaThayDoiBoiNguoiDung = true;
       const inc = document.getElementById('selIncoterm')?.value || 'FOB';
       const port = (document.getElementById('inPortName')?.value.trim() || 'HO CHI MINH CITY').toUpperCase();
+      const contSpec = document.getElementById('selContShipment')?.value || '';
       const lead = document.getElementById('inLeadTime')?.value.trim();
       const isCN = (window.cheDoHienTai === 'BG_CN');
       let line = isCN
         ? `The above rates are ${inc} ${port}.\n以上报价贸易条款为：${inc} ${port}。`
         : `The above rates are ${inc} ${port}.`;
+      if (contSpec) {
+        const m = contSpec.match(/^(\d+)x(20|40)RF$/i);
+        if (m) {
+          const nCont = parseInt(m[1], 10);
+          const ft = m[2];
+          const unitsPerCont = Math.max(1, parseFloat(document.getElementById('ordUnitsPerCont')?.value) || (ft === '20' ? 1000 : 1980));
+          const totalCtns = Math.round(nCont * unitsPerCont);
+          const padCont = String(nCont).padStart(2, '0');
+          line += isCN
+            ? `\nShipment Volume: ${padCont} x ${ft}'RF Container${nCont > 1 ? 's' : ''} (Approx. ${totalCtns.toLocaleString('en-US')} Cartons).\n装柜规模：${padCont} x ${ft}尺冷藏柜（约 ${totalCtns.toLocaleString('en-US')} 箱）。`
+            : `\nShipment Volume: ${padCont} x ${ft}'RF Container${nCont > 1 ? 's' : ''} (Approx. ${totalCtns.toLocaleString('en-US')} Cartons).`;
+        }
+      }
       if (lead) {
         line += isCN
           ? `\nEstimated Lead Time: ${lead}.\n预计交货期：${lead}。`
@@ -3059,6 +3073,51 @@
         window.dongBoPortVaoNoteGiaCuoc(false);
         updatePreview();
       }
+    };
+
+    window.chonNhanhSoContSanPham = function(numCont) {
+      const n = Math.max(1, Number(numCont) || 1);
+      const volSel = document.getElementById('inVolumeType');
+      const curVol = volSel?.value || '(CTNS/40RF)';
+      const is20 = curVol.includes('20RF');
+      const unitsPerContRaw = parseFloat(document.getElementById('ordUnitsPerCont')?.value);
+      const basePerCont = (unitsPerContRaw && unitsPerContRaw > 0) ? unitsPerContRaw : (is20 ? 1000 : 1980);
+      const totalQty = Math.round(n * basePerCont);
+
+      const slEl = document.getElementById('inSL');
+      if (slEl) slEl.value = String(totalQty);
+      const dvtEl = document.getElementById('inDVT');
+      if (dvtEl && (!dvtEl.value.trim() || /^(ctn|ctns|thùng)$/i.test(dvtEl.value.trim()))) {
+        dvtEl.value = (window.cheDoHienTai === 'BG_VN' || window.cheDoHienTai === 'XK') ? 'Thùng' : 'CTN';
+      }
+
+      // Đồng bộ Số lượng Cont xuống bảng Chi phí chung cả đơn / Container
+      const ordContEl = document.getElementById('ordContCount');
+      if (ordContEl) ordContEl.value = String(n);
+
+      // Tự động đồng bộ nhãn cột VOLUME trên Quote khi chọn 1/2/3/4 Cont
+      const isPI = Boolean(document.getElementById('chkIsPI')?.checked);
+      if (volSel && !isPI) {
+        const targetOpt = n === 1
+          ? (is20 ? '(CTNS/20RF)' : '(CTNS/40RF)')
+          : (is20 && n === 2 ? '(CTNS / 2x20RF)' : (!is20 && n <= 4 ? `(CTNS / ${n}x40RF)` : '(CTNS)'));
+        if (Array.from(volSel.options).some(o => o.value === targetOpt)) {
+          volSel.value = targetOpt;
+        }
+      }
+      const shipSel = document.getElementById('selContShipment');
+      if (shipSel) {
+        const shipKey = `${n}x${is20 ? '20' : '40'}RF`;
+        if (Array.from(shipSel.options).some(o => o.value === shipKey)) {
+          shipSel.value = shipKey;
+        }
+      }
+
+      duLieuDaThayDoiBoiNguoiDung = true;
+      if (typeof window.tinhChiPhiLogisticsCaDon === 'function') window.tinhChiPhiLogisticsCaDon(true);
+      if (typeof window.tinhGiaThanhNguyenLieu === 'function') window.tinhGiaThanhNguyenLieu(false);
+      renderTable();
+      hienToast(`📦 Đã áp quy mô ${n} Cont = ${totalQty.toLocaleString('vi-VN')} thùng (${basePerCont.toLocaleString('vi-VN')} thùng/cont)!`);
     };
 
     window.taoDonMoi = function() {
@@ -3532,6 +3591,10 @@
       }
     }
 
+    window.luuCheDoTrangPDF = function(modeVal) {
+      try { localStorage.setItem('argon_pdf_page_fit', modeVal || 'fit-1-page'); } catch (e) {}
+    };
+
     window.xuatPDF = async function(khongTaiXuong = false) {
       damBaoHienThiWebsiteCongTy();
       const paper = document.getElementById('a4Paper');
@@ -3552,6 +3615,9 @@
       const maDon = document.getElementById('inMa')?.value.trim() || 'BAO-GIA';
       const safeFileBase = maDon.replace(/[\\/:*?"<>|]+/g, '_');
       const fileName = `${safeFileBase}.pdf`;
+      const fitMode = document.getElementById('pdfPageFitSelect')?.value || 'fit-1-page';
+      const isFitOnePage = (fitMode !== 'multi-page');
+      const pdfScale = 2;
 
       const compPaper = window.getComputedStyle(paper);
       let paperBgHex = '#ffffff';
@@ -3572,7 +3638,7 @@
       const clonePaper = paper.cloneNode(true);
       clonePaper.removeAttribute('contenteditable');
       clonePaper.classList.add('pdf-exporting-mode');
-      clonePaper.style.cssText = `width:794px !important; min-width:794px !important; max-width:794px !important; min-height:1122px !important; height:auto !important; overflow:visible !important; margin:0 !important; transform:none !important; box-shadow:none !important; border-radius:0 !important; position:relative !important; left:0 !important; top:0 !important; background-color:${paperBgHex} !important; background-image:${paperBgImg} !important;`;
+      clonePaper.style.cssText = `width:794px !important; min-width:794px !important; max-width:794px !important; min-height:0px !important; height:auto !important; overflow:visible !important; margin:0 !important; transform:none !important; box-shadow:none !important; border-radius:0 !important; position:relative !important; left:0 !important; top:0 !important; background-color:${paperBgHex} !important; background-image:${paperBgImg} !important;`;
 
       const cloneWm = clonePaper.querySelector('#watermarkImg');
       if (cloneWm) cloneWm.style.setProperty('display', 'none', 'important');
@@ -3580,24 +3646,74 @@
       tempStage.appendChild(clonePaper);
       document.body.appendChild(tempStage);
 
-      // Chống méo / bóp ảnh khi html2canvas chụp PDF (giữ tỷ lệ chuẩn 100% giống web)
-      await chuanHoaAnhKhongMeoChoPDF(clonePaper);
       if (document.fonts && document.fonts.ready) {
         try { await document.fonts.ready; } catch (e) {}
       }
-      await new Promise(r => setTimeout(r, 100));
+
+      // Tính chiều cao tối đa chuẩn 1 trang A4 trong html2pdf (tránh lỗi 1122.5px * 2 = 2246 > 2245 gây rớt trang 2 trắng)
+      const calcExactOnePageHeightPx = (wPx) => Math.floor(((wPx * pdfScale * 297) / 210) / pdfScale) - 1;
+      let fitW = 794;
+      let lockedSinglePageH = 0;
+
+      const baseMaxH = calcExactOnePageHeightPx(794); // 1121px
+      let naturalH = Math.ceil(clonePaper.getBoundingClientRect().height || clonePaper.scrollHeight);
+
+      if (isFitOnePage) {
+        // Bước 1: Nếu vượt nhẹ 1 trang (>1121px), thu gọn khoảng thở thừa trước để giữ nguyên 100% cỡ chữ
+        if (naturalH > baseMaxH) {
+          clonePaper.classList.add('pdf-compact-fit');
+          naturalH = Math.ceil(clonePaper.getBoundingClientRect().height || clonePaper.scrollHeight);
+        }
+
+        // Bước 2: Nếu nội dung vẫn cao hơn 1 trang, nới đồng tỷ lệ khung giấy theo đúng chuẩn A4 (210:297)
+        // để giữ tràn viền 100%, không méo chữ/ảnh và không bao giờ bị hở lề trắng hai bên
+        const MAX_SINGLE_PAGE_FIT_W = 1420;
+        let iter = 0;
+        while (naturalH > calcExactOnePageHeightPx(fitW) && fitW < MAX_SINGLE_PAGE_FIT_W && iter < 6) {
+          fitW = Math.min(MAX_SINGLE_PAGE_FIT_W, Math.ceil((naturalH * 210) / 297) + 8);
+          tempStage.style.width = fitW + 'px';
+          clonePaper.style.setProperty('width', fitW + 'px', 'important');
+          clonePaper.style.setProperty('min-width', fitW + 'px', 'important');
+          clonePaper.style.setProperty('max-width', fitW + 'px', 'important');
+          naturalH = Math.ceil(clonePaper.getBoundingClientRect().height || clonePaper.scrollHeight);
+          iter++;
+        }
+
+        lockedSinglePageH = calcExactOnePageHeightPx(fitW);
+        clonePaper.style.setProperty('min-height', lockedSinglePageH + 'px', 'important');
+        clonePaper.style.setProperty('height', lockedSinglePageH + 'px', 'important');
+        clonePaper.style.setProperty('max-height', lockedSinglePageH + 'px', 'important');
+        clonePaper.style.setProperty('overflow', 'hidden', 'important');
+      } else {
+        // Chế độ Tự ngắt nhiều trang: vẫn chống rớt trang 2 trắng khi đơn chỉ cao xấp xỉ 1 trang (<= 1132px)
+        if (naturalH <= baseMaxH + 11) {
+          lockedSinglePageH = baseMaxH;
+          clonePaper.style.setProperty('min-height', baseMaxH + 'px', 'important');
+          clonePaper.style.setProperty('height', baseMaxH + 'px', 'important');
+          clonePaper.style.setProperty('max-height', baseMaxH + 'px', 'important');
+          clonePaper.style.setProperty('overflow', 'hidden', 'important');
+        } else {
+          clonePaper.style.setProperty('min-height', baseMaxH + 'px', 'important');
+        }
+      }
+
+      // Chống méo / bóp ảnh sau khi đã chốt kích thước khung A4 cuối cùng
+      await chuanHoaAnhKhongMeoChoPDF(clonePaper);
+      await new Promise(r => setTimeout(r, 80));
 
       try {
         const opt = {
           margin: 0,
           filename: fileName,
           image: { type: 'jpeg', quality: 0.98 },
-          pagebreak: {
-            mode: ['css', 'legacy'],
-            avoid: ['tr', '.terms-block', '.signatures-single-container', '.signatures-xk-container', '.amount-in-words-box']
-          },
+          pagebreak: isFitOnePage
+            ? { mode: [] }
+            : {
+                mode: ['css', 'legacy'],
+                avoid: ['tr', '.terms-block', '.signatures-single-container', '.signatures-xk-container', '.amount-in-words-box']
+              },
           html2canvas: {
-            scale: 2,
+            scale: pdfScale,
             useCORS: true,
             allowTaint: true,
             backgroundColor: paperBgHex,
@@ -3605,8 +3721,9 @@
             y: 0,
             scrollX: 0,
             scrollY: 0,
-            width: 794,
-            windowWidth: 794,
+            width: fitW,
+            windowWidth: fitW,
+            ...(lockedSinglePageH > 0 ? { height: lockedSinglePageH } : {}),
             onclone: function(clonedDoc) {
               if (clonedDoc && clonedDoc.documentElement) {
                 clonedDoc.documentElement.style.setProperty('height', 'auto', 'important');
@@ -3627,6 +3744,13 @@
 
         const worker = html2pdf().set(opt).from(clonePaper).toPdf();
         const pdf = await worker.get('pdf');
+
+        // Khóa cứng đúng 1 trang tuyệt đối khi đang bật chế độ Gọn 1 trang A4
+        if (lockedSinglePageH > 0 && pdf.internal.getNumberOfPages() > 1) {
+          while (pdf.internal.getNumberOfPages() > 1) {
+            pdf.deletePage(pdf.internal.getNumberOfPages());
+          }
+        }
 
         const wmSrc = window.processedWatermarkBase64 || (wmImg && wmImg.src && wmImg.src.startsWith('data:image') ? wmImg.src : '');
         if (wmSrc) {
@@ -7145,6 +7269,10 @@
           window.capNhatBienMauPhuA4(savedColor);
         } else {
           window.capNhatBienMauPhuA4(document.getElementById('liveColorPicker')?.value || '#007a3d');
+        }
+        const savedFitMode = localStorage.getItem('argon_pdf_page_fit');
+        if (savedFitMode && document.getElementById('pdfPageFitSelect')) {
+          document.getElementById('pdfPageFitSelect').value = savedFitMode;
         }
         const savedTheme = localStorage.getItem('argon_pdf_theme');
         if (savedTheme && document.getElementById('pdfThemeSelect')) {

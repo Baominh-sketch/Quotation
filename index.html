@@ -418,10 +418,19 @@
 
               <!-- BỘ CHỌN INCOTERMS & LOGISTICS THÔNG MINH -->
               <div id="divIncotermBuilder" style="display:none;background:var(--sap-brand-light);border:1px solid var(--sap-brand-border);padding:10px;border-radius:9px;margin-bottom:12px;">
-                <label style="color:var(--sap-brand);font-weight:800;font-size:11.5px;margin-bottom:6px;display:block;">Tạo nhanh Incoterms &amp; Logistics</label>
+                <label style="color:var(--sap-brand);font-weight:800;font-size:11.5px;margin-bottom:6px;display:block;">Tạo nhanh Incoterms &amp; Quy mô Cont</label>
                 <div class="row" style="gap:6px;margin-bottom:6px;">
-                  <select id="selIncoterm" style="width:34%;padding:6px 8px;font-size:12px;"><option value="EXW">EXW</option><option value="FOB">FOB</option><option value="CNF">CFR</option><option value="CIF">CIF</option><option value="DDP">DDP</option></select>
-                  <input type="text" id="inPortName" placeholder="Cảng đích (VD: SHANGHAI)" oninput="dongBoPortVaoNoteGiaCuoc(true)" style="width:66%;padding:6px 9px;font-size:12px;">
+                  <select id="selIncoterm" style="width:28%;padding:6px 6px;font-size:12px;"><option value="EXW">EXW</option><option value="FOB">FOB</option><option value="CNF">CFR</option><option value="CIF">CIF</option><option value="DDP">DDP</option></select>
+                  <input type="text" id="inPortName" placeholder="Cảng đích (VD: SHANGHAI)" oninput="dongBoPortVaoNoteGiaCuoc(true)" style="width:40%;padding:6px 8px;font-size:12px;">
+                  <select id="selContShipment" title="Quy mô số lượng Container của đơn hàng" style="width:32%;padding:6px 6px;font-size:11.5px;font-weight:700;">
+                    <option value="">-- Số Cont --</option>
+                    <option value="1x40RF">01 x 40'RF</option>
+                    <option value="2x40RF">02 x 40'RF</option>
+                    <option value="3x40RF">03 x 40'RF</option>
+                    <option value="4x40RF">04 x 40'RF</option>
+                    <option value="1x20RF">01 x 20'RF</option>
+                    <option value="2x20RF">02 x 20'RF</option>
+                  </select>
                 </div>
                 <div class="row" style="gap:6px;">
                   <input type="text" id="inLeadTime" placeholder="Lead time (VD: 7 days)" style="width:70%;padding:6px 9px;font-size:12px;">
@@ -511,7 +520,15 @@
               <div class="row" id="rowEnOptions" style="display:none;margin-bottom:10px;">
                 <div class="form-group col" id="colVolumeTypeGroup">
                   <label>Loại Volume</label>
-                  <select id="inVolumeType" onchange="renderTable()"><option value="(CTNS/40RF)">(CTNS/40RF)</option><option value="(CTNS/20RF)">(CTNS/20RF)</option></select>
+                  <select id="inVolumeType" onchange="renderTable()">
+                    <option value="(CTNS/40RF)">(CTNS/40RF) — 1 Cont 40'</option>
+                    <option value="(CTNS/20RF)">(CTNS/20RF) — 1 Cont 20'</option>
+                    <option value="(CTNS / 2x40RF)">(CTNS / 2x40RF) — 2 Cont 40'</option>
+                    <option value="(CTNS / 3x40RF)">(CTNS / 3x40RF) — 3 Cont 40'</option>
+                    <option value="(CTNS / 4x40RF)">(CTNS / 4x40RF) — 4 Cont 40'</option>
+                    <option value="(CTNS / 2x20RF)">(CTNS / 2x20RF) — 2 Cont 20'</option>
+                    <option value="(CTNS)">(CTNS) — Tổng số thùng</option>
+                  </select>
                 </div>
                 <div class="form-group col">
                   <label>Tiền tệ</label>
@@ -534,6 +551,13 @@
                 <div class="form-group col"><label>Mã SP</label><input type="text" id="inMaSPMoi" placeholder="Tự động"></div>
                 <div class="form-group col"><label>ĐVT</label><input type="text" id="inDVT" value="CTN" oninput="renderTable()"></div>
                 <div class="form-group col"><label>Số lượng</label><input type="number" inputmode="decimal" id="inSL" value="1" min="0" step="any" oninput="tinhGiaThanhNguyenLieu(false)"></div>
+              </div>
+              <div class="bom-preset-row" style="margin-top:-4px;margin-bottom:10px;">
+                <span style="font-size:10.5px;font-weight:700;color:var(--sap-muted);margin-right:2px;flex-shrink:0;">Nhân nhanh theo Cont:</span>
+                <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoContSanPham(1)" title="Tự điền SL = 1 Cont &amp; đồng bộ tính cước 1 Cont">1 Cont</button>
+                <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoContSanPham(2)" title="Tự điền SL = 2 Cont (VD: 3.960 thùng) &amp; đồng bộ tính cước 2 Cont">2 Cont</button>
+                <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoContSanPham(3)" title="Tự điền SL = 3 Cont &amp; đồng bộ tính cước 3 Cont">3 Cont</button>
+                <button type="button" class="bom-preset-pcs" onclick="chonNhanhSoContSanPham(4)" title="Tự điền SL = 4 Cont &amp; đồng bộ tính cước 4 Cont">4 Cont</button>
               </div>
 
               <!-- BẢNG TÍNH GIÁ THÀNH NGUYÊN LIỆU NỘI BỘ (BOM COSTING — CHỈ LƯU NỘI BỘ, KHÔNG IN LÊN TỜ A4) -->
@@ -976,6 +1000,15 @@
             <div class="toolbar-item" title="Màu chủ đạo của chứng từ A4">
               <input type="color" id="liveColorPicker" value="#007a3d" oninput="dongBoMauTuPicker(this.value)" class="color-dot">
               <input type="text" id="liveColorHex" value="#007A3D" maxlength="7" placeholder="#007A3D" oninput="dongBoMauTuText(this.value)" style="width:74px;padding:4px 6px;font-size:11.5px;font-weight:700;font-family:'72Mono',monospace;text-transform:uppercase;text-align:center;">
+            </div>
+
+            <span class="toolbar-divider"></span>
+
+            <div class="toolbar-item" title="Tối ưu toàn bộ nội dung vừa khít 1 trang A4 hoặc tự ngắt nhiều trang">
+              <select id="pdfPageFitSelect" onchange="luuCheDoTrangPDF(this.value)" style="width:auto;padding:5px 8px;font-weight:700;font-size:11.5px;">
+                <option value="fit-1-page" selected>Gọn 1 trang A4</option>
+                <option value="multi-page">Tự ngắt trang</option>
+              </select>
             </div>
 
             <button class="sap-btn sap-btn-emphasized" onclick="xuatPDF()" style="height:32px;padding:0 14px;border-radius:999px;">
